@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HELIOGRAPH · Les forges du Soleil</title><meta name="theme-color" content="#091218"><meta name="description" content="Capte la lumière, assemble une sphère de Dyson et relance les étoiles. Un jeu de gestion roguelite par Hostin Tech.">
+<link rel="icon" href="icon.svg"><link rel="preload" href="solar.webp" as="image">
+<style>
+@font-face{font-family:SG;src:url(space-grotesk-latin-400-normal.woff2)}
+@font-face{font-family:SG;src:url(space-grotesk-latin-700-normal.woff2);font-weight:bold}
+@font-face{font-family:Plex;src:url(ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:Plex;src:url(ibm-plex-mono-latin-700-normal.woff2);font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;background:#081015;color:#efbe70;display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font:14px Plex,monospace;overflow-x:hidden}
+main{position:relative}
+canvas{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+nav{position:absolute;inset:0;pointer-events:none}
+button{position:absolute;opacity:0;touch-action:manipulation;pointer-events:auto;background:none;border:0;cursor:pointer;font-size:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible{opacity:1;outline:3px solid #fff;outline-offset:-3px}
+button[data-id="fire"]{touch-action:none}
+#loading{position:absolute;inset:45% 0 auto;text-align:center;letter-spacing:4px;pointer-events:none}
+</style></head>
+<body><main><canvas aria-label="Chantier solaire"></canvas><nav aria-label="Commandes de jeu"></nav><div id="loading">HELIOGRAPH</div></main>
+<script src="economy.js"></script><script src="view.js"></script><script src="game.js"></script></body></html>
