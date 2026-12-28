@@ -41,88 +41,83 @@ jobs:
       - name: Play the deployed web build
         run: |
           cat > run.cjs <<'ARCADE'
-          const {chromium,devices}=require('playwright')
-          const fs=require('node:fs')
-          const game=process.argv[2]
-          const out=process.argv[3]||'stills'
-          const puzzle=['vitrail','puzzlefighteradventure'].includes(game)
-          const touch=game==='onionring'
-          const mesa=process.env.ARCADE_GL==='mesa'
-          const options=touch?{...devices['Pixel 7'],viewport:{width:864,height:432},screen:{width:864,height:432},deviceScaleFactor:mesa?1.25:1.5,isMobile:true,hasTouch:true}:{viewport:puzzle?{width:1080,height:810}:game==='skate'?{width:960,height:540}:{width:1280,height:720}}
+          const {chromium}=require('playwright')
+          const assert=require('node:assert/strict')
+          const game=process.argv[2],url='https://iamknow0ne.github.io/'+game+'/?rev='+process.env.GITHUB_SHA
+          const errors=[]
+          async function create(b,touch=false){
+           const p=await b.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:720},deviceScaleFactor:touch?2:1,isMobile:touch,hasTouch:touch,locale:'fr-FR'})
+           p.setDefaultTimeout(16000)
+           p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
+           p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
+           await p.goto(url,{waitUntil:'load'})
+           await p.evaluate(()=>document.fonts.ready)
+           return p
+          }
           ;(async()=>{
-           const b=await chromium.launch(mesa?{channel:'chrome',headless:false,args:['--use-gl=angle','--use-angle=gl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--disable-dev-shm-usage']}:process.platform==='darwin'?{channel:'chrome',args:['--use-angle=metal']}:{args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+           const b=await chromium.launch()
            try{
-            fs.mkdirSync(out,{recursive:true})
-            const p=await b.newPage({...options,locale:'fr-FR',serviceWorkers:'block'})
-            p.setDefaultTimeout(25000)
-            if(game==='skate')p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
-            if(mesa)console.log(await p.evaluate(()=>{const gl=document.createElement('canvas').getContext('webgl2');if(!gl)throw Error('Missing WebGL2');return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}))
-            p.on('pageerror',err=>console.error(err.message.slice(0,200)))
-            await p.goto('https://iamknow0ne.github.io/'+game+'/',{waitUntil:'domcontentloaded'})
-            const wait=n=>p.evaluate(n=>new Promise(resolve=>{const frame=()=>--n>0?requestAnimationFrame(frame):resolve();requestAnimationFrame(frame)}),n)
-            const shot=async n=>{
-             const buf=await p.screenshot({path:out+'/'+n+'.jpg',quality:90,timeout:180000})
-             console.log(game,n,buf.length)
-             if(buf.length<14000)throw Error('Empty frame')
-            }
-            const key=(name,delay=240)=>p.keyboard.press(name,{delay})
-            await (async({p,shot,wait})=>{
-           await p.locator('[data-id="fire"]').waitFor()
-           await p.keyboard.down('Space')
-           await p.waitForFunction(()=>s.money>=12,null,{timeout:12000})
-           await p.keyboard.up('Space')
-           await p.locator('[data-id="buy0"]').click()
-           await p.waitForFunction(()=>s.counts[0]===1)
-           for(let n=1;n<=4;n++){
-            await p.evaluate(n=>{
-             s=fresh();s.active=true
-             for(let j=0;j<[1,3,4,5][n-1];j++){
-              s.money=goal(s);advance(s)
-              if(n===2&&j===2)break
-              pick(s,s.choices[0])
-              if(s.pending==='event'&&!(n===3&&j===3))resolveEvent(s,false)
-             }
-             if(s.pending==='warning'){s.pending='';s.timer=83}
-             s.money=goal(s)*.58
-             for(let j=0;j<=s.phase;j++)s.counts[j]=13+(s.phase-j)*3
-             render()
-            },n)
-            await wait(6);await shot(n)
+           require('node:fs').mkdirSync('stills',{recursive:true})
+           const p=await create(b)
+           async function shot(n){
+            await p.evaluate(()=>window.scrollTo(0,0))
+            await p.waitForTimeout(540)
+            const buf=await p.screenshot({path:'stills/'+n+'.jpg',quality:90})
+            console.log(game,n,buf.length)
+            assert(buf.length>14000)
            }
-          })({game,p,wait,shot,key})
-           await (async({game,b})=>{
-            const mobile=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,locale:'fr-FR'})
-            const failures=[]
-            mobile.on('pageerror',e=>failures.push(e.message))
-            mobile.setDefaultTimeout(18000)
-            await mobile.goto('https://iamknow0ne.github.io/'+game+'/',{waitUntil:'load'})
-            if(game==='brinebound'){
-             await mobile.getByRole('button',{name:'Comment jouer'}).waitFor()
-             await mobile.touchscreen.tap(195,380)
-             await mobile.waitForFunction(()=>s.shots===1&&!flight)
-             await mobile.reload()
-             await mobile.waitForFunction(()=>s.shots===1)
-            }else if(game==='heliograph'){
-             await mobile.locator('[data-id="fire"]').tap()
-             await mobile.waitForFunction(()=>s.money>0)
-             await mobile.getByRole('button',{name:/Impulsion solaire/}).waitFor()
-             await mobile.reload()
-             await mobile.waitForFunction(()=>s.money>0)
-            }else{
-             await mobile.getByRole('button',{name:'Entrer dans le bois'}).tap()
-             const box=await mobile.locator('#board').boundingBox()
-             const pair=await mobile.evaluate(()=>possible())
-             for(const k of pair)await mobile.touchscreen.tap(box.x+(k%7+.5)*box.width/7,box.y+(Math.floor(k/7)+.5)*box.height/7)
-             await mobile.waitForFunction(()=>!busy&&r.moves<12)
-             await mobile.reload()
-             await mobile.getByRole('button',{name:/Reprendre/}).tap()
-             await mobile.waitForFunction(()=>r.moves<12)
-            }
-            if(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow')
-            if(failures.length)throw Error(failures.join(' '))
-            console.log(game,'touch and reload passed')
-            await mobile.close()
-           })({game,b})
+           const act=a=>p.locator('[data-act="'+a+'"]').first().click()
+           await p.keyboard.down('Space')
+           await p.waitForFunction(()=>s.a[0]>=11)
+           await p.keyboard.up('Space')
+           await act('buy-0')
+           await p.reload()
+           await p.waitForFunction(()=>s.counts[0]===1)
+           await p.keyboard.down('Space')
+           await p.waitForFunction(()=>ready(s),null,{timeout:26000})
+           await p.keyboard.up('Space')
+           await act('jump')
+           await act('choose-0')
+           await p.locator('[data-act^="pick-"]').first().click()
+           await act('game-0')
+           for(let j=0;j<3;j++){await p.getByText('Déclencher',{exact:true}).click();await p.waitForTimeout(640)}
+           await p.waitForFunction(()=>s.cooldown[0]>0)
+           await act('close')
+           // Create reproducible views without a player profile.
+           async function stage(n,t){
+            await p.evaluate(([n,t])=>{
+             s=begin({},173)
+             for(let j=0;j<n;j++){
+              s.a=needs(s);s.routes[0]=s.routes[1]=j===6?1:0
+              jump(s);decision(s,1);select(s,s.draft[0])
+             }
+             s.a=needs(s).map(v=>v*.43)
+             s.total=s.a[0];s.read=messages.filter(m=>m[0]<s.total).length
+             for(let j=0;j<=s.phase;j++)s.counts[j]=9+(n-j)*3
+             remember(s,chapters[n][2]);tab=t;render(true)
+            },[n,t])
+           }
+           await stage(2,0);await shot(1)
+           await stage(4,3);await act('game-3');await shot(2);await act('close')
+           for(const i of [1,2,4,5]){await act('game-'+i);await p.locator('#game > *').first().waitFor({state:'attached'});await act('close')}
+           await stage(5,1);await shot(3)
+           await stage(7,4);await act('ship-2');await shot(4)
+           await act('tab-3')
+           for(const i of [6,7]){await act('game-'+i);await act('close')}
+           const m=await create(b,true)
+           await m.locator('#fire').tap()
+           await m.waitForFunction(()=>s.a[0]>0)
+           await m.reload()
+           await m.waitForFunction(()=>s.a[0]>0)
+           await m.evaluate(()=>{s.a[0]=100;s.total=100;render(true)})
+           await m.locator('[data-act=jump]').tap()
+           await m.locator('[data-act=choose-1]').tap()
+           await m.locator('[data-act^="pick-"]').first().tap()
+           await m.locator('[data-act=game-0]').tap()
+           await m.locator('#game button').first().waitFor()
+           assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on mobile')
+           assert.deepEqual(errors,[])
+           console.log('Touch and reload passed')
            }finally{await b.close()}
           })().catch(err=>{console.error(err);process.exitCode=1})
           ARCADE

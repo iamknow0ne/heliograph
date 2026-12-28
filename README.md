@@ -1,24 +1,28 @@
-# HELIOGRAPH
+# HELIOGRAPH · Le premier grain
 
-Forges orbitales, automatisation et renaissance autour d’une étoile instable. Jeu incrémental roguelite en français. Ouvrir `index.html` dans un navigateur moderne ou publier la racine sur GitHub Pages. Aucun service distant, aucune installation.
+[Entrer dans l’observatoire](https://iamknow0ne.github.io/heliograph/) · [Partie classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
-## Premier cycle
-
-- Maintiens **Impulsion** ou **Espace** pour capter la lumière. Au-dessus de 50 % de chaleur, chaque tir gagne 60 %. À 100 %, le canon se bloque quatre secondes.
-- Investis dans une première voile à 12 unités. Chaque famille produit en continu et double son rendement à chaque tranche de dix exemplaires. Les petites barres indiquent où tu en es. Clique sur la ligne ou utilise les touches **1 à 6**. Le réglage **MAX** achète tout ce que tu peux payer dans cette famille.
-- Garde assez d’énergie pour **Déployer**. Chaque étape déverrouille une machine et propose trois schémas issus d’un ensemble de quinze. Tu peux renouveler la sélection une fois par cycle. Deux anomalies distinctes te donnent d’autres choix.
-- Quand tu es prêt à allumer le cœur, le compte à rebours final démarre. Tu disposes de 210 secondes pour réunir l’énergie demandée. Utilise **Illuminer** dès que possible. Si le temps expire, le stock final détermine l’issue du cycle.
-- Dans **Mémoire**, renais après le premier déploiement, même si tu n’as pas encore atteint le cœur. Dépense tes éclats dans quatre talents permanents. Une victoire débloque une orbite plus difficile, jusqu’à dix.
+Un jeu incrémental roguelite en français. Commence avec un point lumineux et une paroi de verre. Touche **Capter** ou maintiens Espace. Les machines fonctionnent aussi en ton absence. Le journal garde les indices rencontrés.
 
 ## Sauvegarde
 
-Une sauvegarde automatique par navigateur et par origine, clé `hostin.heliograph.1`. Évite de lancer deux parties simultanées dans un même navigateur. La production passive s’accumule pendant huit heures d’absence au maximum. Le compte à rebours final continue hors ligne. Les choix en attente et l’écran de renaissance suspendent la production. Le jeu reste jouable si le stockage est bloqué, sans sauvegarde persistante dans ce cas.
+Une partie par navigateur et par origine, conservée dans `hostin.heliograph.2`. La simulation calcule jusqu’à huit heures de production au retour. Les décisions en suspens figent le temps. Évite de jouer dans plusieurs onglets à la fois. La première édition reste accessible par les réglages et conserve sa propre partie dans `hostin.heliograph.1`.
 
-## Technique
+<details>
+<summary>Stratégies et découvertes, avec révélations</summary>
 
-- `economy.js` contient la simulation, les événements et les talents.
-- `view.js` dessine le chantier et l’interface Canvas 2D.
-- `game.js` relie boutons, clavier, gestes, effets Web Audio et stockage.
-- `solar.webp` illustre le chantier. Les polices embarquées Space Grotesk et IBM Plex Mono sont distribuées sous licence SIL Open Font License, jointe au dépôt.
+- Chaque série de dix machines de même type double leur production individuelle. Les touches de 1 à 9 achètent dans les familles découvertes. À partir de la deuxième étape, les impulsions s’amplifient avec la chaleur. Laisse refroidir le verre avant la saturation.
+- La part de lumière à conserver dépend de tes schémas et de ton objectif. L’écoute finance les études. La ville convertit les excédents en crédits selon la demande et le tarif. La forge dépense des crédits pour produire des plaques. Le mandataire achète sous plafond.
+- Les huit expériences sont facultatives. Améliorer un record du cycle renforce la production. Une première réussite donne aussi de la mémoire.
+- Sept destinations accordent des avantages distincts. Envoie des arches puis répartis les équipages en fonction des tempêtes. Les mondes sont un seuil de population et restent acquis après le passage.
+- Neuf chapitres, deux décisions de société, quinze schémas, quatorze études, trois dénouements. Après un dénouement, poursuis les contrats ou investis dans cinq améliorations permanentes au cycle suivant. La profondeur augmente le coût des passages et la mémoire à gagner.
+</details>
 
-Pour vérifier l’économie sans navigateur, exécuter `node test.cjs`. La simulation rejoue des cycles déterministes et vérifie aussi la surchauffe, le délai final, les sauvegardes et la renaissance.
+## Développement
+
+Version statique sans dépendance réseau, en HTML, CSS et JavaScript. Ouvrir `index.html` ou servir la racine du dépôt. Les effets audio sont synthétisés. Les polices Space Grotesk et IBM Plex Mono sont distribuées avec leurs licences.
+
+- `universe.js` contient la simulation et les règles. Tester avec `node check.cjs` pour parcourir les trois fins et vérifier les transitions.
+- `sky.js` et `sky.css` orchestrent les commandes et la persistance. `cosmos.js` peint les différentes échelles à l’écran.
+- `instruments.js` et `expeditions.js` exposent des expériences autonomes. Chaque module reçoit un conteneur, une difficulté et une fonction de score puis rend une fonction de nettoyage.
+- Les fichiers `economy.js`, `view.js`, `game.js` et `test.cjs` restent dédiés à l’édition classique.
