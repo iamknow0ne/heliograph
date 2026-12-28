@@ -1,8 +1,28 @@
-# HELIOGRAPH · Les archipels
+# HELIOGRAPH · La relève
 
 [Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
+
+## Piloter le phare
+
+Ouvre le **Journal** pour relire la scène en cours, retrouver tes décisions et consulter le glossaire au fil des découvertes. Les événements techniques sont rangés à part. La phrase sous le bouton d’impulsion indique la prochaine action utile.
+
+Dans **Automates**, active chaque tâche séparément ou confie au phare toutes les tâches déjà apprises. Les suivantes attendent ton accord. Tu peux suspendre le pilotage, changer le budget des machines ou tout couper. Les automates travaillent aussi quand tu explores une île. Les décisions du récit, les votes et les départs de chapitre restent manuels.
+
+<details>
+<summary>Les six postes de commande au fil du récit</summary>
+
+- **Ville** · répartis le courant, restaure les lignes et développe les ateliers du refuge.
+- **Balises** · ouvre des routes, équipe les phares et connecte les voisins.
+- **Arche** · forme et réaffecte les équipes. Chaque secteur libéré augmente le nombre de passagers que tu peux réveiller.
+- **Horloges** · règle les trois cadrans et réinvestis les secondes accumulées dans les grains, le refuge ou les archipels.
+- **Fabrique** · dimensionne une chaîne de collecteurs, d’imprimantes et de lanceurs. Choisis la dotation de la nouvelle génération et améliore tes postes avec les plans.
+- **Colonies** · à partir de la troisième génération, répartis les équipes entre les services des colonies. Dépense tes stocks pour les renforcer ou pour établir une liaison.
+
+Tu peux rouvrir les postes précédents depuis le pupitre. Leur production se poursuit. Les huit heures de rattrapage hors ligne ne franchissent aucune décision narrative.
+
+</details>
 
 ## Reprendre une partie
 
@@ -66,3 +86,6 @@ Site statique sans dépendance distante. Ouvrir `index.html` ou servir la racine
 - `voyage.js` orchestre la progression, les choix et la sauvegarde. `voyage-art.js` dessine les planètes et `voyage-view.js` les commandes.
 - `node tests/voyage.cjs` enchaîne quatre traversées de 161 escales et vérifie leur reprise. Les actions affichées pour les 160 premières comprennent les sélections et validations. Il s’agit d’un compteur de commandes, sans horloge humaine.
 - Les pilotes de `tests/` permettent de tester séparément chaque discipline. Les explorations reposent sur des règles et des graphismes originaux.
+
+- `phare.js` simule le réseau et les 21 automatismes. `phare-view.js` et `pupitre.js` affichent ses différents postes. `recit.js` relie les scènes aux objectifs et aux décisions.
+- `node tests/phare.cjs` joue trois parcours avec délégation, dont un retour après huit heures, et vérifie les anciennes sauvegardes. `node tests/recit.cjs` contrôle les révélations progressives et les choix du journal.

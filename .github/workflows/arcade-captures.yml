@@ -86,7 +86,7 @@ jobs:
            // Create reproducible views without a player profile.
            async function stage(n,t){
             await p.evaluate(([n,t])=>{
-             s=begin({},173)
+             s=begin({},173);room=0
              for(let j=0;j<n;j++){
               s.a=needs(s)
               if(j===2)research(s,0)
@@ -98,6 +98,10 @@ jobs:
                s.horizon.calendar[0]=s.horizon.calendar[1]=[25,20,15,1]
                if(j===15)s.horizon.sites[1]=s.horizon.sites[0].slice()
               }
+              if(j>=3&&j<=5){s.core.charge=[36,95,165];P.act(s,'restore-'+(j-3))}
+              if(j>=6&&j<=8){s.core.radio=100;s.routes[j-5]=1;for(let i=0;i<j-4;i++)if(!s.core.nodes[i])P.act(s,'node-'+i)}
+              if(j>=9&&j<=12){s.core.wake=3*(j-8);s.core.teams.fill(j-8)}
+              if(j>=13){s.core.clocks.fill(s.core.target);P.act(s,'align-0')}
               if(!jump(s))throw Error('Stage failed '+j)
               if(s.pending==='crossing')cross(s,0)
               if(s.pending==='fate')chooseFate(s,1)
@@ -113,7 +117,29 @@ jobs:
            await stage(2,0);await shot(1)
            await stage(4,3);await act('game-3');await shot(2);await act('close')
            for(const i of [1,2,4,5]){await act('game-'+i);await p.locator('#game > *').first().waitFor({state:'attached'});await act('close')}
-           await stage(5,1);await shot(3)
+           await stage(5,10);await shot(3)
+           await act('core-power-1');await act('core-balance')
+           await act('log');await p.locator('.recit summary').first().click()
+           assert((await p.locator('.recit').innerText()).includes('Alma'))
+           await act('close')
+           await p.locator('nav [data-act="tab-11"]').click()
+           await act('core-all')
+           await p.evaluate(()=>simulate(s,30))
+           await act('core-pause')
+           const automated=await p.evaluate(()=>sum(s.core.count))
+           assert(automated>0)
+           await p.reload()
+           assert(await p.evaluate(()=>s.core.paused&&sum(s.core.count)>0))
+           await stage(7,10)
+           await p.evaluate(()=>{s.routes[2]=1;s.core.radio=50;render(true)})
+           await act('core-node-2');assert(await p.evaluate(()=>s.core.nodes[2]===1))
+           await stage(9,10)
+           await p.evaluate(()=>{s.core.wake=3;render(true)})
+           await act('core-give-1');assert(await p.evaluate(()=>s.core.teams[1]===1))
+           await stage(13,10);await act('core-right-1')
+           await p.evaluate(()=>{s.core.clocks.fill(s.core.target);render(true)})
+           await act('core-align-0');await act('core-pulse-1')
+           assert(await p.evaluate(()=>s.core.sync===1))
            await stage(7,4);await act('ship-2')
            await act('tab-3')
            for(const i of [6,7]){await act('game-'+i);await act('close')}
@@ -142,9 +168,18 @@ jobs:
             await act('close')
            }
            await stage(17,5)
-           await p.evaluate(()=>{s.horizon.deliveries=projects[17].length;s.a=needs(s).map(n=>n*1.1);render(true)})
+           await p.evaluate(()=>{s.core.clocks.fill(s.core.target);P.act(s,"align-0");s.horizon.deliveries=projects[17].length;s.a=needs(s).map(n=>n*1.1);render(true)})
            await act('jump');await act('end-3');await act('beyond')
            assert(await p.evaluate(()=>s.depth===1&&s.wins===1))
+           await p.waitForSelector('[data-act=core-launch-0]',{state:'attached'})
+           await p.evaluate(()=>simulate(s,10))
+           await act('core-buy-1')
+           await p.evaluate(()=>simulate(s,25))
+           await act('core-buy-2')
+           await p.evaluate(()=>simulate(s,140))
+           await act('core-launch-0')
+           assert(await p.evaluate(()=>s.core.generations===1))
+           await p.locator('nav [data-act="tab-9"]').click()
            await p.waitForSelector('[data-act=sea-sail-0]')
            await shot(4)
            await act('deck-1');await act('deck-0')
@@ -191,6 +226,21 @@ jobs:
            await m.locator('[data-act=voyage]').tap()
            await m.locator('[data-act=embark]').tap()
            assert(await m.evaluate(()=>tab===9&&s.phase===17&&s.depth===1))
+           await m.locator('.voybar [data-act=return]').tap()
+           await m.locator('nav [data-act=tab-11]').tap()
+           await m.locator('[data-act=core-all]').tap()
+           await m.evaluate(()=>simulate(s,450))
+           assert(await m.evaluate(()=>P.stage(s)===6))
+           await m.locator('[data-act=core-all]').tap()
+           await m.evaluate(()=>simulate(s,80))
+           assert(await m.evaluate(()=>s.core.far.epoch>0))
+           await m.locator('[data-act=core-none]').tap()
+           await m.locator('nav [data-act=tab-10]').tap()
+           for(let zone=1;zone<=6;zone++){
+            await m.locator('[data-act=room-'+zone+']').tap()
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on panel '+zone)
+           }
+           console.log('Six control rooms, automation, production and saved progress passed')
            const moves=['cell-0','buy0','d0','dig8','hint','q0','p0']
            for(let k=0;k<moves.length;k++){
             await m.evaluate(k=>{

@@ -108,7 +108,7 @@ window.Voyage=(()=>{
   const v=s.voyage
   let x=1
   for(let i=0;i<8;i++)x+=output(v,i)
-  return x*(1+.25*v.beacons[0])*(1+s.tech.length*.02+Math.min(s.depth,20)*.05+sum(s.played)*.01)*1.8**v.drive*
+  return x*window.Phare.waveBoost(s)*(1+.25*v.beacons[0])*(1+s.tech.length*.02+Math.min(s.depth,20)*.05+sum(s.played)*.01)*1.8**v.drive*
    (has(v,11)?1.4**new Set(v.board.filter(Boolean).map(x=>x.f)).size:1)*(v.tide===3?.5:1)*(v.law===1?2:1)
  }
  function tick(s,dt){
@@ -192,7 +192,8 @@ window.Voyage=(()=>{
   v.board[i]={f:x.f,stars:x.stars,name:x.name}
   v.renown[x.f]++;v.path=mix(v.path^x.seed^Math.imul(i+1,1789));v.prize=null
   v.log.unshift([x.name,x.k,x.earned]);v.log.length=Math.min(16,v.log.length)
-  v.n++;v.answered=false;v.reroll=0;v.wing=0
+  v.n++;v.answered=false;
+  if(free(s)){s.core.stock[0]+=12*x.earned;s.core.stock[1]+=5*x.earned}v.reroll=0;v.wing=0
   if(v.n%8===0){
    const target=v.board.map(x=>x.f)
    for(let j=7;j;j--){const k=code(v,97+j)%(j+1);[target[k],target[j]]=[target[j],target[k]]}

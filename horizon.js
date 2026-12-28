@@ -66,6 +66,7 @@ function extend(s,old){
   }
  }
  if(s.phase>=9)window.Sectors.init(s);
+ window.Phare.init(s,old===undefined);window.Phare.enter(s);
  return s
 }
 // Each row describes the visible stages of one construction project.
@@ -124,7 +125,7 @@ function supply(s){
   if(s.phase===10)v*=i===0?2:i===1?.7:1;
   if(s.phase===11)v*=mkt(s)===i?2.4:.75;
   if(h.law>=0)v*=h.law===i?2.1:h.law===(i+1)%3?.65:1;
-  return v
+  return v*window.Phare.local(s,i)
  });
  // Existing stock can sustain a temporary deficit. Limit consumption over each actual simulation step.
  return rates
@@ -177,12 +178,12 @@ function echo(s,i){
  if(s.phase<13||i>=s.phase-1||i<0||s.counts[i]<n)return false;
  s.counts[i]-=n;h.echoes++;
  for(let k=0;k<3;k++)deposit(s,k,Math.ceil(orderSize[s.phase]*(h.chosen[4]===0?.3:.15)));
- remember(s,n+' machines ont disparu de nos archives. La faille est refermée.');return true
+ remember(s,n+' machines démontées pour recaler les horloges. La faille est refermée.');return true
 }
 function objectives(s){
  const p=s.phase,h=s.horizon;
  if(s.depth||!h)return [];
- const goals=[];
+ const goals=window.Phare.quota(s);
  if(p===2)goals.push([s.tech.length,1,'étude',2]);
  if(p>=3)goals.push([h.deliveries,projects[p].length,'livraisons',6]);
  if(p===6)goals.push([routes(s),2,'routes',4]);
@@ -243,7 +244,7 @@ function catchup(s){
  s.routes.fill(1);s.tech=Array.from({length:20},(_,i)=>i);
  s.auto=true;s.split=[25,20,15];s.pulseMode='silence';
  s.horizon.sites[0]=[0,2,1,3,0,4,1,2,4,0,5,3,6,2,0,0,1,4,2,0,0,0,1,0,0];
- s.horizon.shortcut=true;s.pending='epilogue';startAct(s)
+ s.horizon.shortcut=true;s.pending='epilogue';startAct(s);window.Phare.restore(s);s.core.legacy=8
 }
 
 // Surplus solar production can finance emergency freight. Repeated orders outgrow production.

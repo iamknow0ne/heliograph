@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage'].map(x=>require('node:fs').readFileSync(__dirname+'/'+x+'.js','utf8')).join('\n')
+const model=['universe','sectors','horizon','voyage','phare','recit'].map(x=>require('node:fs').readFileSync(__dirname+'/'+x+'.js','utf8')).join('\n')
 function verify(){
  const pilot=require('./tests/pilot.cjs')
  const winner=begin({wins:1,endings:[1]},73)
@@ -35,6 +35,14 @@ function verify(){
    if(s.phase>=6&&routes(s)<6)dispatch(s,[0,5,3,6,2,1][routes(s)])
    if(path===2&&!(n%70)){const i=(n/70)%12;if(gameReady(s,i))collectGame(s,i,2)}
    if(s.phase>=3){
+    const C=window.Phare,c=s.core
+    for(let i=0;i<3;i++)C.act(s,'restore-'+i)
+    if(s.phase>=6)for(let i=0;i<7;i++)if(!c.nodes[i])C.act(s,'node-'+i)
+    if(s.phase>=9&&C.awake(c)>0)C.act(s,'give-'+n%3)
+    if(s.phase>=13&&c.sync<C.maxSync(s)){
+     for(let i=0;i<3;i++)while(c.clocks[i]!==c.target)assert(C.act(s,'right-'+i))
+     assert(C.act(s,'align-0'))
+    }
     if(s.phase>=12&&s.horizon.law<0)vote(s,path)
     if(s.phase>=13&&s.horizon.echoes<[1,2,3,5,7][s.phase-13])echo(s,0)
     if(!s.horizon.deliveries&&!(n%20))plan()

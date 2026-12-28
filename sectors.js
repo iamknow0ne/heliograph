@@ -321,5 +321,23 @@
    '<p>En cas de défaite, demande du secours. Les dégâts infligés sont conservés. Une victoire sans secours donne 2 rations en plus.</p>'+
    guilds.map(([name,bonus],i)=>'<small>'+name+' '+m.favor[i]+'/3 · '+bonus+' par rang.</small>').join('')+'</details></article>'
  }
- window.Sectors={init,act,view,refill,clears:clearCount}
+ // Use only visible information and the same actions available to the player.
+ function delegate(s){
+  const m=init(s),layout=chart(m),n=layout.nodes[m.target]
+  let a
+  if(m.mode==='map'){
+   const path=choices(m,layout).find(([,id,cost])=>!cost)
+   if(!path)return false
+   a='n'+path[1]
+  }else if(m.mode==='won')a='next'
+  else if(m.mode==='rescue')a='recover'
+  else if(m.mode==='fight'){
+   const hit=intent(m,n).hit
+   a=m.hp<=5&&m.food>=2?'repair':m.fight.energy>=3&&(m.fight.hp<=8||hit<=3)?'beam':hit>=4||hit===1?'shield':'shot'
+  }else if(m.mode==='port')a=m.hp<hull(m)?'patch':'stock'
+  else if(m.mode==='wreck')a='scavenge'
+  else if(m.mode==='guild')a='g'+n.allies.slice().sort((i,j)=>m.favor[i]-m.favor[j])[0]
+  return a?act(s,a):false
+ }
+ window.Sectors={init,act,view,refill,clears:clearCount,delegate}
 })();

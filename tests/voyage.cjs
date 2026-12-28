@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage','terra','caravan','orbits','strata','rover','envoy','fusion','voyage-view'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
+const model=['universe','sectors','horizon','voyage','phare','recit','terra','caravan','orbits','strata','rover','envoy','fusion','voyage-view'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
 function verify(){
  const btn=(a,t)=>'<button data-act="'+a+'">'+t+'</button>',row=(a,b)=>a+b,opt=(a,b,c)=>btn(a,b+c),fmt=String
  const load=x=>extend(JSON.parse(JSON.stringify(x)))

@@ -1,0 +1,77 @@
+[data-scale="1"]{--scale:#ffc778}
+[data-scale="2"]{--scale:#7dd5fe}
+[data-scale="3"]{--scale:#8debc4}
+[data-scale="4"]{--scale:#d0adff}
+[data-scale="5"]{--scale:#ffa88c}
+.wide-sky:not(.atSea) #glass{border-color:color-mix(in srgb,var(--scale) 29%,#19252c)}
+.wide-sky #signal{font-size:14px;line-height:1.28;margin:5px auto;max-width:560px;color:#e2e8e8}
+.wide-sky #tip{color:var(--scale);line-height:1.32;margin:auto;max-width:520px;text-wrap:pretty}
+.wide-sky:not(.atSea) #console{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:8px 0}
+.wide-sky #reading{text-align:left}
+.wide-sky #stock{font-size:22px}
+.wide-sky #fire{min-width:0;font:700 14px SG;padding:8px 11px;grid-area:1/2}
+.wide-sky #heat,.wide-sky #signal,.wide-sky #tip{grid-column:span 2;min-height:0}
+.wide-sky #heat{display:flex;width:100%;gap:8px;align-items:center}
+.wide-sky #heat .bar{flex:1;margin:0}
+.wide-sky #heat small{font-size:11px}
+.wide-sky #work nav{margin-top:0}
+.wide-sky #work nav button{padding:7px 8px;font-size:13px}
+#work nav [data-act="tab-10"]{border-color:var(--scale);color:var(--scale)}
+#work nav [data-act="tab-10"].on{background:color-mix(in srgb,var(--scale) 14%,#081419)}
+#work nav [data-act="tab-11"]{color:#8ce4d9}
+.commandMap h2{color:var(--scale);font-size:21px}
+.commandMap .row b{font:13px Plex}
+.commandMap .diagram{border:1px solid #233b4a;border-radius:8px;overflow:hidden;margin-top:6px;background:#06141e}
+.diagram svg{display:block;width:100%;height:auto}
+.previous{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.previous button{padding:6px 9px;font-size:13px}
+.bank,.nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;text-align:center}
+.nodes{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bank button,.nodes button{padding:9px 3px;font-size:14px;overflow-wrap:anywhere}
+.nodes button{font-size:13px;min-height:56px}
+.bank button b,.nodes button small{display:block;font:13px Plex;margin-top:5px}
+.nodes button small{font-size:11px}
+.bank>div{background:#091821;border:1px solid #253844;padding:5px 1px;border-radius:5px}
+.bank>div small{margin-bottom:5px}
+.bank>div button{font-size:16px;min-width:32px}
+.bank>div b,.crewRow .row b{display:inline-block;text-align:center;min-width:22px;font:14px Plex}
+.crewRow{padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#0b1821}
+.crewRow button{min-width:38px;min-height:38px}
+.crewRow .row b:last-child{white-space:nowrap;min-width:max-content}
+.brief{line-height:1.42;color:#c0d0d6;text-wrap:pretty;margin:2px 0}
+.recit h3{margin:21px 0 0;font-size:16px}
+.recit p{line-height:1.52;color:#d5e0e4}
+.recit p.amber{color:#ffd58b}
+.recit details,.techlog{border-top:1px solid #314451}
+.recit summary,.techlog summary{padding:12px 0;color:var(--m);cursor:pointer}
+.chainShortcut{display:flex;align-items:center;gap:10px}
+.chainShortcut button{white-space:nowrap;color:var(--g);font-size:14px}
+.rules button.on{border-left:3px solid #72dfcb}
+@media(min-width:950px) and (max-height:830px){
+ body.wide-sky:not(.atSea) #glass{height:clamp(155px,calc(100vh - 525px),285px)}
+ .wide-sky:not(.atSea) #console{gap:4px;padding-top:7px}
+}
+@media(max-width:949px){
+ .wide-sky #work nav{margin-top:10px}
+ .wide-sky #rate{display:block;margin-left:0}
+ .bank button,.nodes button{font-size:13px}
+ .nodes{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .wide-sky #stock{font-size:19px}
+ .wide-sky #fire{font-size:13px;padding:10px 6px}
+ .wide-sky #signal,.wide-sky #tip{font-size:13px}
+ .previous button{font-size:12px;padding:8px 6px}
+ .bank>div button{min-width:28px}
+ .bank>div b{min-width:15px}
+ .crewRow{padding:6px}
+ .wide-sky #work nav button{padding:9px 7px}
+ .commandMap h2{font-size:18px}
+ .commandMap .row b{font-size:12px}
+ .chainShortcut button{white-space:normal}
+}
+@media(max-width:365px){.bank>div button{min-width:23px}.bank button{font-size:12px}.wide-sky #fire{font-size:11px}.wide-sky #reading{font-size:11px}.chainShortcut{flex-wrap:wrap}}
+
+[data-scale="6"]{--scale:#78e3da}
+#page p.unlock{font-size:13px;border-left:2px solid #6cccbc;padding:5px 10px;color:#8ce4cb}
+@media(min-width:950px) and (max-height:765px){
+ body.wide-sky:not(.atSea) #sky{position:static}
+}

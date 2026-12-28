@@ -109,7 +109,7 @@ function secret(s,k,t){if(!s.flags.includes(k)){s.flags.push(k);remember(s,t)}}
 function routes(s){return s.routes.filter(Boolean).length}
 const kept=s=>100-sum(s.split);
 function efficiency(s){
- return (1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
+ return (s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
  *(relic(s,2)&&kept(s)>=60?2.4:1)*(relic(s,3)?1.2**s.counts.filter(n=>n>=5).length:1)
  *(relic(s,7)&&s.since>=12?2:1)*(tech(s,7)?1+Math.log10(1+s.city)*.28:1)
  *(s.routes[0]?1.65:1)*(tech(s,10)?1+routes(s)*.35:1)*(1+sum(s.played)*.025)
@@ -135,8 +135,8 @@ function allocate(s,i,n){
  if(s.phase<i+2||i<0||i>2)return;
  s.split[i]=clamp(Math.round(n/5)*5,0,80-sum(s.split)+s.split[i]);
  if(s.split[0]>=45)secret(s,'whisper','À travers le souffle, tu entends quelqu’un compter avec toi.');
- if(s.split[0]===0&&s.phase>=2)secret(s,'mute','Tu coupes le son. Quelque chose continue à compter.');
- if(sum(s.split)===80)secret(s,'edge','La paroi est devenue transparente. Il n’y a personne de ton côté.')
+ if(s.split[0]===0&&s.phase>=2)secret(s,'mute','Écoute coupée. Le récepteur n’enregistre plus de lectures.');
+ if(sum(s.split)===80)secret(s,'edge','Le phare réserve toujours 20 % du flux à ses propres machines.')
 }
 const mkt=s=>Math.floor((s.time+s.market)/40)%3;
 const weather=['Veille','Pointe','Fête'];
@@ -148,7 +148,7 @@ function flows(s){
  const [listen,trade,forge]=s.split;
  const reads=feed*(listen/25)*(tech(s,1)?2:1)*(s.routes[2]?2:1)*(s.endings.includes(0)?1.4:1)*(relic(s,6)&&listen>=30?2:1);
  const demand=[[1.35,1,.48],[1.3,1.8,.95],[1.2,1.5,2.4]][mkt(s)][s.price];
- const income=feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
+ const income=(1+s.core.power[0]*.05)*feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
  const burn=feed*(forge/25)*.34;
  const efficiencyForge=(tech(s,5)?2:1)*(s.routes[3]?2:1);
  const replica=swarm(s);
@@ -176,16 +176,16 @@ function jump(s){
  if(s.depth){
   s.depth++;s.horizon.freight=0;s.contract=(s.contract+1+Math.floor(rng(s)*4))%5;s.bonus+=2;
   s.counts[s.phase]=Math.min(650,s.counts[s.phase]+4);
-  remember(s,'Décalage '+s.depth+' · La toile s’étend au-delà de la carte.');return true
+  remember(s,'Décalage '+s.depth+' · Un nouveau contrat d’approvisionnement pour les colonies.');return true
  }
  s.phase++;s.horizon.deliveries=0;s.horizon.freight=0;s.best=Math.max(s.phase,s.best);s.counts[s.phase]++;
  if(s.phase===2){
   s.split[0]=25;
-  if(s.voyage)remember(s,'Un deuxième signal. Dans Archipels, une île attend ta réponse.')
+  if(s.voyage)remember(s,'Un relais isolé répond. Explore sa région dans Archipels.')
  }
  if(s.phase===3){s.split[0]=Math.min(50,s.split[0]);s.split[1]=20;}
  if(s.phase===4){while(sum(s.split)>65)s.split[s.split[0]>s.split[1]?0:1]-=5;s.split[2]=15;}
- remember(s,chapters[s.phase][2]);
+ window.Phare.enter(s);remember(s,chapters[s.phase][2]);
  if(s.phase>=9)s.pending='fate';
  else if(s.phase===1)s.pending='voice';
  else if(s.phase===5)s.pending='city';
@@ -221,7 +221,7 @@ function chapterEnd(s,i){
 function beyond(s){
  if(s.pending!=='epilogue')return;
  s.pending='';s.depth=1;s.contract=Math.floor(rng(s)*5);
- remember(s,'Une autre lumière. Cette fois, le fil s’étire sans fin.')
+ remember(s,'Les colonies isolées répondent. La fabrique de phares peut maintenant leur envoyer des relais.')
 }
 function payout(s){return (s.horizon.shortcut?0:s.phase+Math.floor(s.phase*s.phase/6))+s.bonus+(tech(s,13)&&!s.horizon.shortcut?8:0)+(tech(s,27)?12:0)+(s.ending>=0?12+s.abyss*4:0)}
 function rebirth(s){
@@ -254,9 +254,9 @@ function swarm(s){
 function simulate(s,dt){
  if(dt<=0||s.pending||!Number.isFinite(dt))return;
  dt=Math.min(28800,dt);
- window.Voyage?.tick(s,dt);
+
  while(dt>1e-7){
-  const step=Math.min(dt,s.heat>0?.15:1,s.flight?.left??Infinity,40-(s.time+s.market)%40,50-s.time%50);
+  const step=Math.min(dt,1-s.core.clock,s.heat>0?.15:1,s.flight?.left??Infinity,40-(s.time+s.market)%40,50-s.time%50);
   if(step<1e-8){s.time+=1e-7;dt-=1e-7;if(s.flight?.left<1e-8)arrive(s);continue}
   const f=flows(s);
   s.since+=step;s.time+=step;
@@ -269,7 +269,8 @@ function simulate(s,dt){
   if(s.phase>=3)runSite(s,f,step);
   if(s.flight){s.flight.left-=step;if(s.flight.left<1e-7)arrive(s)}
   if(s.phase>=7)s.a[4]=clamp(s.a[4]+f.replica*step,1,1e100);
-  if(s.auto&&tech(s,4)){
+  window.Voyage.tick(s,step);window.Phare.tick(s,step);
+  if(s.auto&&!s.core.flags[2]&&!s.core.paused&&tech(s,4)){
    s.autoTime+=step;
    if(s.autoTime>=3){s.autoTime-=3;let budget=s.a[0]*.16;
     for(let i=s.phase;i>=0;i--)if(buyUnit(s,i,1,budget))break
@@ -299,6 +300,6 @@ function resumeVoyage(s){
  if(!canSail(s)||s.pending||!s.wins)return
  catchup(s);s.phase=17;s.pending='';s.depth=1;s.ending=s.endings.find(x=>x>=3)
  s.counts.fill(18,9);s.a=chapters[17].slice(3);s.total=s.a[0]
- s.tech=labs.map((_,i)=>i);s.horizon.deliveries=projects[17].length
- remember(s,'Une autre lumière. Un autre ciel. Les archipels sont à portée.')
+ s.tech=labs.map((_,i)=>i);s.horizon.deliveries=projects[17].length;window.Phare.restore(s);window.Phare.enter(s)
+ remember(s,'Alma a rétabli la liaison avec le convoi. Équipe les colonies isolées avec la fabrique de phares.')
 }

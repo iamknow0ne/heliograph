@@ -10,10 +10,10 @@ try{
  if(v?.v===2&&Array.isArray(v.a)&&chapters[v.phase]){
   s=extend(v);let dt=Math.min(28800,(last-s.savedAt)/1000),before=s.a[0];
   simulate(s,dt);
-  if(dt>60&&s.a[0]>before)remember(s,'Pendant ton absence, le verre a recueilli '+fmt(s.a[0]-before)+' grains.')
+  if(dt>60&&s.a[0]>before)remember(s,'Pendant ton absence, le phare a accumulé '+fmt(s.a[0]-before)+' grains.')
  }
 }catch{saveOK=false}
-function save(){try{s.savedAt=last;localStorage.setItem(key,JSON.stringify(s));saved=last;saveOK=true}catch{saveOK=false}}
+function save(){try{s.lastTab=tab;s.savedAt=last;localStorage.setItem(key,JSON.stringify(s));saved=last;saveOK=true}catch{saveOK=false}}
 function fmt(x){
  if(Math.abs(x)<.00001)return '0';
  if(Math.abs(x)>=1e12)return x.toExponential(3).replace('e+','e').replace('.',',');
@@ -46,23 +46,29 @@ function hit(){
  document.body.append(el);el.animate([{opacity:1},{opacity:0,transform:'translateY(-56px)'}],{duration:790}).onfinish=()=>el.remove()
  }
 }
-const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9],['Archipels',2]];
+const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9],['Archipels',2],['Pilotage',3],['Automates',1]];
 function panel(){
  const p=s.phase,goal=needs(s);
  if(tab===9)return '<div id="pane">'+bridge(s)+'</div>';
  let desk='';
  if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
- if(p)desk+='<nav>'+tabs.map(([name,level],i)=>p>=level?btn('tab-'+i,name+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):'').join('')+'</nav>';
+ if(p)desk+='<nav>'+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
+ const [name,level]=tabs[i]
+ const label=i===10?stationName[P.stage(s)]:i===11?'Automates'+(activeRules(s)?' · '+activeRules(s):''):name
+ return p>=level?btn('tab-'+i,label+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):''
+ }).join('')+'</nav>';
  if(canSail(s))desk+=btn('voyage','Partir vers les archipels →','wide');
  if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
  if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
- if(tab===6)v=workView();
+ if(tab===10)v=mainRoom();
+ else if(tab===11)v=controlRoom();
+ else if(tab===6)v=workView();
  else if(tab===7)v=buildView();
  else if(tab===8)v=window.Sectors.view(s);
  else if(tab===0){
   if(p)v+='<div class="row"><small>Production par série de '+group(s)+' · ×2</small>'+btn('bulk','× '+(bulk===650?'MAX':bulk))+'</div>';
-  if(tech(s,4))v+=btn('auto','Mandataire · '+(s.auto?'actif':'arrêté')+'<small>Un achat toutes les 3 s, jusqu’à 16 % du stock</small>',s.auto?'on':'');
+  if(p>=3)v+=btn('tab-11','Achats automatiques · '+(s.core.paused?'suspendus':s.auto||s.core.flags[2]?'actifs':'arrêtés')+' →');
   for(let i=p;i>=0;i--)v+=btn('buy-'+i,row('<strong>'+machines[i][0]+'</strong> <span id="count'+i+'"></span>','<span id="cost'+i+'"></span>')+'<small id="yield'+i+'"></small>','wide',true,'id="machine'+i+'"')
  }else if(tab===1){
   v+='<article><h3 id="gross"></h3><small id="net"></small></article>';
@@ -101,11 +107,11 @@ function panel(){
 }
 function render(force=false){
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=[p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
-  document.body.classList.toggle('atSea',tab===9);
+  document.body.classList.toggle('atSea',tab===9);document.body.dataset.scale=P.stage(s);
   id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
@@ -116,10 +122,14 @@ function render(force=false){
  }
  txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ');
  if(tab===9){refreshSea();return}
+ if(P.free(s))txt('era','Cycle '+s.cycle+'　/　'+P.stages[P.stage(s)]);
  txt('stock',fmt(s.a[0]));id('stock').nextElementSibling.textContent=s.a[0]>=2?' grains':' grain';
  txt('rate',f.net?'+'+fmt(f.net)+'/s':'');
- txt('signal',s.log[0]?.[1]||'Il y a quelque chose derrière la vitre.');
- txt('tip',s.taps>=2?(p?'Maintenir · '+qty(impulse(s))+' par impulsion':'Maintenir ou appuyer sur Espace'):'');
+ txt('signal',p?R.summary(s):s.log[0]?.[1]||'Une lumière clignote derrière la vitre.');
+ txt('tip',p?R.goal(s):s.taps>=2?'Maintenir ou appuyer sur Espace':'');
+ if(p>=3)txt('fire','Impulsion · +'+fmt(impulse(s))+' ϟ')
+ else txt('fire','Capter')
+ if(tab===10||tab===11)refreshControl()
  if(p){
   $('#heat i').style.width=s.heat+'%';$('#heat small').textContent=s.vent>0?'Refroidissement · '+Math.ceil(s.vent)+' s':'Chaleur '+Math.round(s.heat)+' %'+(s.heat>=50?' · amplification':'')
  }
@@ -171,6 +181,8 @@ function checkpoint(){
  if(!p){closePage();return}
  const offer=(a,b)=>opt('choose-0',...a)+opt('choose-1',...b);
  let t=chapters[s.phase][0],v='<p>'+chapters[s.phase][2]+'</p>';
+ const learned=P.policies.filter(rule=>rule[0]===s.phase).map(rule=>rule[1])
+ if(learned.length&&['voice','city','draft','fate'].includes(p))v+='<p class="unlock">Automates disponibles · '+learned.join(' · ')+'</p>';
  if(p==='voice')v+=offer(['Répondre au battement','Impulsions ×2 pour cette vie.'],['Garder le silence','Machines +50 % pour cette vie.']);
  if(p==='city')v+=offer(['Détourner le courant du port','Forge ×2 pour cette vie.'],['Éclairer les quais','Double les foyers déjà éclairés et conserve cinq éclats de mémoire.']);
  if(p==='draft'){
@@ -179,15 +191,15 @@ function checkpoint(){
  }
  if(p==='crossing'){
   t='Quel signal renvoyer ?';
-  v='<p>Le point de lumière s’éteint. Derrière la vitre, quelqu’un frappe encore. Ton choix restera acquis dans les vies suivantes.</p>'+endings.slice(0,3).map(([a,,r],i)=>opt('cross-'+i,a,r,s.endings.includes(i)?'✦':'')).join('')
+  v='<p>'+R.crossing+'</p>'+endings.slice(0,3).map(([a,,r],i)=>opt('cross-'+i,a,r,s.endings.includes(i)?'✦':'')).join('')
  }
  if(p==='fate'){
   const [title,a,d,b,e]=offers[s.phase-9];
   v+='<h2>'+title+'</h2>'+opt('fate-0',a,d)+opt('fate-1',b,e)
  }
- if(p==='ending'){t='Que restera-t-il de la lumière ?';v='<p>'+chapters[17][2]+'</p>'+endings.slice(3).map(([a,,r],i)=>opt('end-'+(i+3),a,r,s.endings.includes(i+3)?'✦':'')).join('')}
+ if(p==='ending'){t='La décision du convoi';v='<p>'+chapters[17][2]+'</p><p>'+R.ending+'</p>'+endings.slice(3).map(([a,,r],i)=>opt('end-'+(i+3),a,r,s.endings.includes(i+3)?'✦':'')).join('')}
  if(p==='epilogue'){
-  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Ouvrir les archipels','La fenêtre donne sur une mer sans bord. Garde ton atelier et pars à la découverte des autres ciels.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
+  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Ouvrir la fabrique et les archipels','Garde ton atelier et fabrique des phares pour relier les colonies encore isolées.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
  }
  if(p==='lab'){
   t='Mémoire · '+s.shards+' éclats';v='<p>Les améliorations restent acquises. Les éclats inutilisés aussi.</p>'+memory.map(([a,d],i)=>opt('invest-'+i,a+' · '+s.rank[i],d,s.rank[i]===12?'Max':(s.rank[i]+1)+' ✦',s.shards<=s.rank[i]||s.rank[i]>=12)).join('');
@@ -197,7 +209,7 @@ function checkpoint(){
  show(t,v,true)
 }
 function settings(){
- show('Observatoire',btn('sound','Son · '+(s.sound?'actif':'coupé'))+'<p>'+(saveOK?'Sauvegarde automatique dans ce navigateur.':'Stockage bloqué. Ta progression sera perdue à la fermeture.')+' La production continue jusqu’à huit heures hors ligne. Les décisions de chapitre suspendent le temps.</p>'+(s.phase?'<p>Maintiens Capter ou Espace. Après 50 % de chaleur, la lumière est amplifiée. À 100 %, le verre doit refroidir. Les touches 1 à 9 achètent des machines.</p>':'')+(s.phase>=2?'<p>Répartis jusqu’à 80 % du flux. Les expériences sont facultatives. Les passages consomment les ressources indiquées, sauf les mondes.</p>':'')+'<hr><a href="classic.html">'+(old?'Reprendre ma partie classique':'Ouvrir la version classique')+'</a><small>La version classique conserve sa sauvegarde séparée.</small>')
+ show('Observatoire',btn('sound','Son · '+(s.sound?'actif':'coupé'))+'<p>'+(saveOK?'Sauvegarde automatique dans ce navigateur.':'Stockage bloqué. Ta progression sera perdue à la fermeture.')+' La production continue jusqu’à huit heures hors ligne. Les décisions de chapitre suspendent le temps.</p>'+(s.phase?'<p>Maintiens le bouton de capture ou Espace pour transmettre des impulsions. Après 50 % de chaleur, la lumière est amplifiée. À 100 %, le verre doit refroidir. Les touches 1 à 9 achètent des machines.</p>':'')+(s.phase>=2?'<p>Répartis jusqu’à 80 % du flux. Les expériences sont facultatives. Les passages consomment les ressources indiquées, sauf les mondes.</p>':'')+'<hr><a href="classic.html">'+(old?'Reprendre ma partie classique':'Ouvrir la version classique')+'</a><small>La version classique conserve sa sauvegarde séparée.</small>')
 }
 function play(i){
  if(!gameReady(s,i))return;
@@ -216,7 +228,7 @@ function interact(action){
  if(a==='settings'){settings();return}
  if(a==='sound'){s.sound=!s.sound;settings();save();tone();return}
  if(a==='log'){
-  show('Journal',s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join(''));return
+  show('Journal de bord',R.journal(s)+'<details class="techlog"><summary>Historique technique</summary>'+s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join('')+'</details>');return
  }
  if(a==='game'){play(i);return}
  if(a==='voyage'){show('Les archipels','<p>Rejoindre directement la traversée avec un atelier équipé ? Le début de ce cycle sera remplacé. Tu gardes tes améliorations permanentes et tes records.</p>'+btn('embark','Embarquer','gold'));return}
@@ -226,9 +238,11 @@ function interact(action){
  switch(a){
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':tab=i;deck='map';break;
+  case 'tab':tab=i;deck='map';room=0;break;
+  case 'room':room=i;break;
+  case 'core':if(!P.act(s,action.slice(5)))return;break;
   case 'deck':deck=['map','ship','book'][i];break;
-  case 'return':tab=s.phase>=9?6:s.phase>=3?7:0;break;
+  case 'return':room=0;tab=s.phase>=3?10:0;break;
   case 'embark':if(canSail(s)){resumeVoyage(s);tab=9;deck='map'}break;
   case 'sea':case 'mission':{
    const before=s.voyage.job
@@ -238,7 +252,7 @@ function interact(action){
    break
   }
   case 'catchup':if(s.wins&&!s.phase){catchup(s);tab=8;window.scrollTo(0,0)}break;
-  case 'jump':if(!jump(s))return;tab=s.phase>=9?6:[0,3,2,7,7,7,4,4,6][s.phase];window.scrollTo(0,0);pulse=1;break;
+  case 'jump':if(!jump(s))return;room=0;tab=s.phase>=3?10:[0,3,2][s.phase];window.scrollTo(0,0);pulse=1;break;
   case 'choose':decision(s,i);break;
   case 'pick':select(s,i);break;
   case 'roll':if(s.reroll&&s.pending==='draft'){s.reroll--;draw(s)}break;
@@ -252,7 +266,7 @@ function interact(action){
    if(s.fleet[from]){s.fleet[from]--;s.fleet[to]++}break
   }
   case 'end':chapterEnd(s,i);break;
-  case 'beyond':beyond(s);tab=9;deck='map';break;
+  case 'beyond':beyond(s);tab=10;room=0;deck='map';break;
   case 'reset':if(!payout(s))return;s=rebirth(s);tab=0;bulk=1;window.scrollTo(0,0);break;
   case 'invest':invest(s,i);break;
   case 'abyss':s.abyss=(s.abyss+1)%(s.wins+1);break;
@@ -301,8 +315,7 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
-if(V.free(s)||s.voyage.job||s.voyage.prize)tab=9;
-else if(s.phase>=9)tab=6;
-else if(s.phase>=3&&!s.depth)tab=7;
+if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
+else if(s.phase>=3)tab=10;
 render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

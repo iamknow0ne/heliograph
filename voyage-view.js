@@ -33,7 +33,7 @@ function bridge(s){
  const line=x=>'<div class="deckline">'+x+'</div>'
  const crew=k=>V.worlds[k][2]
  const family=v.renown.map((a,i)=>badge(i)+' '+a).join('　')
- let top='<div class="voybar">'+btn('return','← Atelier')+['Carte','À bord','Carnet'].map((a,i)=>btn('deck-'+i,a,deck===['map','ship','book'][i]?'on':'')).join('')+'</div>'
+ let top='<div class="voybar">'+btn('return',V.free(s)?'← Fabrique':'← Atelier')+['Carte','À bord','Carnet'].map((a,i)=>btn('deck-'+i,a,deck===['map','ship','book'][i]?'on':'')).join('')+'</div>'
  if(deck==='book'){
   return top+segment('Ciel '+(Math.floor(n/160)+1)+' · '+v.seed.toString(36).toUpperCase(),'<p>'+n+' escales · '+v.stars+' ★ · '+v.won+' pactes · record '+Math.max(n,v.record)+'</p>'+V.worlds.map((w,k)=>n>=w[1]?row(crew(k),v.counts[k]+'　'+'★'.repeat(v.starsBest[k])):'').join(''))+
    segment('Objets de bord · '+v.items.length+' / 5',v.items.map(k=>'<p><b>'+V.sigils[k][0]+'</b> · '+V.sigils[k][1]+'</p>').join('')||'Aucun objet recueilli.')+
@@ -57,6 +57,7 @@ function bridge(s){
   if(n>=120)z+=segment('Échange de voix',line(V.tribes.map((x,i)=>B('swap-'+i,'3 '+V.icons[i]+' → '+V.icons[(i+1)%3],v.renown[i]<3)).join('')))
   return top+z
  }
+ if(V.free(s)&&!v.job)top+='<div class="chainShortcut">'+btn('return','Fabrique · <span id="seaFactory"></span>')+'<small>+12 verres et 5 pièces par étoile à chaque amarrage.</small></div>'
  if(v.job){
   const j=v.job
   return top+'<div class="row"><h2>'+j.r.name+' · '+crew(j.r.k)+'</h2><b>+'+j.b+'</b></div><div id="mission">'+V.moduleFor(j.r.k).view(j.state)+'</div><details><summary>Quitter cette expédition</summary><p>Tu perds la mise, les renforts et le progrès de cette mission. Pour la mettre en pause, utilise Atelier.</p>'+B('withdraw','Abandonner et changer de route')+'</details>'
@@ -66,7 +67,7 @@ function bridge(s){
    '<div class="chord">'+t.target.map((x,i)=>'<span class="f'+x+(i===t.path.length?' now':'')+'">'+V.icons[x]+'</span>').join('')+'</div>'+gridSea(v,'link')+B('undo','Annuler le dernier trait',!t.path.length)
   if(t.path.length<8)return x
   if(n>=128)x+=segment('Marée suivante',line(V.tides.map((a,i)=>B('tide-'+i,a,false,i===t.newTide?'on':'')).join(''))+small(V.tidesDesc[t.newTide]))
-  if(n%160===0)x+=segment('Un autre ciel','<p>Le point est devenu une étoile. Tu peux modifier les règles des vingt prochaines mers.</p>'+line(['Équilibre','Flux ×2','Danger +1 · prime +1 ◇'].map((a,i)=>B('law-'+i,a,false,i===t.newLaw?'on':'')).join('')))
+  if(n%160===0)x+=segment('Un autre ciel','<p>Les vingt mers sont reliées. Choisis comment équiper les phares du prochain ciel.</p>'+line(['Équilibre','Flux ×2','Danger +1 · prime +1 ◇'].map((a,i)=>B('law-'+i,a,false,i===t.newLaw?'on':'')).join('')))
   return x+segment('Un objet pour la traversée',small('Les cinq derniers objets restent actifs. Un doublon donne 4 nacres. La turbine et les stations sont converties à la jointure. Tu gardes jusqu’à 5 000 unités de la mer suivante.')+V.relics(v).map((k,i)=>opt('sea-take-'+i,...V.sigils[k],v.items.includes(k)?'+4 ◇':'→')).join(''))
  }
  if(p)return top+'<div class="cap">'+p.name+'　'+'★'.repeat(p.earned)+'</div><h2>Où amarrer la station ?</h2><p>'+badge(p.f)+' · +'+p.amount+' ◇ · +'+waves(v,p.waves)+' ondes'+(p.paid?' · dette −'+p.paid:'')+(p.wager?' · pari gagné':'')+'</p>'+small('Les cases libres indiquent la production de base prévue. Rapproche les stations de même famille pour multiplier leurs débits.')+gridSea(v,'place')
@@ -106,7 +107,7 @@ function seaHUD(){
 }
 function refreshSea(){
  const v=s.voyage,[g,d]=V.prices(v)
- txt('waves',waves(v,v.money));txt('waveRate','+'+waves(v,V.rate(s))+' ondes/s')
+ txt('seaFactory',Math.floor(s.core.stock[2])+' / '+window.Phare.limit(s.core)+' phares');txt('waves',waves(v,v.money));txt('waveRate','+'+waves(v,V.rate(s))+' ondes/s')
  txt('backStatus',ready(s)?'Passage prêt →':'Revenir')
  for(const k of ['gear','drive']){const el=$('[data-act=sea-'+k+']');if(el)el.disabled=k==='gear'?v.money<g||v.gear===3:v.money<d||v.drive===10}
  txt('legend',(v.job?.r.name||v.prize?.name||'Mer de '+V.name(v.path))+'　/　'+v.stars+' ★')
