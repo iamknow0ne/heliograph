@@ -1,4 +1,4 @@
-# HELIOGRAPH · Les naufragés
+# HELIOGRAPH · Les archipels
 
 [Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
@@ -37,7 +37,19 @@ Les douze expériences sont facultatives. Améliorer le meilleur score du cycle 
 
 Au conseil, le vote favorise une maison au détriment d’une autre. Les failles permettent de sacrifier les anciennes machines contre des stocks. Programme les tarifs et les allocations de chaque quart dans **Flux**. Lors de l’apparition des soleils jumeaux, aménage une seconde cité à production partagée.
 
-Les choix du premier signal et de la dernière fenêtre laissent des avantages permanents. Après les dix-huit chapitres, choisis les contrats sans fin ou la renaissance. Les améliorations de mémoire, les dénouements et les records restent acquis.
+Les choix du premier signal et de la dernière fenêtre laissent des avantages permanents. Après les dix-huit chapitres, ouvre les archipels sans limite ou choisis la renaissance. Les contrats restent disponibles dans l’atelier. Les améliorations de mémoire, les dénouements et les records restent acquis.
+
+### Les archipels
+
+Un second signal apparaît au chapitre **La distance**. L’étoile de l’onglet **Archipels** indique une escale disponible. Six premiers départs peuvent se faire en parallèle de l’atelier, au fil des découvertes. À la dernière fenêtre, **Ouvrir les archipels** libère toutes les routes suivantes. Si tu avais déjà franchi la dernière fenêtre, tu peux aussi embarquer directement depuis le début d’un nouveau cycle.
+
+Les vents, les escales et les cartes dépendent de la graine du ciel et de tes choix. Deux voies s’ouvrent au départ. Plus tard, les gardiens, le sous-sol, les automates, les ambassades et l’alchimie ajoutent de nouvelles stratégies. Les paliers de chaque discipline font apparaître d’autres règles. Une expédition peut se suspendre en retournant à l’atelier. Abandonner par le menu situé sous la mission change les routes et perd l’équipement engagé.
+
+Chaque mission soutient tes machines et ton refuge. Place les stations de même maison côte à côte pour produire des ondes. L’atelier, les études et les expériences amplifient leur rendement. Chaque action en mission récolte aussi du flux. Les nacres financent ton équipage, les renforts se préparent avec des ondes. Aucun paiement ne conditionne le départ normal.
+
+À la huitième station, relie les îles en suivant les symboles de la jointure. Un plan de vol qui change de famille peut rapporter plus qu’un détour pour viser un symbole. Tu choisis ensuite un objet de bord parmi trois. Le dernier arrivé remplace le plus ancien après cinq objets. La nouvelle mer possède une marée propre et une unité d’onde cent fois plus grande. La moitié des voix des maisons survit. À partir de la deuxième mer, les pactes sont des défis facultatifs qui alimentent le grand phare.
+
+Un ciel contient vingt mers de huit escales. Au terme du premier, tu peux changer la loi du prochain ciel sans perdre ton équipage. Les ciels utilisent les mêmes sept disciplines et renouvellent leurs combinaisons sans écran de fin imposé.
 
 </details>
 
@@ -50,3 +62,7 @@ Site statique sans dépendance distante. Ouvrir `index.html` ou servir la racine
 - `instruments.js`, `expeditions.js` et `enigmas.js` exposent les expériences.
 - `node check.cjs` joue trois cycles avec différentes stratégies et teste les sauvegardes. `tests/pilot.cjs` utilise les commandes de la carte. La CI parcourt la version publiée sur ordinateur et en émulation tactile.
 - `node test.cjs` teste l’édition classique.
+
+- `voyage.js` orchestre la progression, les choix et la sauvegarde. `voyage-art.js` dessine les planètes et `voyage-view.js` les commandes.
+- `node tests/voyage.cjs` enchaîne quatre traversées de 161 escales et vérifie leur reprise. Les actions affichées pour les 160 premières comprennent les sélections et validations. Il s’agit d’un compteur de commandes, sans horloge humaine.
+- Les pilotes de `tests/` permettent de tester séparément chaque discipline. Les explorations reposent sur des règles et des graphismes originaux.

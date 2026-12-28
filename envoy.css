@@ -1,0 +1,43 @@
+.ev {container-type:inline-size;min-width:0;font:14px/1.35 SG,sans-serif;color:#d4e4ee;overflow-wrap:anywhere}
+.ev .ev-row,.ev .ev-confirm {display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;font:12px/1.4 Plex,monospace;color:#adc4d2}
+.ev .ev-row strong,.ev .ev-title strong,.ev .ev-banner strong{color:#ffd191;font:700 15px SG,sans-serif}
+.ev .ev-title,.ev .ev-banner {
+  background:radial-gradient(ellipse at 30% 0,#223751,#0e1828 76%);margin:8px 0;padding:10px 12px;
+  border-block:1px solid #49566c;color:#a6c1df;font-size:13px
+}
+.ev .ev-title div{color:#e1e9fa;margin-top:3px}
+.ev .ev-banner{text-align:center;padding:18px 12px;font-size:14px;color:#d0dfed}
+.ev .ev-banner svg{width:128px;margin:auto;display:block;margin-bottom:12px}
+.ev .ev-banner strong{font-size:19px}
+.ev .ev-confirm {justify-content:center;color:#ffddae;margin:8px 0;font:700 15px SG,sans-serif}
+.ev .ev-confirm svg{width:62px}
+.ev .ev-grid,.ev .ev-witness {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}
+.ev .ev-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ev .ev-grid button,.ev .ev-witness button{display:grid;align-content:center;padding:7px 3px;min-width:0;gap:1px;font-size:13px}
+.ev .ev-grid button {background:linear-gradient(180deg,#1c303f,#0c1926);line-height:1.2;color:#deebee;border-color:#384f5c}
+.ev .ev-grid button svg{display:block;width:52px;max-width:100%;margin:auto;filter:drop-shadow(0 0 7px #ffd19144)}
+.ev .ev-grid button strong{color:var(--hue);font-size:15px;margin-bottom:3px}
+.ev .ev-grid button[aria-pressed=true]:disabled{color:#fff3dd;border-color:var(--hue);outline:1px solid var(--hue);background:linear-gradient(180deg,#2c3b4a,#212b3a)}
+.ev .ev-grid button[aria-pressed=false]:disabled,.ev .ev-witness button.ev-clear:disabled{opacity:.52;filter:grayscale(1)}
+.ev .ev-note {color:#ffd7a6;font-size:13px;min-height:2.7em}
+.ev .ev-witness {grid-template-columns:repeat(2,minmax(0,1fr))}
+.ev .ev-witness button {font:13px/1.3 SG,sans-serif;min-height:50px;padding:7px 9px;text-align:left;background:#102d32;border-color:#2d5a5b}
+.ev .ev-witness button strong {color:#92e8d8}
+.ev .ev-witness button.ev-open:disabled{background:#091623;color:#e3e7ed;border:1px solid #202f40}
+.ev .ev-witness button.ev-open:disabled strong{color:#a7bfd2}
+.ev .ev-witness button.ev-open:enabled{color:#ffdbab;background:#30251e;border-color:#805f43}
+.ev .ev-witness button:enabled:hover,.ev .ev-grid button:enabled:hover{border-color:#85ead9;background:#18414a}
+.ev>button {width:100%;min-height:44px}
+.ev>button.ev-hint {background:transparent;border-color:transparent;font-size:13px;color:#9cbed4}
+.ev summary {font-size:13px;cursor:pointer;color:#81e7d4;padding:8px 0}
+.ev details {font-size:13px}
+@container(max-width:365px) {
+  .ev .ev-grid button,.ev .ev-witness button{font-size:12px;padding:6px 3px;text-align:center}
+  .ev .ev-grid button strong{font-size:13px}
+  .ev .ev-grid button svg{width:38px}
+}
+@container(min-width:480px) {
+  .ev .ev-witness{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ev .ev-grid:not(.ev-four) button{grid-template-columns:36% minmax(0,1fr);align-items:center}
+  .ev .ev-grid:not(.ev-four) button svg{grid-row:1/5}
+}

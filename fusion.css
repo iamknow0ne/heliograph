@@ -1,0 +1,40 @@
+#mission .fusion{container-type:inline-size;font:14px/1.35 SG,sans-serif;--fu:#bfafff;--fuw:#ffce85;--fum:#8ee4d7}
+.fusion .fu-line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font:13px Plex,monospace}
+.fusion .fu-line strong,.fusion .fu-log,.fusion .fu-pick strong{color:var(--fuw)}
+.fusion .fu-bar{height:5px;border-radius:4px;background:#1a2934;margin:8px 0}
+.fusion .fu-bar div{background:linear-gradient(90deg,#ae94ff,#f6d5aa);height:100%;border-radius:4px;box-shadow:0 0 10px #dca2f277}
+.fusion .fu-help{color:#dbe5e8;min-height:2.7em}
+.fusion .fu-q{justify-content:center;flex-wrap:nowrap;gap:9px;padding:4px 0}
+.fusion .fu-q i{font:18px Plex;color:#9da4b8}
+.fusion .fu-q span,.fusion .fu-recipes span{display:inline-flex;align-items:center;gap:6px}
+.fusion .fu-q span:first-child{padding:1px 9px 1px 3px;border:1px solid currentColor;border-radius:8px;background:#182233}
+.fusion .fu-q strong{font:700 16px SG,sans-serif;color:inherit}
+#mission .fusion svg{display:block;width:34px;height:34px;filter:drop-shadow(0 0 4px currentColor)}
+.fusion .fu-grid{isolation:isolate;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));aspect-ratio:1.13;width:min(100%,395px);margin:4px auto;background:radial-gradient(closest-side,#40284a,#121629 70%,transparent)}
+#mission .fusion .fu-cell{position:relative;display:grid;place-items:center;min-height:0;min-width:0;width:95%;height:100%;margin:auto;padding:0;clip-path:polygon(50% 0,100% 24%,100% 76%,50% 100%,0 76%,0 24%);border:none;border-radius:0;background:#456071;color:#9daec0;font:700 20px/1 SG,sans-serif;opacity:1;box-shadow:none}
+.fusion .fu-cell:before{content:'';position:absolute;inset:1.4px;clip-path:inherit;background:radial-gradient(ellipse at 42% 26%,#1d3344,#0b1420);z-index:-1}
+#mission .fusion .fu-cell:disabled{background:#465367}
+#mission .fusion .fu-cell svg{width:62%;height:auto;margin-bottom:12%}
+.fusion .fu-cell small{position:absolute;bottom:7%;font:700 10px/1 Plex,monospace;color:#e3e3ed;text-shadow:0 1px 4px #000}
+.fusion .fu-cell em{position:absolute;top:17%;right:9%;font:700 10px/1 Plex,monospace;color:#ffe0a6;text-shadow:0 0 3px #000}
+#mission .fusion .fu-link{background:#b6a1e9}
+#mission .fusion .fu-link em{font-size:15px;top:10%;color:#e6dcff}
+#mission .fusion .fu-ice{color:#c3e3fa;background:#6198be}
+.fusion .fu-ice:before{background:linear-gradient(115deg,#273e50 28%,#4a6680 29%,#1b3853 60%,#385b8e 61%)}
+#mission .fusion .fu-match{color:#affeef;background:#74e9cf;text-shadow:0 0 8px #80fada}
+.fusion .fu-match:before{background:radial-gradient(#21545d,#17303a)}
+#mission .fusion .fu-kiln,#mission .fusion .fu-last{background:#fac576}
+.fusion .fu-kiln:before{background:radial-gradient(#6f4225,#2b2129)}
+#mission .fusion .fu-cell:enabled:is(:hover,:focus-visible){background:white;color:white}
+.fusion .fu-cell:enabled:is(:hover,:focus-visible):before{inset:3px}
+.fusion .fu-log{text-align:center;min-height:1.4em}
+.fusion .fu-notes{font-size:13px;color:#c3bcda;margin:5px 0}
+.fusion .fu-action{margin-top:5px}
+#mission .fusion .fu-action button,#mission .fusion .fu-pick button{flex:1;padding:8px 3px;font:14px SG,sans-serif;min-height:39px}
+.fusion .fu-pick{display:grid;gap:5px;margin:6px 0}
+.fusion details{color:#b4c6ce;font-size:13px}
+.fusion summary{cursor:pointer;color:var(--fum);padding:5px 0}
+.fusion .fu-recipes{display:grid;grid-template-columns:repeat(auto-fit,minmax(119px,1fr));gap:5px}
+#mission .fusion .fu-recipes svg{width:25px;height:25px}
+@media (prefers-reduced-motion:no-preference){.fusion .fu-last svg{animation:fuRise .38s ease-out}@keyframes fuRise{0%{scale:.5;opacity:.2}65%{scale:1.14}100%{scale:1}}}
+@container(max-width:330px){.fusion .fu-line{font-size:12px}.fusion .fu-help{font-size:13px}#mission .fusion .fu-cell{font-size:17px}#mission .fusion .fu-action button{font-size:13px}}

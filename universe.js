@@ -79,7 +79,7 @@ function begin(old={},seed=Math.floor(Math.random()*4294967296)){
  cooldown:Array(8).fill(0),played:Array(8).fill(0),spark:0,glow:0,bonus:0,auto:false,autoTime:0,
  routes:Array(7).fill(0),flight:null,sector:0,fleet:[4,3,3],map:0,loss:0,storm:0,
  pending:'',ending:-1,depth:0,contract:0,focused:false,flags:[],pulseMode:'',choice:[],market:rngMarket(seed)};
- return extend(s)
+ return extend(s,old)
 }
 function rngMarket(seed){return (seed%60)}
 const relic=(s,i)=>s.relic.includes(i),tech=(s,i)=>s.tech.includes(i);
@@ -109,7 +109,7 @@ function secret(s,k,t){if(!s.flags.includes(k)){s.flags.push(k);remember(s,t)}}
 function routes(s){return s.routes.filter(Boolean).length}
 const kept=s=>100-sum(s.split);
 function efficiency(s){
- return (1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
+ return (1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
  *(relic(s,2)&&kept(s)>=60?2.4:1)*(relic(s,3)?1.2**s.counts.filter(n=>n>=5).length:1)
  *(relic(s,7)&&s.since>=12?2:1)*(tech(s,7)?1+Math.log10(1+s.city)*.28:1)
  *(s.routes[0]?1.65:1)*(tech(s,10)?1+routes(s)*.35:1)*(1+sum(s.played)*.025)
@@ -179,7 +179,10 @@ function jump(s){
   remember(s,'Décalage '+s.depth+' · La toile s’étend au-delà de la carte.');return true
  }
  s.phase++;s.horizon.deliveries=0;s.horizon.freight=0;s.best=Math.max(s.phase,s.best);s.counts[s.phase]++;
- if(s.phase===2)s.split[0]=25;
+ if(s.phase===2){
+  s.split[0]=25;
+  if(s.voyage)remember(s,'Un deuxième signal. Dans Archipels, une île attend ta réponse.')
+ }
  if(s.phase===3){s.split[0]=Math.min(50,s.split[0]);s.split[1]=20;}
  if(s.phase===4){while(sum(s.split)>65)s.split[s.split[0]>s.split[1]?0:1]-=5;s.split[2]=15;}
  remember(s,chapters[s.phase][2]);
@@ -251,6 +254,7 @@ function swarm(s){
 function simulate(s,dt){
  if(dt<=0||s.pending||!Number.isFinite(dt))return;
  dt=Math.min(28800,dt);
+ window.Voyage?.tick(s,dt);
  while(dt>1e-7){
   const step=Math.min(dt,s.heat>0?.15:1,s.flight?.left??Infinity,40-(s.time+s.market)%40,50-s.time%50);
   if(step<1e-8){s.time+=1e-7;dt-=1e-7;if(s.flight?.left<1e-8)arrive(s);continue}
@@ -288,4 +292,13 @@ function collectGame(s,i,stars){
  if(relic(s,12))s.glow=90;
  remember(s,trials[i][0]+' · '+stars+' / 3. Gain de '+value+' '+symbols[res]+'.');
  return [res,value,first?(s.endings.includes(2)?2:1):0,res<5?bonus:null]
+}
+
+function canSail(s){return !s.phase&&s.endings.some(x=>x>=3)}
+function resumeVoyage(s){
+ if(!canSail(s)||s.pending||!s.wins)return
+ catchup(s);s.phase=17;s.pending='';s.depth=1;s.ending=s.endings.find(x=>x>=3)
+ s.counts.fill(18,9);s.a=chapters[17].slice(3);s.total=s.a[0]
+ s.tech=labs.map((_,i)=>i);s.horizon.deliveries=projects[17].length
+ remember(s,'Une autre lumière. Un autre ciel. Les archipels sont à portée.')
 }

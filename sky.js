@@ -46,12 +46,14 @@ function hit(){
  document.body.append(el);el.animate([{opacity:1},{opacity:0,transform:'translateY(-56px)'}],{duration:790}).onfinish=()=>el.remove()
  }
 }
-const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9]];
+const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9],['Archipels',2]];
 function panel(){
  const p=s.phase,goal=needs(s);
+ if(tab===9)return '<div id="pane">'+bridge(s)+'</div>';
  let desk='';
  if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
- if(p)desk+='<nav>'+tabs.map(([name,level],i)=>p>=level?btn('tab-'+i,name,tab===i?'on':''):'').join('')+'</nav>';
+ if(p)desk+='<nav>'+tabs.map(([name,level],i)=>p>=level?btn('tab-'+i,name+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):'').join('')+'</nav>';
+ if(canSail(s))desk+=btn('voyage','Partir vers les archipels →','wide');
  if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
  if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
@@ -103,14 +105,17 @@ function render(force=false){
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
+  document.body.classList.toggle('atSea',tab===9);
+  id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
-  if(p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
+  if(tab!==9&&p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
   $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
  }
  txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ');
+ if(tab===9){refreshSea();return}
  txt('stock',fmt(s.a[0]));id('stock').nextElementSibling.textContent=s.a[0]>=2?' grains':' grain';
  txt('rate',f.net?'+'+fmt(f.net)+'/s':'');
  txt('signal',s.log[0]?.[1]||'Il y a quelque chose derrière la vitre.');
@@ -182,7 +187,7 @@ function checkpoint(){
  }
  if(p==='ending'){t='Que restera-t-il de la lumière ?';v='<p>'+chapters[17][2]+'</p>'+endings.slice(3).map(([a,,r],i)=>opt('end-'+(i+3),a,r,s.endings.includes(i+3)?'✦':'')).join('')}
  if(p==='epilogue'){
-  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Poursuivre au-delà','Chaque contrat accompli donne quatre horizons et deux éclats.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
+  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Ouvrir les archipels','La fenêtre donne sur une mer sans bord. Garde ton atelier et pars à la découverte des autres ciels.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
  }
  if(p==='lab'){
   t='Mémoire · '+s.shards+' éclats';v='<p>Les améliorations restent acquises. Les éclats inutilisés aussi.</p>'+memory.map(([a,d],i)=>opt('invest-'+i,a+' · '+s.rank[i],d,s.rank[i]===12?'Max':(s.rank[i]+1)+' ✦',s.shards<=s.rank[i]||s.rank[i]>=12)).join('');
@@ -214,13 +219,24 @@ function interact(action){
   show('Journal',s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join(''));return
  }
  if(a==='game'){play(i);return}
+ if(a==='voyage'){show('Les archipels','<p>Rejoindre directement la traversée avec un atelier équipé ? Le début de ce cycle sera remplacé. Tu gardes tes améliorations permanentes et tes records.</p>'+btn('embark','Embarquer','gold'));return}
  if(a==='skip'){show('Les naufragés','<p>Rejoindre directement le second acte avec une installation de départ et tes améliorations permanentes ? Cela remplacera le début de ce cycle.</p>'+btn('catchup','Embarquer','gold'));return}
  if(a==='reborn'){show('Renaître ?','<p>Tu abandonnes cette installation et ses schémas. La prochaine vie conserve tes records, tes améliorations et reçoit '+payout(s)+' éclats.</p>'+btn('reset','Quitter ce cycle','gold'));return}
  let force=true;
  switch(a){
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':tab=i;break;
+  case 'tab':tab=i;deck='map';break;
+  case 'deck':deck=['map','ship','book'][i];break;
+  case 'return':tab=s.phase>=9?6:s.phase>=3?7:0;break;
+  case 'embark':if(canSail(s)){resumeVoyage(s);tab=9;deck='map'}break;
+  case 'sea':case 'mission':{
+   const before=s.voyage.job
+   if(!V.act(s,a==='sea'?action.slice(4):'move-'+action.slice(8)))return
+   if(a==='mission'){pulse=.22;if(before!==s.voyage.job){pulse=1;window.scrollTo(0,0)}}
+   if(a==='sea'&&['sail','take','answer','smuggle','place','withdraw'].includes(val)){deck='map';pulse=1;window.scrollTo(0,0)}
+   break
+  }
   case 'catchup':if(s.wins&&!s.phase){catchup(s);tab=8;window.scrollTo(0,0)}break;
   case 'jump':if(!jump(s))return;tab=s.phase>=9?6:[0,3,2,7,7,7,4,4,6][s.phase];window.scrollTo(0,0);pulse=1;break;
   case 'choose':decision(s,i);break;
@@ -236,7 +252,7 @@ function interact(action){
    if(s.fleet[from]){s.fleet[from]--;s.fleet[to]++}break
   }
   case 'end':chapterEnd(s,i);break;
-  case 'beyond':beyond(s);tab=0;break;
+  case 'beyond':beyond(s);tab=9;deck='map';break;
   case 'reset':if(!payout(s))return;s=rebirth(s);tab=0;bulk=1;window.scrollTo(0,0);break;
   case 'invest':invest(s,i);break;
   case 'abyss':s.abyss=(s.abyss+1)%(s.wins+1);break;
@@ -244,6 +260,7 @@ function interact(action){
   default:if(!newCommand(action,a,i))return
  }
  checkpoint();tone(a==='jump'?890:560);render(force);save();
+ if(!modal.open&&(a==='deck'||a==='return'||(a==='tab'&&i===9)||a==='beyond'))window.scrollTo(0,0)
  if(!modal.open&&a==='tab'&&window.innerWidth<761)$('nav')?.scrollIntoView({block:'start'})
 }
 document.addEventListener('click',e=>{
@@ -259,7 +276,7 @@ id('fire').addEventListener('pointerdown',e=>{if(e.button!==0)return;held=true;e
 for(const event of ['pointerup','lostpointercapture','pointercancel'])id('fire').addEventListener(event,()=>held=false);
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!s.pending)closePage()});
 window.addEventListener('keydown',e=>{
- if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
+ if(tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat){held=true;hit()}}
  if(!e.repeat&&/^[1-9]$/.test(e.key)&&Number(e.key)<=s.phase+1&&(s.phase||s.total>=6))interact('buy-'+(+e.key-1))
 });
@@ -278,13 +295,14 @@ function frame(ms){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
   if(w&&h){
    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
-   ctx.setTransform(d,0,0,d,0,0);(s.phase>=9?window.paintHorizon:window.paintCosmos)(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
+   ctx.setTransform(d,0,0,d,0,0);if(tab===9)window.paintVoyage(ctx,w,h,reduce?3:ms/1000,s.voyage,reduce?0:pulse);else (s.phase>=9?window.paintHorizon:window.paintCosmos)(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
   }
  }
  requestAnimationFrame(frame)
 }
 matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
-if(s.phase>=9)tab=6;
+if(V.free(s)||s.voyage.job||s.voyage.prize)tab=9;
+else if(s.phase>=9)tab=6;
 else if(s.phase>=3&&!s.depth)tab=7;
 render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

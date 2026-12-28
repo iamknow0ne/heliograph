@@ -114,7 +114,7 @@ jobs:
            await stage(4,3);await act('game-3');await shot(2);await act('close')
            for(const i of [1,2,4,5]){await act('game-'+i);await p.locator('#game > *').first().waitFor({state:'attached'});await act('close')}
            await stage(5,1);await shot(3)
-           await stage(7,4);await act('ship-2');await shot(4)
+           await stage(7,4);await act('ship-2')
            await act('tab-3')
            for(const i of [6,7]){await act('game-'+i);await act('close')}
            await stage(3,7)
@@ -145,6 +145,22 @@ jobs:
            await p.evaluate(()=>{s.horizon.deliveries=projects[17].length;s.a=needs(s).map(n=>n*1.1);render(true)})
            await act('jump');await act('end-3');await act('beyond')
            assert(await p.evaluate(()=>s.depth===1&&s.wins===1))
+           await p.waitForSelector('[data-act=sea-sail-0]')
+           await shot(4)
+           await act('deck-1');await act('deck-0')
+           const garden=await p.evaluate(()=>V.routesFor(s.voyage).findIndex(r=>r.k===0))
+           await act('sea-sail-'+garden)
+           await act('mission-cell-0')
+           await p.reload()
+           await p.waitForFunction(()=>s.voyage.job?.actions===1&&tab===9)
+           await act('return');await act('tab-9')
+           for(let z=0;z<60&&await p.evaluate(()=>!!s.voyage.job);z++){
+            await p.locator('[data-act^="mission-cell-"]:enabled,[data-act^="mission-trait-"]:enabled').first().click()
+           }
+           await act('sea-place-1')
+           assert(await p.evaluate(()=>s.voyage.n===1&&!!s.voyage.board[1]))
+           await p.reload()
+           assert(await p.evaluate(()=>s.voyage.n===1&&tab===9))
            console.log('Act II, sectors, industry, clock and ending passed')
            const m=await create(b,true)
            await m.locator('#fire').tap()
@@ -170,6 +186,28 @@ jobs:
            await m.locator('[data-act=game-8]').tap()
            await m.locator('.hen').first().waitFor()
            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on mobile')
+           await m.locator('[data-act=close]').first().tap()
+           await m.evaluate(()=>{s=begin({wins:1,endings:[4]},381);tab=0;render(true)})
+           await m.locator('[data-act=voyage]').tap()
+           await m.locator('[data-act=embark]').tap()
+           assert(await m.evaluate(()=>tab===9&&s.phase===17&&s.depth===1))
+           const moves=['cell-0','buy0','d0','dig8','hint','q0','p0']
+           for(let k=0;k<moves.length;k++){
+            await m.evaluate(k=>{
+             s=begin({wins:1,endings:[4]},381);resumeVoyage(s)
+             const v=s.voyage
+             v.n=120;v.pearls=10;tab=9;deck='map';render(true)
+            },k)
+            await m.locator('[data-act=deck-1]').tap()
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on bridge')
+            await m.locator('[data-act=deck-0]').tap()
+            await m.locator('#pane details summary').first().tap()
+            await m.locator('[data-act=sea-smuggle-'+k+']').tap()
+            await m.locator('[data-act="mission-'+moves[k]+'"]').first().tap()
+            assert(await m.evaluate(()=>s.voyage.job.actions===1),'No input on mission '+k)
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on mission '+k)
+           }
+           console.log('Played the seven archipelago worlds on mobile')
            assert.deepEqual(errors,[])
            console.log('Touch and reload passed')
            }finally{await b.close()}

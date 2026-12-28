@@ -1,0 +1,15 @@
+#mission .rover{font:14px/1.35 SG,sans-serif;color:#dce7eb;container-type:inline-size}
+.rv-top,.rv-status{font:12px Plex,monospace;color:#ffda94;margin:7px 0}
+.rv-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.rv-board{display:block;width:min(100%,390px);margin:7px auto;filter:drop-shadow(0 5px 15px #02070d55)}
+.rv-code{min-height:38px;display:flex;align-items:center;flex-wrap:wrap;gap:2px;background:#060f16;border-radius:6px;border:1px solid #264756;padding:4px;font-size:13px;color:#b1ccdf}
+#mission .rv-code button{color:#adebec;font:700 16px/1 SG,sans-serif;padding:0;width:28px;height:28px;background:#15313c;border:0}
+.rv-ctrl,.rv-edit{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0}
+#mission .rv-ctrl button,#mission .rv-edit button{flex:1;padding:5px 2px;font:13px/1.3 SG,sans-serif;min-height:38px}
+#mission .rv-ctrl button{min-width:60px}
+.rv-ctrl strong{display:block;font-size:22px;line-height:1.1}
+.rv-ctrl button:enabled strong{color:#96eddb}
+.rv-ctrl button:disabled{opacity:.68}
+.rv-send{width:100%;margin-bottom:5px}
+.rv-guide{font-size:13px;color:#b7cbd4}
+.rv-guide div{margin-top:3px}

@@ -50,7 +50,8 @@ const tiles=[
  ['Prisme','Double le rendement des voisins. Un seul effet par bâtiment.'],['Cœur','Source de puissance. Renforce ses voisins.']
 ];
 const firstSite=()=>Array.from({length:25},(_,i)=>i===12?6:0);
-function extend(s){
+function extend(s,old){
+ window.Voyage?.init(s,old);
  for(const [a,n] of [[s.counts,machines.length],[s.played,trials.length],[s.record,trials.length],[s.cooldown,trials.length]])while(a.length<n)a.push(0);
  if(!s.horizon){
   const legacy=s.phase>2;

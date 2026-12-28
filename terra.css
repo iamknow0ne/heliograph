@@ -1,0 +1,26 @@
+#mission .terra{container-type:inline-size;font:14px/1.35 SG,sans-serif;color:#d4e4e6;padding:6px 0}
+.terra .tr-top,.terra .tr-hand{display:flex;gap:5px;margin:6px 0}
+.terra .tr-top{align-items:center;justify-content:space-between;font:12px Plex,monospace;flex-wrap:wrap}
+.terra .tr-top span,.terra .tr-climate{color:#ffd799}
+.terra .tr-hand button{min-width:0;flex:1;padding:5px 2px;font:13px/1.25 SG,sans-serif;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px}
+.terra .tr-hand svg{width:37px;height:31px}
+.terra .tr-hand strong{color:var(--ink);font-size:15px}
+.terra .tr-hand [aria-pressed=true]{border-color:var(--ink);background:#193840;box-shadow:inset 0 -3px var(--ink)}
+.terra .tr-tip{margin:5px 0}
+.terra .tr-climate{margin:5px 0;line-height:1.28}
+.terra .tr-climate small{display:block;color:#a6bac5;font-size:12px}
+.terra .tr-board{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;margin:8px auto;width:min(100%,450px)}
+#mission .tr-board button{position:relative;padding:0;aspect-ratio:1;width:100%;border:1px solid var(--rim);border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 38% 4%,var(--soil),#09141f 120%);color:#fff3dd;box-shadow:inset 0 2px #ffffff12;opacity:1}
+#mission .tr-board .tr-soil0{--rim:#316884;--soil:#1e576e}
+#mission .tr-board .tr-soil1{--rim:#396954;--soil:#225740}
+#mission .tr-board .tr-soil2{--rim:#885d44;--soil:#724b35}
+#mission .tr-board .tr-live{background:radial-gradient(ellipse at center,var(--soil),#0b1720 82%)}
+#mission .tr-board .tr-last{border-color:#ffe8b9}
+#mission .tr-board button:enabled:hover{border-color:#fff8cf;filter:brightness(1.25)}
+.terra .tr-board svg{position:absolute;inset:-4% 0 auto;width:100%;height:84%;pointer-events:none}
+.terra .tr-board .tr-live svg{top:3%;height:94%;filter:drop-shadow(0 3px 3px #020d18)}
+.terra .tr-board span,.terra .tr-board i{position:absolute;bottom:1px;left:50%;transform:translateX(-50%);font:700 clamp(11px,3.8cqw,14px)/1.28 Plex,monospace;background:#06131bdd;color:#fffbf0;padding:0 4px;border-radius:4px;pointer-events:none}
+.terra .tr-board i{top:0;left:0;bottom:auto;transform:none;font-size:17px;color:#ffe993;line-height:1;padding:0 2px}
+.terra .tr-board .tr-rich{background:#ffdf92;color:#381e0c}
+.terra .tr-note{color:#95d6d0;margin-bottom:4px}
+@container(max-width:350px){.terra .tr-board{gap:2px}.terra .tr-top{font-size:11px}.terra .tr-hand button{font-size:12px}.terra .tr-hand strong{font-size:14px}}
