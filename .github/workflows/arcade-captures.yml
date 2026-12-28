@@ -198,7 +198,7 @@ jobs:
              const v=s.voyage
              v.n=120;v.pearls=10;tab=9;deck='map';render(true)
             },k)
-            await m.locator('[data-act=deck-1]').tap()
+            await m.locator('.voybar [data-act=deck-1]').tap()
             assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on bridge')
             await m.locator('[data-act=deck-0]').tap()
             await m.locator('#pane details summary').first().tap()
