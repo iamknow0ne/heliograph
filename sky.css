@@ -41,3 +41,74 @@ dialog::backdrop{background:#010609ce;backdrop-filter:blur(6px)}dialog .row:firs
 .dawn header{border:0;margin-bottom:0}.dawn #console{padding-top:0}.dawn #work{margin:auto;width:min(380px,100%)}.dawn #target{margin-bottom:10px}.dawn #legend{display:none}
 @media(max-width:760px){header{height:53px;margin-bottom:10px;gap:6px}header a{font-size:12px;letter-spacing:.12em}#era{font-size:0}main{display:block}#sky{position:static}#glass{height:clamp(152px,26svh,288px)}#legend{font-size:11px;padding:9px}#console{padding:6px 0 12px}#signal{font-size:14px;min-height:18px;margin:2px 0 8px}#fire{padding:10px 20px}#reading{font-size:13px}#rate{font-size:12px;margin-left:4px}nav button{padding:9px 8px;font-size:13px}#target{padding:10px}.dawn #glass{height:31svh}.dawn #signal{margin:9px 0 14px}}
 @media(max-height:520px){#sky{position:static}#glass,.dawn #glass{height:150px}}
+#pane{grid-template-columns:minmax(0,1fr)}
+#pane h2{margin-bottom:3px}
+#pane details{padding:9px 0}
+#pane summary{cursor:pointer;color:var(--m);font-size:14px}
+#pane details p{font-size:14px;margin:9px 0}
+#objectives{display:flex;flex-wrap:wrap;gap:4px}
+#target #objectives button{font:13px SG;width:auto;padding:6px 9px;margin:5px 0 0}
+#objectives .todo{color:#ffe0a6;border-color:#805933;background:#422b16}
+#objectives .met{color:var(--m);border-color:#2b574e;background:#112722}
+.tally{display:flex;gap:6px;font:15px Plex;flex-wrap:wrap}
+.tally>div{background:#0b1821;padding:8px;flex:auto;border-left:2px solid currentColor}
+.tally small{font:12px Plex}
+.tally strong{display:block;font:600 19px SG;margin:2px 0}
+.tone0{color:#526a76}.tone1,.tone6{color:#ffd284}.tone2{color:#8cf0ad}.tone3{color:#ff9979}.tone4{color:#6eebff}.tone5{color:#c6a9ff}
+.warn{color:#ff9768}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.block,.tool{display:flex;align-items:center;justify-content:center;padding:0}
+.block{position:relative;min-width:0;aspect-ratio:1;background:radial-gradient(circle,#213245,#0a171f)}
+.block.tone0{background:#0a141c;border-style:dashed}
+.block.tone6:disabled{color:#ffce71;background:#322715;border-color:#936c3a}
+.block svg{width:53%;height:auto;max-width:29px;filter:drop-shadow(0 1px 5px currentColor)}
+.block:has(em) svg{transform:translateY(-13%)}
+.block em{position:absolute;bottom:2px;font:10px Plex}
+.tools,.houses{display:grid;gap:4px}
+.tool{gap:6px;min-height:39px;font-size:14px}
+.tool svg{width:18px}
+.tool.active{border-color:currentColor;background:#1a303e}
+.houses{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px}
+.houses button,.schedule button{padding:9px 3px;font-size:13px;overflow-wrap:anywhere}
+.houses small{font-size:11px}
+.schedule{margin-top:10px}
+.schedule span{flex:1}
+#work nav{margin:10px 0;gap:4px}
+#work nav button{padding:8px 9px;font-size:14px}
+#target .row{margin-top:1px}
+#target .bar{margin:4px 0;height:3px}
+#pane>.wide+button.wide{margin-top:0}
+#target:has(.row:nth-of-type(7)){padding:10px 12px}
+#target:has(.row:nth-of-type(7)) .row{font-size:12px}
+#pane .wide span{overflow-wrap:anywhere}
+@media(min-width:950px){
+ body.wide-sky main{grid-template-columns:1.04fr 1fr}
+ .wide-sky #glass{height:clamp(245px,44vh,480px)}
+ .wide-sky #target{margin:6px 0 0}
+ .wide-sky #console{padding-bottom:7px}
+}
+@media(max-width:480px){
+ .tool{font-size:12px;min-height:33px;gap:3px}
+ .tool svg{width:14px}
+ .block em{font-size:8px;bottom:0}
+ .grid{gap:3px}
+ .layout{gap:5px}
+ .tally>div{padding:5px}
+ .tally strong{font-size:16px}
+ .tally small{font-size:11px}
+ #work nav button{font-size:13px;padding:8px}
+ .row button{font-size:13px;padding:7px}
+ #target .row{font-size:12px}
+}
+@media(max-width:350px){.tool svg{display:none}.houses button{font-size:12px}.block:has(em) svg{width:45%}}
+@media(min-width:950px) and (max-height:840px){
+ .wide-sky #glass{height:clamp(170px,calc(100vh - 497px),345px)}
+ .wide-sky header{height:52px;margin-bottom:12px}
+ .wide-sky #console{padding-top:6px}
+ .wide-sky #signal{min-height:20px;margin:4px 0 7px}
+ .wide-sky #fire{padding:9px 16px}
+ .wide-sky #stock{font-size:30px}
+}
+@media(min-width:950px) and (max-height:655px){.wide-sky #sky{position:static}}
+@media(max-width:760px){#work nav{scroll-margin:10px}}

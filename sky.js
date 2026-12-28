@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q),id=n=>document.getElementById(n),modal=$('dialog'),page=id('page'),key='hostin.heliograph.2';
-const canvas=$('canvas'),ctx=canvas.getContext('2d'),solar=new Image(),games=[...window.Instruments,...window.Expeditions];
+const canvas=$('canvas'),ctx=canvas.getContext('2d'),solar=new Image(),games=[...window.Instruments,...window.Expeditions,...window.Enigmas];
 solar.src='solar.webp';
 let s=begin(),tab=0,bulk=1,layout='',held=false,pulse=0,cleanup=null,saveOK=true,old=false,ac,last=Date.now(),saved=last,frameAt=0,refreshed=0,stat='',warn;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,7 +8,7 @@ try{
  old=!!localStorage.getItem('hostin.heliograph.1');
  let v=JSON.parse(localStorage.getItem(key));
  if(v?.v===2&&Array.isArray(v.a)&&chapters[v.phase]){
-  s=v;let dt=Math.min(28800,(last-s.savedAt)/1000),before=s.a[0];
+  s=extend(v);let dt=Math.min(28800,(last-s.savedAt)/1000),before=s.a[0];
   simulate(s,dt);
   if(dt>60&&s.a[0]>before)remember(s,'Pendant ton absence, le verre a recueilli '+fmt(s.a[0]-before)+' grains.')
  }
@@ -46,15 +46,19 @@ function hit(){
  document.body.append(el);el.animate([{opacity:1},{opacity:0,transform:'translateY(-56px)'}],{duration:790}).onfinish=()=>el.remove()
  }
 }
-const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1]];
+const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9]];
 function panel(){
  const p=s.phase,goal=needs(s);
  let desk='';
- if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+(p===6?'<small id="roads"></small>':'')+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
+ if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
  if(p)desk+='<nav>'+tabs.map(([name,level],i)=>p>=level?btn('tab-'+i,name,tab===i?'on':''):'').join('')+'</nav>';
- if(!p&&s.total<6&&!s.counts[0])return '';
+ if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
+ if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
- if(tab===0){
+ if(tab===6)v=workView();
+ else if(tab===7)v=buildView();
+ else if(tab===8)v=window.Sectors.view(s);
+ else if(tab===0){
   if(p)v+='<div class="row"><small>Production par série de '+group(s)+' · ×2</small>'+btn('bulk','× '+(bulk===650?'MAX':bulk))+'</div>';
   if(tech(s,4))v+=btn('auto','Mandataire · '+(s.auto?'actif':'arrêté')+'<small>Un achat toutes les 3 s, jusqu’à 16 % du stock</small>',s.auto?'on':'');
   for(let i=p;i>=0;i--)v+=btn('buy-'+i,row('<strong>'+machines[i][0]+'</strong> <span id="count'+i+'"></span>','<span id="cost'+i+'"></span>')+'<small id="yield'+i+'"></small>','wide',true,'id="machine'+i+'"')
@@ -65,13 +69,18 @@ function panel(){
    v+='<article><label>'+row(name,'<span id="part'+i+'"></span>')+'<input type="range" min="0" max="80" step="5" data-share="'+i+'" value="'+s.split[i]+'"></label><small id="feed'+i+'"></small></article>'
   });
   if(p>=3)v+='<article><h3 id="market"></h3><div class="row">'+['Populaire','Normal','Rare'].map((a,i)=>btn('price-'+i,a,s.price===i?'on':'')).join('')+'</div><small id="city"></small><small>La demande change toutes les 40 s. Un tarif populaire éclaire plus de foyers.</small></article>'
+  if(p>=14)v+=timetable();
  }else if(tab===2){
   v='<div class="row"><b id="lab"></b><small>'+s.tech.length+' études achevées</small></div>';
   labs.forEach(([a,l,c,d],i)=>{if(l<=p&&!tech(s,i))v+=opt('tech-'+i,a,d,fmt(c)+' ∿')});
   if(!v.includes('data-act'))v+='<p>Tout est déchiffré pour le moment.</p>'
  }else if(tab===3){
   v='<small>Chaque étoile gagnée au-delà de ton meilleur score du cycle renforce le flux. Première réussite de chaque expérience du cycle · +'+(s.endings.includes(2)?2:1)+' éclat'+(s.endings.includes(2)?'s':'')+'.</small>';
-  trials.forEach(([a,l,d,r],i)=>{if(l<=p)v+=opt('game-'+i,a,d+' · '+names[r]+'s · Record '+s.record[i]+'/3','<span id="trial'+i+'"></span>')})
+  if(p>=3)v+='<small>Chaque succès fournit aussi des ressources au refuge.'+(p>=9?' Trois étoiles rapportent une ration.':'')+'</small>';
+  for(let i=trials.length-1;i>=0;i--){
+   const [a,l,d,r]=trials[i];
+   if(l<=p)v+=opt('game-'+i,a,d+' · '+names[r]+'s · Record '+s.record[i]+'/3','<span id="trial'+i+'"></span>')
+  }
  }else if(tab===4){
   v='<article><h3 id="flight"></h3><small>Les routes s’additionnent. Revisiter un système y envoie de nouveaux habitants.</small></article>';
   if(p>=7){
@@ -81,7 +90,8 @@ function panel(){
   }
   destinations.forEach(([a,d,m],i)=>v+=opt('ship-'+i,a,d+' · '+m,s.routes[i]?'✦ '+s.routes[i]:'→'))
  }else{
-  v='<article><h2>Cycle '+s.cycle+' · '+s.shards+' éclats</h2><p>'+qty(s.total)+' captés dans cette vie. Les schémas durent jusqu’à la renaissance.</p>'+btn('reborn','Renaître · +'+payout(s)+' éclats','gold')+'</article>';
+  v='<article><h2>Cycle '+s.cycle+' · '+s.shards+' éclats</h2><p>'+qty(s.total)+' captés dans cette vie. Les schémas durent jusqu’à la renaissance.</p>'+btn('reborn','Renaître · +'+payout(s)+' éclats','gold',!payout(s))+'</article>';
+  s.horizon.chosen.forEach((n,i)=>{if(n!=null)v+='<article><b>'+offers[i][1+2*n]+'</b><small>'+offers[i][2+2*n]+'</small></article>'});
   for(const k of s.relic)v+='<article><b>'+perks[k][0]+'</b><small>'+perks[k][1]+'</small></article>';
   for(const k of s.endings)v+='<article><span class="amber">'+endings[k][0]+'</span><small>'+endings[k][2]+'</small></article>'
  }
@@ -89,10 +99,14 @@ function panel(){
 }
 function render(force=false){
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=[p,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=[p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
-  id('work').innerHTML=panel();$('[data-act=log]').hidden=s.total<3;
+  document.body.classList.toggle('wide-sky',p>=3);
+  id('target')?.remove();
+  id('work').innerHTML=panel();
+  if(p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
+  $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
  }
@@ -109,7 +123,7 @@ function render(force=false){
    txt('res'+i,fmt(s.a[i])+' / '+fmt(g[i])+(s.a[i]>=g[i]?' ✓':''));
    id('bar'+i).style.width=pct(s.a[i],g[i])
   }
-  txt('roads',routes(s)+' / 2 routes distinctes nécessaires');$('[data-act=jump]').disabled=!ready(s)
+  refreshHome();$('[data-act=jump]').disabled=!ready(s)
  }
  if(!id('pane'))return;
  const control=a=>$('[data-act="'+a+'"]');
@@ -121,6 +135,8 @@ function render(force=false){
   id('machine'+i).disabled=!n
  }
  if(tab===1){
+  for(const el of document.querySelectorAll('[data-share]'))el.value=s.split[+el.dataset.share];
+  for(let k=0;k<3;k++)control('price-'+k)?.classList.toggle('on',s.price===k);
   txt('gross',fmt(f.raw)+' grains/s');txt('net',kept(s)+' % conservés · '+fmt(f.net)+'/s');
   s.split.forEach((v,i)=>txt('part'+i,v+' %'));
   txt('feed0','+'+fmt(f.reads)+' lectures/s');txt('feed1','+'+fmt(f.income)+' crédits/s');
@@ -156,9 +172,17 @@ function checkpoint(){
   v+='<div class="cap">Un schéma à garder pour cette vie</div>'+s.draft.map(k=>opt('pick-'+k,...perks[k])).join('');
   if(s.reroll)v+='<hr>'+btn('roll','Renouveler · '+s.reroll+' en réserve')
  }
- if(p==='ending'){t='Qui a envoyé le premier grain ?';v=endings.map(([a,,r],i)=>opt('end-'+i,a,r,s.endings.includes(i)?'✦':'')).join('')}
+ if(p==='crossing'){
+  t='Quel signal renvoyer ?';
+  v='<p>Le point de lumière s’éteint. Derrière la vitre, quelqu’un frappe encore. Ton choix restera acquis dans les vies suivantes.</p>'+endings.slice(0,3).map(([a,,r],i)=>opt('cross-'+i,a,r,s.endings.includes(i)?'✦':'')).join('')
+ }
+ if(p==='fate'){
+  const [title,a,d,b,e]=offers[s.phase-9];
+  v+='<h2>'+title+'</h2>'+opt('fate-0',a,d)+opt('fate-1',b,e)
+ }
+ if(p==='ending'){t='Que restera-t-il de la lumière ?';v='<p>'+chapters[17][2]+'</p>'+endings.slice(3).map(([a,,r],i)=>opt('end-'+(i+3),a,r,s.endings.includes(i+3)?'✦':'')).join('')}
  if(p==='epilogue'){
-  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+opt('beyond','Poursuivre au-delà','Chaque contrat accompli donne quatre filaments et deux éclats.')+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
+  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Poursuivre au-delà','Chaque contrat accompli donne quatre horizons et deux éclats.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
  }
  if(p==='lab'){
   t='Mémoire · '+s.shards+' éclats';v='<p>Les améliorations restent acquises. Les éclats inutilisés aussi.</p>'+memory.map(([a,d],i)=>opt('invest-'+i,a+' · '+s.rank[i],d,s.rank[i]===12?'Max':(s.rank[i]+1)+' ✦',s.shards<=s.rank[i]||s.rank[i]>=12)).join('');
@@ -175,9 +199,9 @@ function play(i){
  show(trials[i][0],'<div id="game"></div>');
  cleanup=games[i](id('game'),Math.min(5,s.abyss+Math.floor(s.phase/4)+Math.floor(s.played[i]/2)),stars=>{
   if(cleanup){cleanup();cleanup=null}
-  const [k,v,shards]=collectGame(s,i,stars);
+  const [k,v,shards,extra]=collectGame(s,i,stars);
   tone(v?870:170);save();render(true);
-  show(trials[i][0],'<h2>'+('★'.repeat(stars)+'☆'.repeat(3-stars))+'</h2><p>'+(v?'+'+qty(v,k)+(shards?' · +'+shards+' éclat'+(shards>1?'s':''):''):'Le signal se perd. Réessaie dans quatre secondes.')+'</p>'+btn('close','Retour aux expériences','gold'))
+  show(trials[i][0],'<h2>'+('★'.repeat(stars)+'☆'.repeat(3-stars))+'</h2><p>'+(v?'+'+qty(v,k)+(extra?' · +'+qty(...extra):'')+(shards?' · +'+shards+' éclat'+(shards>1?'s':''):''):'Le signal se perd. Réessaie dans quatre secondes.')+'</p>'+btn('close','Retour aux expériences','gold'))
  })
 }
 function interact(action){
@@ -190,13 +214,15 @@ function interact(action){
   show('Journal',s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join(''));return
  }
  if(a==='game'){play(i);return}
+ if(a==='skip'){show('Les naufragés','<p>Rejoindre directement le second acte avec une installation de départ et tes améliorations permanentes ? Cela remplacera le début de ce cycle.</p>'+btn('catchup','Embarquer','gold'));return}
  if(a==='reborn'){show('Renaître ?','<p>Tu abandonnes cette installation et ses schémas. La prochaine vie conserve tes records, tes améliorations et reçoit '+payout(s)+' éclats.</p>'+btn('reset','Quitter ce cycle','gold'));return}
  let force=true;
  switch(a){
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
   case 'tab':tab=i;break;
-  case 'jump':if(!jump(s))return;tab=s.phase>=6?4:s.phase>=2?1:3;window.scrollTo(0,0);pulse=1;break;
+  case 'catchup':if(s.wins&&!s.phase){catchup(s);tab=8;window.scrollTo(0,0)}break;
+  case 'jump':if(!jump(s))return;tab=s.phase>=9?6:[0,3,2,7,7,7,4,4,6][s.phase];window.scrollTo(0,0);pulse=1;break;
   case 'choose':decision(s,i);break;
   case 'pick':select(s,i);break;
   case 'roll':if(s.reroll&&s.pending==='draft'){s.reroll--;draw(s)}break;
@@ -211,13 +237,14 @@ function interact(action){
   }
   case 'end':chapterEnd(s,i);break;
   case 'beyond':beyond(s);tab=0;break;
-  case 'reset':s=rebirth(s);tab=0;bulk=1;window.scrollTo(0,0);break;
+  case 'reset':if(!payout(s))return;s=rebirth(s);tab=0;bulk=1;window.scrollTo(0,0);break;
   case 'invest':invest(s,i);break;
   case 'abyss':s.abyss=(s.abyss+1)%(s.wins+1);break;
   case 'begin':s.pending='';break;
-  default:return
+  default:if(!newCommand(action,a,i))return
  }
- checkpoint();tone(a==='jump'?890:560);render(force);save()
+ checkpoint();tone(a==='jump'?890:560);render(force);save();
+ if(!modal.open&&a==='tab'&&window.innerWidth<761)$('nav')?.scrollIntoView({block:'start'})
 }
 document.addEventListener('click',e=>{
  let button=e.target.closest('button[data-act]');if(!button||button.disabled)return;
@@ -251,10 +278,13 @@ function frame(ms){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
   if(w&&h){
    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
-   ctx.setTransform(d,0,0,d,0,0);paintCosmos(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
+   ctx.setTransform(d,0,0,d,0,0);(s.phase>=9?window.paintHorizon:window.paintCosmos)(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
   }
  }
  requestAnimationFrame(frame)
 }
+matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
+if(s.phase>=9)tab=6;
+else if(s.phase>=3&&!s.depth)tab=7;
 render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

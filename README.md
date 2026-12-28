@@ -1,28 +1,52 @@
-# HELIOGRAPH · Le premier grain
+# HELIOGRAPH · Les naufragés
 
-[Entrer dans l’observatoire](https://iamknow0ne.github.io/heliograph/) · [Partie classique](https://iamknow0ne.github.io/heliograph/classic.html)
+[Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
-Un jeu incrémental roguelite en français. Commence avec un point lumineux et une paroi de verre. Touche **Capter** ou maintiens Espace. Les machines fonctionnent aussi en ton absence. Le journal garde les indices rencontrés.
+Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
-## Sauvegarde
+## Reprendre une partie
 
-Une partie par navigateur et par origine, conservée dans `hostin.heliograph.2`. La simulation calcule jusqu’à huit heures de production au retour. Les décisions en suspens figent le temps. Évite de jouer dans plusieurs onglets à la fois. La première édition reste accessible par les réglages et conserve sa propre partie dans `hostin.heliograph.1`.
+Les sauvegardes de l’édition « Le premier grain » sont complétées automatiquement, sur le même navigateur et la même origine. Le jeu reste dans la clé `hostin.heliograph.2`. La toute première édition conserve sa propre partie dans `hostin.heliograph.1`.
+
+- Dans l’ancien mode sans fin ou son épilogue, **Poursuivre vers les naufragés** emmène ton installation dans la suite.
+- Après au moins une victoire, **Reprendre au second acte** propose une flotte de départ au premier chapitre de chaque nouveau cycle. Elle remplace le début du cycle après confirmation et ne rapporte aucun éclat pour les chapitres sautés.
+- Au retour, la production reprend jusqu’à huit heures d’absence. Les décisions de chapitre suspendent le temps. Les combats attendent ton prochain ordre. Évite de jouer dans deux onglets à la fois.
 
 <details>
-<summary>Stratégies et découvertes, avec révélations</summary>
+<summary>Guide de traversée avec révélations</summary>
 
-- Chaque série de dix machines de même type double leur production individuelle. Les touches de 1 à 9 achètent dans les familles découvertes. À partir de la deuxième étape, les impulsions s’amplifient avec la chaleur. Laisse refroidir le verre avant la saturation.
-- La part de lumière à conserver dépend de tes schémas et de ton objectif. L’écoute finance les études. La ville convertit les excédents en crédits selon la demande et le tarif. La forge dépense des crédits pour produire des plaques. Le mandataire achète sous plafond.
-- Les huit expériences sont facultatives. Améliorer un record du cycle renforce la production. Une première réussite donne aussi de la mémoire.
-- Sept destinations accordent des avantages distincts. Envoie des arches puis répartis les équipages en fonction des tempêtes. Les mondes sont un seuil de population et restent acquis après le passage.
-- Neuf chapitres, deux décisions de société, quinze schémas, quatorze études, trois dénouements. Après un dénouement, poursuis les contrats ou investis dans cinq améliorations permanentes au cycle suivant. La profondeur augmente le coût des passages et la mémoire à gagner.
+### Le premier grain
+
+Chaque série de dix machines de même type double leur production individuelle. Les touches de 1 à 9 achètent dans les neuf premières familles découvertes. Les impulsions deviennent plus fortes après 50 % de chaleur. À 100 %, le verre doit refroidir.
+
+Dans **Flux**, répartis la lumière entre l’écoute, la ville et la forge. Le tarif change la demande et le nombre de foyers éclairés. L’écoute paie les études. La forge dépense des crédits pour produire des plaques. Le mandataire automatise les achats sous plafond.
+
+### Le refuge et les maisons
+
+Dès la ville, aménage le **Refuge** sur une grille de 25 cases. Place une serre contre le cœur et observe le rendement. Sélectionne un bâtiment puis une case. Un second appui sur le même bâtiment le retire. Les changements sont gratuits. Les générateurs alimentent la grille et renforcent les producteurs voisins. Plusieurs prismes adjacents à une même case ont le même effet qu’un seul. Conserve un plan équilibré avant de tester une composition spécialisée.
+
+Les serres produisent des réserves. Les forges transforment les plaques en alliages et les archives convertissent les lectures en indices. Tant que le seuil du passage reste à atteindre, les ateliers n’utilisent pas plus de la moitié de la production entrante de ces deux matières.
+
+Le **Chantier** propose 49 livraisons. Choisis qui s’en charge. La maison choisie gagne en productivité, mais plusieurs commandes consécutives à la même maison coûtent plus cher. Le fret express emploie les grains excédentaires, avec un coût croissant. Les objectifs sous les jauges ouvrent les ateliers correspondants.
+
+### La traversée
+
+L’**Atlas** permet d’ouvrir sept routes commerciales et de répartir les équipages face aux tempêtes. Les **Secteurs** proposent ensuite huit régions tactiques. Choisis tes escales, négocie avec trois factions et lis les intentions de l’adversaire avant de tirer ou de parer. Les renforts sont gratuits et préservent les dégâts infligés. Une victoire de secteur réduit les coûts de livraison de 5 % jusqu’à 40 %. La carte peut se prolonger après les huit gardiens.
+
+Les douze expériences sont facultatives. Améliorer le meilleur score du cycle renforce le flux. Après la découverte du refuge, les expériences réussies apportent des ressources. Dans le second acte, trois étoiles rapportent aussi une ration.
+
+Au conseil, le vote favorise une maison au détriment d’une autre. Les failles permettent de sacrifier les anciennes machines contre des stocks. Programme les tarifs et les allocations de chaque quart dans **Flux**. Lors de l’apparition des soleils jumeaux, aménage une seconde cité à production partagée.
+
+Les choix du premier signal et de la dernière fenêtre laissent des avantages permanents. Après les dix-huit chapitres, choisis les contrats sans fin ou la renaissance. Les améliorations de mémoire, les dénouements et les records restent acquis.
+
 </details>
 
 ## Développement
 
-Version statique sans dépendance réseau, en HTML, CSS et JavaScript. Ouvrir `index.html` ou servir la racine du dépôt. Les effets audio sont synthétisés. Les polices Space Grotesk et IBM Plex Mono sont distribuées avec leurs licences.
+Site statique sans dépendance distante. Ouvrir `index.html` ou servir la racine du dépôt. Les effets audio sont synthétisés. Les polices Space Grotesk et IBM Plex Mono sont distribuées avec leurs licences.
 
-- `universe.js` contient la simulation et les règles. Tester avec `node check.cjs` pour parcourir les trois fins et vérifier les transitions.
-- `sky.js` et `sky.css` orchestrent les commandes et la persistance. `cosmos.js` peint les différentes échelles à l’écran.
-- `instruments.js` et `expeditions.js` exposent des expériences autonomes. Chaque module reçoit un conteneur, une difficulté et une fonction de score puis rend une fonction de nettoyage.
-- Les fichiers `economy.js`, `view.js`, `game.js` et `test.cjs` restent dédiés à l’édition classique.
+- `universe.js`, `horizon.js` et `sectors.js` pilotent la simulation, les cités et la carte tactique.
+- `sky.js` et `horizon-view.js` gèrent les commandes. `cosmos.js` et `horizon-art.js` peignent les dix-huit scènes.
+- `instruments.js`, `expeditions.js` et `enigmas.js` exposent les expériences.
+- `node check.cjs` joue trois cycles avec différentes stratégies et teste les sauvegardes. `tests/pilot.cjs` utilise les commandes de la carte. La CI parcourt la version publiée sur ordinateur et en émulation tactile.
+- `node test.cjs` teste l’édition classique.

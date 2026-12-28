@@ -79,7 +79,7 @@ function begin(old={},seed=Math.floor(Math.random()*4294967296)){
  cooldown:Array(8).fill(0),played:Array(8).fill(0),spark:0,glow:0,bonus:0,auto:false,autoTime:0,
  routes:Array(7).fill(0),flight:null,sector:0,fleet:[4,3,3],map:0,loss:0,storm:0,
  pending:'',ending:-1,depth:0,contract:0,focused:false,flags:[],pulseMode:'',choice:[],market:rngMarket(seed)};
- return s
+ return extend(s)
 }
 function rngMarket(seed){return (seed%60)}
 const relic=(s,i)=>s.relic.includes(i),tech=(s,i)=>s.tech.includes(i);
@@ -161,28 +161,30 @@ function research(s,i){
 function needs(s){
  let arr=chapters[s.phase].slice(3);
  if(s.depth){
-  arr=[1e25*1.95**Math.min(s.depth,200),2.6e4,16000,4100,2e6];
+  arr=chapters[s.phase].slice(3);arr[0]*=1.95**Math.min(s.depth,200);
   arr=arr.map((x,i)=>x*(s.contract===i?4:1)*(i?Math.pow(s.depth+1,1.6):1))
  }
  return arr.map(x=>Math.ceil(x*(tech(s,8)?.75:1)*(1+.15*s.abyss)))
 }
-function ready(s){return !s.pending&&needs(s).every((n,i)=>s.a[i]>=n)&&(s.phase!==6||routes(s)>=2)}
+function ready(s){return !s.pending&&needs(s).every((n,i)=>s.a[i]>=n)&&objectives(s).every(([n,total])=>n>=total)}
 function jump(s){
  if(!ready(s))return false;
- if(s.phase===8&&!s.depth){s.pending='ending';return true}
+ if(s.phase===17&&!s.depth){s.pending='ending';return true}
  const need=needs(s);need.forEach((v,i)=>{if(i!==4)s.a[i]-=v});
  if(relic(s,14))credit(s,need[0]*.4);
+ if(s.phase===8&&!s.depth){s.pending='crossing';return true}
  if(s.depth){
-  s.depth++;s.contract=(s.contract+1+Math.floor(rng(s)*4))%5;s.bonus+=2;
-  s.counts[8]=Math.min(650,s.counts[8]+4);
+  s.depth++;s.horizon.freight=0;s.contract=(s.contract+1+Math.floor(rng(s)*4))%5;s.bonus+=2;
+  s.counts[s.phase]=Math.min(650,s.counts[s.phase]+4);
   remember(s,'Décalage '+s.depth+' · La toile s’étend au-delà de la carte.');return true
  }
- s.phase++;s.best=Math.max(s.phase,s.best);s.counts[s.phase]++;
+ s.phase++;s.horizon.deliveries=0;s.horizon.freight=0;s.best=Math.max(s.phase,s.best);s.counts[s.phase]++;
  if(s.phase===2)s.split[0]=25;
  if(s.phase===3){s.split[0]=Math.min(50,s.split[0]);s.split[1]=20;}
  if(s.phase===4){while(sum(s.split)>65)s.split[s.split[0]>s.split[1]?0:1]-=5;s.split[2]=15;}
  remember(s,chapters[s.phase][2]);
- if(s.phase===1)s.pending='voice';
+ if(s.phase>=9)s.pending='fate';
+ else if(s.phase===1)s.pending='voice';
  else if(s.phase===5)s.pending='city';
  else draw(s);
  return true
@@ -218,7 +220,7 @@ function beyond(s){
  s.pending='';s.depth=1;s.contract=Math.floor(rng(s)*5);
  remember(s,'Une autre lumière. Cette fois, le fil s’étire sans fin.')
 }
-function payout(s){return s.phase+Math.floor(s.phase*s.phase/6)+s.bonus+(tech(s,13)?8:0)+(s.ending>=0?12+s.abyss*4:0)}
+function payout(s){return (s.horizon.shortcut?0:s.phase+Math.floor(s.phase*s.phase/6))+s.bonus+(tech(s,13)&&!s.horizon.shortcut?8:0)+(tech(s,27)?12:0)+(s.ending>=0?12+s.abyss*4:0)}
 function rebirth(s){
  if(!payout(s))return s;
  const n=begin(s);n.shards+=payout(s);n.pending='lab';return n
@@ -260,6 +262,7 @@ function simulate(s,dt){
   s.city+=f.income*step*[1.8,1,.35][s.price];
   const fuel=Math.min(f.burn*step,s.a[2]);
   s.a[2]-=fuel;s.a[3]+=f.burn?fuel*(f.plates/f.burn)*(s.rankForge?2:1):0;
+  if(s.phase>=3)runSite(s,f,step);
   if(s.flight){s.flight.left-=step;if(s.flight.left<1e-7)arrive(s)}
   if(s.phase>=7)s.a[4]=clamp(s.a[4]+f.replica*step,1,1e100);
   if(s.auto&&tech(s,4)){
@@ -276,12 +279,13 @@ function collectGame(s,i,stars){
  if(!gameReady(s,i))return false;
  stars=clamp(Math.round(+stars||0),0,3);
  if(!stars){s.cooldown[i]=s.time+4;return [0,0,0]}
- const first=!s.played[i],res=trials[i][3],value=Math.ceil(Math.max(1,needs(s)[res])*(.045+.04*stars));
+ const first=!s.played[i],res=trials[i][3],bonus=bonusTrial(s,i,stars);
+ const value=res>=5?bonus[0]:Math.ceil(Math.max(1,needs(s)[res])*(.045+.04*stars));
  s.cooldown[i]=s.time+(relic(s,4)?35:70);
  s.record[i]=Math.max(s.record[i],stars);s.played[i]=Math.max(s.played[i],stars);
- if(res===0)credit(s,value);else s.a[res]+=value;
+ if(res===0)credit(s,value);else if(res<5)s.a[res]+=value;
  if(first)s.bonus+=s.endings.includes(2)?2:1;
  if(relic(s,12))s.glow=90;
  remember(s,trials[i][0]+' · '+stars+' / 3. Gain de '+value+' '+symbols[res]+'.');
- return [res,value,first?(s.endings.includes(2)?2:1):0]
+ return [res,value,first?(s.endings.includes(2)?2:1):0,res<5?bonus:null]
 }

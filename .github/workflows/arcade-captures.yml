@@ -88,8 +88,21 @@ jobs:
             await p.evaluate(([n,t])=>{
              s=begin({},173)
              for(let j=0;j<n;j++){
-              s.a=needs(s);s.routes[0]=s.routes[1]=j===6?1:0
-              jump(s);decision(s,1);select(s,s.draft[0])
+              s.a=needs(s)
+              if(j===2)research(s,0)
+              if(j===6)s.routes[0]=s.routes[1]=1
+              s.a=needs(s)
+              s.horizon.deliveries=projects[j].length
+              if(j>=9){
+               s.mapRun.cleared=requiredSectors(s);s.horizon.law=0;s.horizon.echoes=7
+               s.horizon.calendar[0]=s.horizon.calendar[1]=[25,20,15,1]
+               if(j===15)s.horizon.sites[1]=s.horizon.sites[0].slice()
+              }
+              if(!jump(s))throw Error('Stage failed '+j)
+              if(s.pending==='crossing')cross(s,0)
+              if(s.pending==='fate')chooseFate(s,1)
+              else{decision(s,1);select(s,s.draft[0])}
+              if(s.phase===9)s.horizon.sites[0]=[0,2,1,3,0,4,1,2,4,0,0,3,6,2,0,0,1,4,2,0,0,0,1,0,0]
              }
              s.a=needs(s).map(v=>v*.43)
              s.total=s.a[0];s.read=messages.filter(m=>m[0]<s.total).length
@@ -104,6 +117,35 @@ jobs:
            await stage(7,4);await act('ship-2');await shot(4)
            await act('tab-3')
            for(const i of [6,7]){await act('game-'+i);await act('close')}
+           await stage(3,7)
+           await act('place-7')
+           await p.evaluate(()=>simulate(s,90))
+           await act('tab-6');await act('deliver-0')
+           await p.reload()
+           assert.equal(await p.evaluate(()=>s.horizon.deliveries),1)
+           await stage(9,8)
+           await act('sector-n1')
+           await p.waitForFunction(()=>s.mapRun.mode!=='map')
+           await p.reload()
+           assert(await p.evaluate(()=>s.mapRun.mode!=='map'))
+           await stage(15,7)
+           await act('site-1');await act('mirror')
+           await act('tab-6')
+           await p.evaluate(()=>{s.horizon.charge=100;s.horizon.law=-1;s.horizon.echoes=0;s.counts[0]=10;render(true)})
+           await act('vote-1');await act('echo-0')
+           assert(await p.evaluate(()=>s.horizon.law===1&&s.horizon.echoes===1))
+           await act('tab-1');await act('clock-2')
+           await act('tab-3')
+           for(let i=8;i<12;i++){
+            await act('game-'+i)
+            await p.locator('#game .hen button[data-enigma]').first().waitFor({state:'attached'})
+            await act('close')
+           }
+           await stage(17,5)
+           await p.evaluate(()=>{s.horizon.deliveries=projects[17].length;s.a=needs(s).map(n=>n*1.1);render(true)})
+           await act('jump');await act('end-3');await act('beyond')
+           assert(await p.evaluate(()=>s.depth===1&&s.wins===1))
+           console.log('Act II, sectors, industry, clock and ending passed')
            const m=await create(b,true)
            await m.locator('#fire').tap()
            await m.waitForFunction(()=>s.a[0]>0)
@@ -115,6 +157,18 @@ jobs:
            await m.locator('[data-act^="pick-"]').first().tap()
            await m.locator('[data-act=game-0]').tap()
            await m.locator('#game button').first().waitFor()
+           await m.locator('[data-act=close]').first().tap()
+           await m.evaluate(()=>{s=begin({wins:1});tab=0;render(true)})
+           await m.locator('[data-act=skip]').tap()
+           await m.locator('[data-act=catchup]').tap()
+           await m.locator('[data-act=fate-0]').tap()
+           await m.locator('[data-act=sector-n1]').tap()
+           for(let n of [8,7,6,1,3]){
+            await m.locator('nav [data-act="tab-'+n+'"]').tap()
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on tab '+n)
+           }
+           await m.locator('[data-act=game-8]').tap()
+           await m.locator('.hen').first().waitFor()
            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on mobile')
            assert.deepEqual(errors,[])
            console.log('Touch and reload passed')

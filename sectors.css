@@ -1,0 +1,70 @@
+/* Le passage des arches */
+#pane .sc{
+  --sc:#80e7d4;min-width:0;padding:12px;container-type:inline-size;
+  background:linear-gradient(165deg,#172832 0%,#0a1420 53%,#0b1720);border-color:#314652
+}
+.sc .sc-head,.sc .sc-caption,.sc .sc-sub{
+  display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap
+}
+.sc .sc-head{margin-bottom:10px;border-bottom:1px solid #354550;padding-bottom:8px}
+.sc .sc-head strong,.sc h3{color:var(--sc);font-size:18px}
+.sc .sc-head span,.sc .sc-caption,.sc .sc-record,.sc .sc-sub span:first-child{
+  font:12px/1.5 Plex,monospace;color:var(--m)
+}
+.sc .sc-caption{margin-bottom:6px}
+.sc .sc-caption span+span{color:#ffb094}
+.sc .sc-sub,.sc .sc-report{font-size:13px;color:#c0d2df;margin:8px 0}
+.sc .sc-sub span{color:var(--g)}
+.sc .sc-report{color:var(--g);min-height:1.4em}
+.sc .sc-record{border-top:1px solid #263d4a;padding-top:9px}
+.sc p{font-size:14px;line-height:1.42;color:#cadddf}
+.sc .sc-map{position:relative}
+.sc .sc-sky{
+  display:block;width:100%;height:auto;aspect-ratio:7/3;
+  background:radial-gradient(ellipse at 85% 50%,#28214b77,transparent 65%),#050c17;
+  border-radius:7px;box-shadow:inset 0 0 0 1px #98c7dd22;overflow:hidden
+}
+.sc .sc-edge{stroke:#5a7487;stroke-width:1.45;fill:none}
+.sc .sc-edge.here{stroke:var(--sc);stroke-width:2.6}
+.sc .sc-edge.done{stroke:var(--m);stroke-width:3}
+.sc .sc-pin{
+  display:block;position:absolute;transform:translate(-50%,-50%);border-radius:100%;
+  width:clamp(42px,14%,64px);height:auto;aspect-ratio:1;min-height:0;
+  background:transparent;padding:0;border:1px solid transparent
+}
+.sc .sc-pin:enabled:is(:hover,:active,:focus-visible){
+  transform:translate(-50%,-50%);background:#90e7ff19;border-color:var(--sc)
+}
+.sc .sc-alert{margin:8px 0 0;color:#ffbda7;text-align:center;font-size:15px}
+.sc .sc-alert small{color:#a7bac8;margin-top:3px}
+.sc .sc-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.sc .sc-pair button:only-child{grid-column:1/-1}
+.sc .sc-pair button,.sc button.sc-boss{
+  display:block;text-align:left;padding:9px 10px;min-height:58px;font:700 15px/1.2 SG,sans-serif;
+  background:linear-gradient(145deg,#172d3a,#101e2b);width:100%
+}
+.sc button.sc-boss:enabled{color:var(--g);border-color:#946f42;background:linear-gradient(140deg,#32281e,#191918)}
+.sc button em{color:var(--sc);font-style:normal;padding-right:2px}
+.sc button:disabled{background:#0b141c;color:#8aa1b1}
+.sc .sc-pair button:hover:enabled,.sc button.sc-boss:hover:enabled{background:#16414d;border-color:var(--sc)}
+.sc button small{font-size:13px;color:#b5c9d6;line-height:1.28;margin-top:4px}
+.sc button:disabled small{color:#8296a3}
+.sc summary{cursor:pointer;color:var(--sc);padding:9px 0 1px;font-size:14px}
+.sc details p{margin:8px 0 0}
+.sc .sc-finale{padding:18px 12px;text-align:center;border-radius:6px;margin-bottom:12px;background:radial-gradient(ellipse at center,#214340,#0b161b)}
+.sc .sc-finale small{margin-top:5px}
+.sc .sc-foe,.sc .sc-orbit{animation:sc-rotation 26s linear infinite}
+.sc .sc-blast{animation:sc-vanish .38s ease-out both}
+@keyframes sc-rotation{to{transform:rotate(360deg)}}
+@keyframes sc-vanish{from{opacity:1}to{opacity:0}}
+@container (max-width:330px){
+  .sc .sc-head strong{font-size:16px}
+  .sc .sc-pair button,.sc button.sc-boss{font-size:14px;padding:8px 6px}
+  .sc button small,.sc .sc-sub,.sc p{font-size:12px}
+  .sc .sc-caption{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+  .sc .sc-foe,.sc .sc-orbit{animation:none}
+  .sc .sc-blast{display:none}
+}
+.sc .sc-reserve{display:block;width:100%;margin-top:7px;padding:8px 10px;text-align:left;background:#101b25}
