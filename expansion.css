@@ -1,0 +1,69 @@
+.exlink{color:var(--g);border-color:#966539;background:#291e17}
+body.wide-sky.expanding #console{display:none}
+body.wide-sky.expanding #glass{height:clamp(224px,48vh,495px);border-color:#385263}
+.expanding #dispatch{padding:10px 4px}
+.exStory h2{font-size:clamp(21px,2.1vw,30px);letter-spacing:-.03em}
+.exStory p{font-size:16px;line-height:1.45;color:#d4dfdf;margin-top:8px}
+.exStory .cap{margin:5px 0}
+.exSteps{display:flex;gap:6px;margin:12px 0 7px}
+.exSteps i{height:3px;background:#213746;flex:1}
+.exSteps .over,.exOrders .over i{background:var(--m)}
+.exSteps .nowStep{background:var(--g)}
+#pane.expanel{gap:9px}
+.expanel p,.exHint{color:#b4cad3;line-height:1.44}
+.exStory .exHint{margin-top:11px;color:var(--m);font-size:14px}
+.exNav,.exStrip{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.exNav{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:5px}
+.exNav button,.exStrip button,.exProgram button{font-size:13px;padding:8px}
+.exNav button:first-child{margin-right:auto}
+.expanel .exStrip button{flex:auto}
+.exLines,.exOrders{display:grid;grid-template-columns:1fr;gap:6px}
+.exLine{display:grid;align-items:center;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.84fr);gap:8px}
+.exLine button{text-align:left;padding:9px 10px;overflow-wrap:anywhere;min-width:0;height:100%}
+.exLine .focusLine{background:transparent}
+.exLine button.on{background:#15302d}
+.exLine .buyLine{text-align:center;font:13px Plex}
+.exLine:nth-child(2) b{color:#f7d893}.exLine:nth-child(3) b{color:#deb3ff}.exLine:nth-child(4) b{color:#ff997a}
+.exQty{font:14px Plex;text-align:right;overflow-wrap:anywhere}
+.exQty small{color:var(--m);font-size:12px}
+.focusLine small{font-size:12px;margin-top:3px}
+.exOrders button{text-align:left;font-size:14px;padding:9px 12px}
+.exOrders button .row b{font-size:12px;white-space:nowrap;min-width:max-content}
+.exOrders .working{border-color:#cf984a;background:#251d16}
+.exOrders .working i{background:var(--g)}
+.exOrders .over{padding-block:5px}
+.exOrders .over small,.exOrders .over .bar{display:none}
+.exOrders .over .row b{color:var(--m)}
+.exOrders .bar{margin:6px 0;height:3px}
+.exOrders small{font:12px Plex;overflow-wrap:anywhere}
+.exGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;text-align:center}
+.exGrid b{font:22px Plex;display:block;margin:4px 0}
+.exProgram .exStrip{margin-top:7px}
+.nextEra{border:1px solid #5b5241;padding:13px;background:linear-gradient(120deg,#221f1a,#0e1920);border-radius:8px}
+.expanel .wide small{margin-top:3px}
+@media(min-width:950px){body.expanding main{grid-template-columns:1.04fr 1fr}}
+@media(max-width:760px){
+ body.wide-sky.expanding #glass{height:clamp(155px,26svh,260px)}
+ .exStory p{font-size:14px}
+ .exStory h2{font-size:22px}
+ .exNav{position:sticky;top:0;padding:6px 0;background:#050a10;z-index:2;gap:3px}
+ .exNav button{font-size:12px;padding:9px 6px}
+ .exLine{gap:5px}
+ .exLine button{padding:8px 5px;font-size:13px}
+ .exLine .buyLine,.exQty{font-size:12px}
+ .exLine small,.exOrders small{font-size:11px}
+ .exOrders button{padding:8px}
+}
+
+.exGift{font:12px SG;color:var(--g)}
+.exLearn{margin-top:8px;color:var(--g);text-align:left;padding:7px 10px;font-size:13px;border-color:#685435;background:#211e18}
+#pane.expanel details{padding:1px 0}
+#pane.expanel summary{font-size:13px}
+@media(min-width:950px) and (max-height:790px){
+ body.wide-sky.expanding #glass{height:clamp(210px,42vh,340px)}
+ body.expanding #dispatch{padding-top:7px}
+ .exLine button{padding-block:6px}
+ .exOrders button{padding-block:6px}
+ #pane.expanel{gap:6px}
+ .exNav{padding-bottom:6px;margin-bottom:0}
+}

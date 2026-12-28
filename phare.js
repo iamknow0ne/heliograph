@@ -35,7 +35,7 @@ window.Phare=(()=>{
   [7,'Escorte','Adapter la garde de la flotte aux tempêtes et répartir le reste entre éclaireurs et bâtisseurs.'],
   [8,'Balises','Allumer les relais accessibles puis améliorer les plus faibles.'],
   [10,'Équipages','Affecter les équipes disponibles au service le moins fourni.'],
-  [11,'Secteurs','Piloter la flotte jusqu’au gardien requis, négocier et combattre.'],
+  [9,'Secteurs','Piloter la flotte jusqu’au gardien requis, négocier et combattre.'],
   [12,'Régulateur','Diriger le flux vers les stocks en retard. Respecter les quarts programmés.'],
   [14,'Horloger','Régler les cadrans et valider les rendez-vous de ce chapitre.'],
   [15,'Failles','Recycler d’anciennes machines pour les seules failles requises.'],
@@ -128,7 +128,7 @@ window.Phare=(()=>{
   if(c.generations===1||c.generations%10===0)s.voyage.pearls+=1+Number(c.design===2)
   if(c.generations===3)c.far.workers=[1,1,1]
   else if(c.generations>3)c.far.workers[c.design]++
-  if(c.generations===3)remember(s,'Alma · Les colonies savent maintenant fabriquer leurs propres relais. Tu peux répartir les équipes entre leurs trois services.')
+  if(c.generations===3)remember(s,'Alma · Les colonies savent maintenant fabriquer leurs propres relais. Poursuis le programme de Rive dans Expansion.')
   if(c.design===0)c.stock[0]=10
   if(c.design===1)c.units[1]=1
   if(c.generations<=3||c.generations%25===0)remember(s,'Génération '+c.generations+' · '+n+' phares ont rejoint les colonies. Les plans restent à la fabrique.')
@@ -183,6 +183,7 @@ window.Phare=(()=>{
   }
   if(a==='pause'){c.paused=!c.paused;return true}
   if(a==='all'||a==='none'){
+   if(window.Expansion?.on(s))window.Expansion.act(s,a==='all'?'enable':'stop')
    c.flags=policies.map((_,k)=>a==='all'&&unlocked(s,k));s.auto=false;c.paused=false;return true
   }
   if(a==='budget'&&valid(3)){c.budget=i;return true}
@@ -353,6 +354,7 @@ window.Phare=(()=>{
   c.clock+=dt
   if(c.clock+1e-8<1)return
   c.clock=Math.max(0,c.clock-1)
+  window.Expansion?.tick(s)
   if(c.paused||s.pending)return
   for(let i=0;i<c.flags.length;i++){
    if(!c.flags[i]||!unlocked(s,i))continue

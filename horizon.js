@@ -66,7 +66,7 @@ function extend(s,old){
   }
  }
  if(s.phase>=9)window.Sectors.init(s);
- window.Phare.init(s,old===undefined);window.Phare.enter(s);
+ window.Phare.init(s,old===undefined);window.Phare.enter(s);window.Expansion?.init(s);
  return s
 }
 // Each row describes the visible stages of one construction project.

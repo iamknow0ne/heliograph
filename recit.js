@@ -158,8 +158,8 @@ window.Recit=(()=>{
   const p=s.phase,h=s.horizon
   if(!p&&ready(s))return 'Rétablis la liaison pour identifier le signal.'
   if(!p&&s.counts[0])return 'Les voiles travaillent seules. Accumule assez de grains pour rétablir la liaison.'
-  if(openSea(s)&&s.core?.generations>=3)return 'Dans Colonies, réunis métal, savoir et cartes. Chaque liaison rend une colonie autonome.'
-  if(openSea(s))return 'Produis des phares autonomes et relie les colonies dans Archipels.'
+  if(openSea(s)&&s.core?.generations>=3)return 'Ouvre Expansion pour poursuivre la campagne. Chaque liaison des Colonies accélère la production.'
+  if(openSea(s))return 'Fabrique trois générations de phares pour ouvrir les ports orbitaux.'
   if(p===8&&s.depth)return 'Poursuis vers les naufragés pour rejoindre le convoi.'
   const quota=s.core&&window.Phare?.quota(s)[0]
   if(quota&&quota[0]<quota[1]){

@@ -1,4 +1,4 @@
-# HELIOGRAPH · La relève
+# HELIOGRAPH · Expansion
 
 [Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
@@ -23,6 +23,19 @@ Dans **Automates**, active chaque tâche séparément ou confie au phare toutes 
 Tu peux rouvrir les postes précédents depuis le pupitre. Leur production se poursuit. Les huit heures de rattrapage hors ligne ne franchissent aucune décision narrative.
 
 </details>
+
+## Expansion, la campagne industrielle
+
+Les Archipels sont facultatifs. À la fin du trajet de l’Aube, choisis **Ouvrir la fabrique**. Après trois générations de phares, ouvre **Expansion**. Les automates Chaîne et Ensemencement peuvent produire ces trois générations. Si tu as déjà terminé le retour du convoi, le raccourci **Reprendre à la fabrique** évite de refaire tout le début.
+
+Les huit ères ajoutent quarante chapitres. Chacune apporte de nouvelles matières, son mode d’exploitation et un paysage. Deux lignes fournissent les matières initiales, deux autres les transforment. Les capacités et les stocks se lisent séparément. Améliorer chaque ligne coûte sa propre ressource. Conserver un équilibre entre les quatre évite qu’un atelier manque de matières.
+
+- Le premier envoi engage un chantier parmi trois. Le choix du premier chantier détermine le premier bonus reçu. Chaque chantier livré finance un crédit d’étude. Chaque nouvelle commande offre six niveaux supplémentaires aux ateliers, jusqu’à 90 par ère.
+- Le passage entre deux chapitres accorde une doctrine. La transition entre deux ères conserve études, plans et programmes. Un héritage installe les premiers ateliers de la nouvelle industrie, allège les futures commandes ou renforce les impulsions.
+- Le courant du phare, les colonies et les générations de la fabrique soutiennent le réseau. Les impulsions utilisent les réserves des horloges. Les ateliers continuent de produire quand tu reviens au phare.
+- **Automates** propose dix nouvelles tâches au fil des découvertes. Investir et Expédier sont accessibles immédiatement. Réactive les nouvelles tâches lorsqu’elles apparaissent. La suspension globale interrompt les automates, la production continue.
+- **Règles** permet de programmer jusqu’à six couples condition / action, appliqués dans l’ordre chaque seconde, et de mémoriser trois profils. Une règle s’applique après les automates de production. Une consigne de priorité peut ainsi remplacer celle du régulateur.
+- **Avancer** peut valider les chapitres. **Transmettre** autorise aussi les changements d’ère. **Essaimer** demande une activation individuelle pour franchir la frontière suivante. Les huit ères se rejouent alors avec un nouveau mélange de commandes. Les quarante dernières scènes restent consultables dans le Journal.
 
 ## Reprendre une partie
 
@@ -89,3 +102,6 @@ Site statique sans dépendance distante. Ouvrir `index.html` ou servir la racine
 
 - `phare.js` simule le réseau et les 21 automatismes. `phare-view.js` et `pupitre.js` affichent ses différents postes. `recit.js` relie les scènes aux objectifs et aux décisions.
 - `node tests/phare.cjs` joue trois parcours avec délégation, dont un retour après huit heures, et vérifie les anciennes sauvegardes. `node tests/recit.cjs` contrôle les révélations progressives et les choix du journal.
+
+- `expansion.js`, `annales.js`, `expansion-view.js` et `constellations-art.js` portent la campagne industrielle.
+- `node tests/expansion.cjs` joue du premier grain à la fin de la première galaxie sur trois profils, sans expérience ni action des Archipels. Le test délègue les combats et choisit immédiatement aux étapes narratives. Le temps simulé comprend la production passive. Il vérifie aussi la reprise de sauvegardes, les programmes et huit heures de production au-delà de la première galaxie.

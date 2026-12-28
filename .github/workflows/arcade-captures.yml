@@ -181,7 +181,7 @@ jobs:
            assert(await p.evaluate(()=>s.core.generations===1))
            await p.locator('nav [data-act="tab-9"]').click()
            await p.waitForSelector('[data-act=sea-sail-0]')
-           await shot(4)
+
            await act('deck-1');await act('deck-0')
            const garden=await p.evaluate(()=>V.routesFor(s.voyage).findIndex(r=>r.k===0))
            await act('sea-sail-'+garden)
@@ -196,6 +196,39 @@ jobs:
            assert(await p.evaluate(()=>s.voyage.n===1&&!!s.voyage.board[1]))
            await p.reload()
            assert(await p.evaluate(()=>s.voyage.n===1&&tab===9))
+           await p.evaluate(()=>{s=begin({wins:1,endings:[4]},381);tab=0;render(true)})
+           await act('direct');await act('industry')
+           await p.locator('nav [data-act=tab-11]').click()
+           await act('core-all')
+           await p.evaluate(()=>simulate(s,450))
+           await p.locator('nav [data-act=tab-12]').click()
+           await p.locator('[data-act=ex-focus-1]').click()
+           await act('ex-up-0')
+           await act('xpage-4');await act('ex-add');await act('ex-edit-0-4')
+           await act('ex-save-0');await act('ex-edit-0-5');await act('ex-load-0')
+           await act('xpage-3');await act('ex-enable')
+           await p.evaluate(()=>simulate(s,45))
+           await p.reload()
+           assert(await p.evaluate(()=>tab===12&&s.expansion.programs[0].enabled&&s.expansion.auto[0]&&s.voyage.steps===0))
+           await act('xpage-1');await act('ex-assign-1');await act('xpage-0')
+           await act('log');await p.locator('.recit summary').first().click();await act('close')
+           await p.evaluate(()=>{
+            s=begin({wins:1,endings:[4]},381);resumeVoyage(s)
+            P.act(s,'all');simulate(s,450)
+            const x=s.expansion
+            for(let i=0;i<10;i++){
+             X.act(s,'enable')
+             for(let j=0;j<1800&&x.n===i;j++){
+              simulate(s,1)
+              if(x.rank===3)X.act(s,'next-0')
+             }
+             if(x.n!==i+1)throw Error('Stalled at '+i)
+            }
+            X.act(s,'enable');simulate(s,40);exPage=0;tab=12;render(true)
+           })
+           assert(await p.evaluate(()=>X.era(s.expansion)===2&&s.voyage.steps===0))
+           await shot(4)
+           console.log('Expansion, industrial automation, conditional rules and reload passed')
            console.log('Act II, sectors, industry, clock and ending passed')
            const m=await create(b,true)
            await m.locator('#fire').tap()
@@ -241,6 +274,17 @@ jobs:
             assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on panel '+zone)
            }
            console.log('Six control rooms, automation, production and saved progress passed')
+           await m.locator('nav [data-act=tab-12]').tap()
+           await m.locator('[data-act=ex-focus-1]').tap()
+           await m.evaluate(()=>simulate(s,3))
+           await m.locator('[data-act^="ex-send-"]:enabled').first().tap()
+           await m.locator('[data-act=ex-up-0]').waitFor()
+           for(const page of [1,2,3,4,0]){
+            await m.locator('.exNav [data-act=xpage-'+page+']').tap()
+            if(page===4)await m.locator('[data-act=ex-add]').tap()
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on Expansion '+page)
+           }
+           await m.locator('.exNav [data-act=tab-10]').tap()
            const moves=['cell-0','buy0','d0','dig8','hint','q0','p0']
            for(let k=0;k<moves.length;k++){
             await m.evaluate(k=>{

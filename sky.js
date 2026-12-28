@@ -49,15 +49,16 @@ function hit(){
 const tabs=[['Machines',0],['Flux',2],['Études',2],['Expériences',1],['Atlas',6],['Mémoire',1],['Chantier',3],['Refuge',3],['Secteurs',9],['Archipels',2],['Pilotage',3],['Automates',1]];
 function panel(){
  const p=s.phase,goal=needs(s);
+ if(tab===12)return expansionView();
  if(tab===9)return '<div id="pane">'+bridge(s)+'</div>';
  let desk='';
  if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
- if(p)desk+='<nav>'+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
+ if(p)desk+='<nav>'+(X.on(s)?btn('tab-12','Expansion →','exlink'):'')+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
  const [name,level]=tabs[i]
  const label=i===10?stationName[P.stage(s)]:i===11?'Automates'+(activeRules(s)?' · '+activeRules(s):''):name
  return p>=level?btn('tab-'+i,label+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):''
  }).join('')+'</nav>';
- if(canSail(s))desk+=btn('voyage','Partir vers les archipels →','wide');
+ if(canSail(s))desk+=btn('direct','Reprendre à la fabrique →','wide')+btn('voyage','Partir vers les archipels →','wide');
  if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
  if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
@@ -103,24 +104,30 @@ function panel(){
   for(const k of s.relic)v+='<article><b>'+perks[k][0]+'</b><small>'+perks[k][1]+'</small></article>';
   for(const k of s.endings)v+='<article><span class="amber">'+endings[k][0]+'</span><small>'+endings[k][2]+'</small></article>'
  }
+ if(P.free(s)&&[10,11].includes(tab)){
+  const x=s.expansion
+  v=(X.on(s)?btn('tab-12',row('Expansion · '+window.Annales[X.era(x)].name,'→')+'<small>'+X.order(x)[0]+' · '+x.completed+' chantiers livrés</small>','wide exlink'):comment('Prochaine étape · lance trois générations de phares pour ouvrir les ports orbitaux. Les automates Chaîne et Ensemencement peuvent le faire pour toi.'))+v
+ }
  return desk+'<div id="pane">'+v+'</div>'
 }
 function render(force=false){
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
   document.body.classList.toggle('atSea',tab===9);document.body.dataset.scale=P.stage(s);
+  document.body.classList.toggle('expanding',tab===12);id('dispatch').hidden=tab!==12;id('dispatch').innerHTML=tab===12?expansionHUD():'';
   id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
-  if(tab!==9&&p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
+  if(tab!==12&&tab!==9&&p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
   $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
  }
  txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ');
+ if(tab===12){refreshExpansion();return}
  if(tab===9){refreshSea();return}
  if(P.free(s))txt('era','Cycle '+s.cycle+'　/　'+P.stages[P.stage(s)]);
  txt('stock',fmt(s.a[0]));id('stock').nextElementSibling.textContent=s.a[0]>=2?' grains':' grain';
@@ -199,7 +206,7 @@ function checkpoint(){
  }
  if(p==='ending'){t='La décision du convoi';v='<p>'+chapters[17][2]+'</p><p>'+R.ending+'</p>'+endings.slice(3).map(([a,,r],i)=>opt('end-'+(i+3),a,r,s.endings.includes(i+3)?'✦':'')).join('')}
  if(p==='epilogue'){
-  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Ouvrir la fabrique et les archipels','Garde ton atelier et fabrique des phares pour relier les colonies encore isolées.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
+  const [a,d,r]=endings[s.ending];t=a;v='<p>'+d+'</p><p class="amber">'+r+'</p>'+(s.phase===8?opt('acttwo','Poursuivre vers les naufragés','Embarquer pour le second acte avec cette installation.'):opt('beyond','Ouvrir la fabrique','Lance trois générations de phares pour poursuivre le programme industriel de Rive. Les archipels restent facultatifs.'))+opt('reset','Renaître','Emporter '+payout(s)+' éclats dans le cycle suivant.')
  }
  if(p==='lab'){
   t='Mémoire · '+s.shards+' éclats';v='<p>Les améliorations restent acquises. Les éclats inutilisés aussi.</p>'+memory.map(([a,d],i)=>opt('invest-'+i,a+' · '+s.rank[i],d,s.rank[i]===12?'Max':(s.rank[i]+1)+' ✦',s.shards<=s.rank[i]||s.rank[i]>=12)).join('');
@@ -228,7 +235,7 @@ function interact(action){
  if(a==='settings'){settings();return}
  if(a==='sound'){s.sound=!s.sound;settings();save();tone();return}
  if(a==='log'){
-  show('Journal de bord',R.journal(s)+'<details class="techlog"><summary>Historique technique</summary>'+s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join('')+'</details>');return
+  show('Journal de bord',(X.on(s)?expansionLog():'')+R.journal(s)+'<details class="techlog"><summary>Historique technique</summary>'+s.log.map(([n,t])=>'<p><b class="num">'+Math.floor(n/60)+'′'+String(n%60).padStart(2,'0')+'</b>　'+t.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</p>').join('')+'</details>');return
  }
  if(a==='game'){play(i);return}
  if(a==='voyage'){show('Les archipels','<p>Rejoindre directement la traversée avec un atelier équipé ? Le début de ce cycle sera remplacé. Tu gardes tes améliorations permanentes et tes records.</p>'+btn('embark','Embarquer','gold'));return}
@@ -238,9 +245,20 @@ function interact(action){
  switch(a){
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':tab=i;deck='map';room=0;break;
+  case 'tab':if(i===12&&!X.on(s))return;tab=i;deck='map';room=0;exPage=0;break;
+  case 'xpage':exPage=i;break;
+  case 'ex':{
+   if(!X.act(s,action.slice(3)))return
+   if(val==='next'){exPage=0;window.scrollTo(0,0)}
+   if(['up','batch','send','pulse','next'].includes(val))pulse=.9
+   if(val==='save'||val==='load')toast(val==='save'?'Profil enregistré.':'Profil appliqué.')
+   break
+  }
+  case 'industry':if(canSail(s)){resumeVoyage(s);tab=10;room=0}break;
+  case 'direct':show('Reprendre à la fabrique','<p>Rejoindre le convoi après son retour à Rive ? La fabrique remplacera le début de ce cycle. Les améliorations permanentes restent acquises.</p>'+btn('industry','Reprendre la production','gold'));return;
   case 'room':room=i;break;
-  case 'core':if(!P.act(s,action.slice(5)))return;break;
+  case 'core':if(!P.act(s,action.slice(5)))return;
+   if(val==='launch'&&s.core.generations===3){tab=12;exPage=0;window.scrollTo(0,0)}break;
   case 'deck':deck=['map','ship','book'][i];break;
   case 'return':room=0;tab=s.phase>=3?10:0;break;
   case 'embark':if(canSail(s)){resumeVoyage(s);tab=9;deck='map'}break;
@@ -274,7 +292,8 @@ function interact(action){
   default:if(!newCommand(action,a,i))return
  }
  checkpoint();tone(a==='jump'?890:560);render(force);save();
- if(!modal.open&&(a==='deck'||a==='return'||(a==='tab'&&i===9)||a==='beyond'))window.scrollTo(0,0)
+ if(!modal.open&&(a==='deck'||a==='return'||(a==='tab'&&(i===9||i===12))||a==='beyond'))window.scrollTo(0,0)
+ if(!modal.open&&(a==='xpage'||a==='tab'&&i===12)&&window.innerWidth<761)$('.exNav')?.scrollIntoView({block:'start'});
  if(!modal.open&&a==='tab'&&window.innerWidth<761)$('nav')?.scrollIntoView({block:'start'})
 }
 document.addEventListener('click',e=>{
@@ -290,7 +309,7 @@ id('fire').addEventListener('pointerdown',e=>{if(e.button!==0)return;held=true;e
 for(const event of ['pointerup','lostpointercapture','pointercancel'])id('fire').addEventListener(event,()=>held=false);
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!s.pending)closePage()});
 window.addEventListener('keydown',e=>{
- if(tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
+ if(tab===12||tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat){held=true;hit()}}
  if(!e.repeat&&/^[1-9]$/.test(e.key)&&Number(e.key)<=s.phase+1&&(s.phase||s.total>=6))interact('buy-'+(+e.key-1))
 });
@@ -309,13 +328,14 @@ function frame(ms){
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
   if(w&&h){
    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
-   ctx.setTransform(d,0,0,d,0,0);if(tab===9)window.paintVoyage(ctx,w,h,reduce?3:ms/1000,s.voyage,reduce?0:pulse);else (s.phase>=9?window.paintHorizon:window.paintCosmos)(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
+   ctx.setTransform(d,0,0,d,0,0);if(tab===12)window.paintConstellations(ctx,w,h,reduce?3:ms/1000,X.era(s.expansion),expansionProgress(s.expansion),reduce?0:pulse,s.core.key);else if(tab===9)window.paintVoyage(ctx,w,h,reduce?3:ms/1000,s.voyage,reduce?0:pulse);else (s.phase>=9?window.paintHorizon:window.paintCosmos)(ctx,w,h,reduce?3:ms/1000,s.phase,clamp(s.a[0]/needs(s)[0],0,1),reduce?0:pulse,solar,s.counts)
   }
  }
  requestAnimationFrame(frame)
 }
 matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
-if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
+if(X.on(s)&&s.lastTab!==9)tab=12;
+else if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
 else if(s.phase>=3)tab=10;
 render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')
