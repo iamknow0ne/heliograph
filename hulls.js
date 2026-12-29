@@ -5,11 +5,12 @@ window.Hulls=(()=>{
  const {sin,cos,min,max,PI}=Math
  const fleets=[
   {shell:'#f3ebd7',plate:'#418196',keel:'#10253d',trim:'#efaf50',glass:'#157991',light:'#63fff1',drive:'#4ce3ff',core:'#e1ffff'},
-  {shell:'#bd3444',plate:'#692239',keel:'#211529',trim:'#ff7445',glass:'#57192c',light:'#ff553e',drive:'#ff382d',core:'#ffca70'}
+  {shell:'#bd3444',plate:'#692239',keel:'#211529',trim:'#ff7445',glass:'#57192c',light:'#ff553e',drive:'#ff382d',core:'#ffca70'},
+  {shell:'#ba81ff',plate:'#743bb7',keel:'#23143d',trim:'#f1afff',glass:'#452276',light:'#dfa0ff',drive:'#ac6aff',core:'#ffedff'}
  ]
  const flanks=[-1,1]
  function draw(a,u,t,selected=false){
-  const {shell,plate,keel,trim,glass,light,drive,core}=fleets[u.side]
+  const {shell,plate,keel,trim,glass,light,drive,core}=fleets[u.faction||u.side]
   const yaw=u.yaw,C=cos(yaw)*.001,S=sin(yaw)*.001
   const phase=Number(u.id)*2.39996||0,thrust=min(1,max(0,(u.speed||0)/.34))
   const damage=min(1,max(0,(u.flash||0)*5))
@@ -39,10 +40,23 @@ window.Hulls=(()=>{
    }
    if(thrust>.26)a.line(p(x,y,z-depth),p(x,y,z-depth*(1.15+flicker)),drive,thrust*.22)
   }
+  if(u.kind>=6){
+   // Static outriggers surround a live copper bearing. Rotating the gun
+   // never rotates the mooring points anchored in the orbital plane.
+   const N=u.kind===7?4:6
+   pipe(0,-29,0,0,1,0,74,keel)
+   hoop(0,-5,0,76,5,trim,.56)
+   for(let j=0;j<N;j++){
+    const angle=2*PI*j/N+PI/N-yaw,x=sin(angle),z=cos(angle)
+    panel(79*x,-8,79*z,28,21,41,plate,angle)
+    panel(86*x,4,86*z,22,6,25,shell,angle)
+    beacon(95*x,9,95*z,8)
+   }
+  }
   switch(u.kind){
    case 0:{
     // A needle cockpit, copper lances and delta wings. Hostile wings sweep forward.
-    const flip=u.side?-1:1
+    const flip=u.side||u.faction?-1:1
     panel(0,0,-13,36,21,89,keel)
     panel(0,3,7,23,19,88,shell)
     panel(0,1,55,12,10,49,trim,0,.46,.085)
@@ -188,14 +202,79 @@ window.Hulls=(()=>{
     }
     break
    }
+   case 6:{
+    // Dual light lances. Barrel collars face the actual aim direction.
+    pipe(0,0,0,0,17,0,58,plate)
+    hoop(0,17,0,51,4,light,.92)
+    panel(0,32,-21,94,34,72,keel)
+    panel(0,52,-32,78,11,45,shell)
+    panel(0,61,-34,35,6,13,glass)
+    beacon(0,65,-34,10)
+    for(const j of flanks){
+     const x=30*j
+     pipe(x,52,-18,x,52,109,9,keel)
+     panel(x,52,13,26,26,62,shell)
+     pipe(x,52,43,x,52,68,12,trim)
+     pipe(x,52,95,x,52,108,11,plate)
+     pipe(x,52,107,x,52,111,8,core,1)
+     panel(x,66,8,8,4,42,light,0,.94)
+     beacon(x,54,112,12)
+    }
+    break
+   }
+   case 7:{
+    // Hardened split silo with six individually illuminated launch cells.
+    panel(0,12,0,142,24,120,keel)
+    panel(0,27,0,18,16,127,trim)
+    panel(0,36,0,8,4,115,signal,0,.95)
+    for(const j of flanks){
+     const x=j*43
+     panel(x,23,0,62,43,143,shell)
+     panel(x,46,0,47,5,132,plate)
+     panel(76*j,28,0,8,19,89,trim)
+     for(let k=-1;k<=1;k++){
+      const z=42*k
+      pipe(x,47,z,x,59,z,19,keel)
+      hoop(x,59,z,16,2.4,trim,.68)
+      a.sphere(p(x,59,z),.010,'#ff9344',.92)
+      beacon(x,67,z,12,'#ffc252',.82)
+     }
+    }
+    break
+   }
+   case 8:{
+    // Three induction pylons suspend a blue gyroscope above the emitter.
+    const blue='#74dfff',spin=t*.84+phase
+    pipe(0,0,0,0,23,0,61,glass)
+    hoop(0,24,0,58,4,blue,.96)
+    for(let i=0;i<3;i++){
+     const v=i*2*PI/3,x=sin(v),z=cos(v)
+     panel(70*x,25,70*z,27,56,28,shell,v)
+     pipe(70*x,46,70*z,57*x,81,57*z,9,trim)
+     beacon(57*x,81,57*z,17,blue)
+    }
+    hoop(0,67,0,45,3.8,core,.88,1.08,spin)
+    hoop(0,67,0,40,3.6,blue,.91,-.77,-spin)
+    a.sphere(p(0,67,0),.026,blue,.91)
+    beacon(0,84,0,32,core,.85)
+    a.glow(p(0,67,0),.28,'#258dff',.63)
+    break
+   }
+  }
+  if(u.faction===2&&u.kind<5){
+   // Prisme's raised diamond crest distinguishes its hulls from the Braises.
+   const y=u.kind===4?94:u.kind===0?28:44,r=u.kind===4?44:23
+   panel(0,y,-6,r,6,r,keel,PI/4)
+   panel(0,y+4,-6,r*.67,4,r*.67,light,PI/4,1)
+   beacon(0,y+7,-6,r*.47,core,.9)
   }
   if(damage>0){
-   const r=[.082,.118,.098,.095,.189,.20][u.kind]
+   const r=[.082,.118,.098,.095,.189,.20,.11,.125,.12][u.kind]
    a.glow(p(0,32,0),r*2.6,'#ffb05f',damage*.94)
   }
   // Hull leaks drift aft. The size of each plume follows the local hull class.
   if(u.hp>0&&u.hp<u.max*.42){
-   const r=[80,120,97,94,184,193][u.kind]
+   const r=[80,120,97,94,184,193,110,125,120][u.kind]
    for(let i=0;i<8;i++){
     const age=(i/8+t*1.7)%1
     a.point(p(r*(.18+.13*sin(i*7+phase)),r*(.16+.42*age),-r*(.26+age)),

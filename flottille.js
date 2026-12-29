@@ -1,7 +1,7 @@
 'use strict';
 // A single command strip on the observatory. Changing the lens never owns a timer.
 window.FleetUI=(()=>{
- const A=window.Armada,N=window.Navy,F=window.Battlefield,{icon}=window.Cockpit
+ const A=window.Armada,N=window.Navy,D=window.Front,F=window.Battlefield,{icon}=window.Cockpit
  const {max,min,hypot}=Math
  const clamp=(n,lo,hi)=>min(hi,max(lo,n))
  const root=document.querySelector('#telescope'),world=root.querySelector('.scope-world')
@@ -19,6 +19,7 @@ window.FleetUI=(()=>{
  world.append(map,feed);root.append(deck)
  const box=find('.war-box'),bars=find('.war-health'),help=find('.scope-help')
  help.insertAdjacentHTML('afterbegin','<b>Flottes · Atlas</b><p>Sélectionne Rive et construis un chantier. Chaque planète conquise te rapporte du métal et renforce tes machines de 6 %. Choisis Envoyer, puis une destination. Une deuxième escadre peut venir en renfort.</p><p>Clique sur une planète puis sur Zoom, ou rapproche-toi avec la molette ou deux doigts. Sélectionne un vaisseau, double-clique pour prendre sa classe ou trace un rectangle. Maj ajoute des unités ou des ordres. Clic sur le vide pour déplacer, sur le rouge pour tirer. Clic sur le chantier puis sur le terrain pour fixer le ralliement.</p><p>F · flotte entière &nbsp; A · assaut &nbsp; H · tenir &nbsp; B · bouclier &nbsp; V · frappe &nbsp; Espace · suspendre les flottes. Ctrl + 1 à 3 enregistre un groupe. Les cercles dorés rapportent du métal. Une icône dans la file annule la commande et rembourse son coût.</p>')
+ help.insertAdjacentHTML('afterbegin','<b>Guerre de territoires</b><p>Les Braises rouges privilégient les chasseurs. Le Prisme violet construit des frégates et des corvettes. Leurs chantiers consomment le métal des systèmes qu’ils occupent. Touche une alerte pour suivre le combat.</p><p>Dans Défense, pose une batterie laser, un silo à missiles ou une Égide qui absorbe 45 % des dégâts dans son rayon. Quatre emplacements par orbite. Une flotte ennemie doit tenir huit secondes sans résistance pour reprendre la planète. Rive peut être pillée, mais reste ton port.</p><p>Automates règle la garnison minimale. Renforts envoie le surplus aux systèmes menacés. Recruter construit jusqu’à trois combattants de plus que la réserve et garde 110 métal. Patrouille organise une ronde locale ou une navette de deux bâtiments entre deux alliés. Tenir garde les vaisseaux choisis sur place.</p>')
  let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
  const badges=new Map(),hands=new Map()
  const active=()=>shown
@@ -35,7 +36,7 @@ window.FleetUI=(()=>{
  }
  function leave(){
   shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
-  if(v){v.sending=false;v.x=v.z=0;v.zoom=1}
+  if(v){v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
   root.classList.remove('in-atlas','near-orbit')
   delete root.dataset.system
  }
@@ -44,9 +45,9 @@ window.FleetUI=(()=>{
   sync(state)
   let i=0
   if(sector){
-   if(!N.deploy(s))feedback('Construis un chantier à Rive pour déployer la défense')
+   if(!N.deploy(s))feedback(D.incoming(s,0).length?'Attaque imminente · défends d’abord Rive':'Construis un chantier à Rive pour déployer la défense')
    else {n.paused=true;feedback('Défense de Rive · prépare tes ordres puis appuie sur ▶')}
-  }else i=N.systems(s).find(x=>x.war)?.index??n.flights[0]?.to??0
+  }else i=N.systems(s).find(x=>x.war&&!x.rival)?.index??n.hostiles.find(f=>f.mission==='raid')?.to??n.flights[0]?.to??0
   window.Orbit.atlas(s);focus(i)
   aim=1;v.sending=false
   if(!window.Orbit.active())root.scrollIntoView({block:'nearest'})
@@ -57,7 +58,7 @@ window.FleetUI=(()=>{
   if(type==='dock'){window.Orbit.atlas(s);focus(0);aim=1;return true}
   if(!shown)return false
   if(type==='convoy'){
-   const f=n.flights.find(x=>x.id===+str)
+   const f=[...n.flights,...n.hostiles].find(x=>x.id===+str)
    if(f){focus(f.to);aim=1}
    return true
   }
@@ -84,6 +85,7 @@ window.FleetUI=(()=>{
  function scene(w,h,yaw,pitch,dt,reduced){
   shown=true
   depth=reduced||Math.abs(aim-depth)<.004?aim:depth+(aim-depth)*(1-Math.exp(-dt*8))
+  if(!b.owned){v.ops='';v.place=0;v.sending=false}
   if(b.war&&!v.engaged&&!v.selected.length)select(A.ships(b,0).map(u=>u.id))
   v.engaged=b.war
   v.clock=n.time
@@ -110,11 +112,28 @@ window.FleetUI=(()=>{
    focus(k);v.sending=false;aim=1
   }
   if(cmd==='pause')n.paused=!n.paused
+  if(cmd==='security'||cmd==='policy'||cmd==='routes'||cmd==='normal'){
+   v.ops=cmd==='normal'?'':cmd;v.place=0;v.asset=0;v.mode='move';v.yard=false;stamp=0
+  }
+  if(key==='fort'){stamp=0;v.cursor=null;v.place=k;v.asset=0;aim=1;center()}
+  if(cmd==='suggest'&&D.fortify(s,v.index,v.place))v.place=0
+  if(cmd==='abort')v.place=0
+  if(cmd==='refund')D.cancel(s,b)
+  if(cmd==='remove'){
+   const gun=A.byId(b,v.asset)
+   if(!b.war&&gun?.kind>=6){
+    b.units=b.units.filter(x=>x!==gun);n.metal+=Math.floor(A.stats[gun.kind].cost/2);v.asset=0
+   }
+  }
+  if(key==='reserve')D.configure(s,b.index,'reserve',k)
+  if(cmd==='support'||cmd==='recruit')D.configure(s,b.index,cmd,!b.orders[cmd])
+  if(key==='route'){D.configure(s,b.index,'route',k-1);v.ops='policy'}
+
   if(cmd==='yard'&&N.yard(s,v.index))feedback('Assemblage en orbite · 5 s')
   if(key==='build'&&N.build(s,v.index,k))feedback(A.stats[k].name+' en production')
   if(key==='cancel'&&N.cancel(s,v.index,k))feedback('Métal remboursé')
   if(cmd==='zoom'){aim=1;v.sending=false;center()}
-  if(cmd==='wide'){aim=0;center();v.sending=false}
+  if(cmd==='wide'){v.ops='';v.place=0;aim=0;center();v.sending=false}
   if(cmd==='send'){
    if(!v.selected.length)select(A.ships(b,0).map(x=>x.id))
    v.sending=true;aim=0;center()
@@ -125,8 +144,8 @@ window.FleetUI=(()=>{
   if(cmd==='shape'){b.formation=(b.formation+1)%3;feedback('Formation · '+A.formations[b.formation])}
   if(cmd==='hold'){A.command(b,v.selected,'hold');v.mode='move';feedback('Position maintenue')}
   if(cmd==='sweep'){v.mode=v.mode==='sweep'?'move':'sweep';if(v.mode==='sweep')feedback('Choisis la destination de l’assaut')}
-  if(cmd==='shield'&&b.war&&A.ability(b,'shield'))feedback('Boucliers renforcés · 5 s')
-  if(cmd==='pulse'&&b.war&&b.pulseCD<=0){v.mode=v.mode==='pulse'?'move':'pulse';if(v.mode==='pulse')feedback('Désigne la zone de frappe')}
+  if(cmd==='shield'&&b.war&&!b.rival&&A.ability(b,'shield'))feedback('Boucliers renforcés · 5 s')
+  if(cmd==='pulse'&&b.war&&!b.rival&&b.pulseCD<=0){v.mode=v.mode==='pulse'?'move':'pulse';if(v.mode==='pulse')feedback('Désigne la zone de frappe')}
   tone(480);save()
  }
  root.addEventListener('click',e=>{
@@ -138,6 +157,8 @@ window.FleetUI=(()=>{
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
+   else if(v.place)v.place=0
+   else if(v.ops)action('normal')
    else if(v.mode!=='move')v.mode='move'
    else if(aim||v.sending)action('wide')
    else return
@@ -189,6 +210,13 @@ window.FleetUI=(()=>{
  function tap(p,shift,right){
   if(A.ended(b))return
   const u=hit(p),target=cam.ground(p.x,p.y),now=performance.now()
+  if(v.place){
+   if(D.fortify(s,b.index,v.place,target)){v.place=0;save();tone(560)}
+   else feedback('Place la défense dans la zone verte, loin des autres installations')
+   return
+  }
+  if(b.rival){feedback('Combat entre factions · observation');return}
+  if(u?.kind>=6&&!right){v.ops='security';v.asset=u.id;v.mode='move';return}
   if(v.mode==='pulse'){
    if(A.ability(b,'pulse',target))feedback('Frappe engagée')
    v.mode='move'
@@ -264,7 +292,7 @@ window.FleetUI=(()=>{
     badge=document.createElement('div');badge.dataset.vessel=u.id
     badge.innerHTML='<i></i>';badges.set(u.id,badge);bars.append(badge)
    }
-   badge.dataset.side=u.side;badge.dataset.kind=u.kind;seen.add(u.id)
+   badge.dataset.side=u.faction?1:u.side;badge.dataset.faction=u.faction||0;badge.dataset.kind=u.kind;seen.add(u.id)
    const p=cam.project(u),r=clamp(p.ratio*A.stats[u.kind].r,9,47)
    badge.style.transform='translate('+p.x+'px,'+p.y+'px)'
    badge.classList.toggle('selected',v.selected.includes(u.id))
@@ -274,13 +302,14 @@ window.FleetUI=(()=>{
   for(const [id,badge] of badges)if(!seen.has(id)){badge.remove();badges.delete(id)}
  }
  function hud(){
-  const fields=N.systems(s),conflicts=fields.filter(x=>x.war)
+  const fields=N.systems(s),conflicts=fields.filter(x=>x.war&&!x.rival)
   // Live events remain accessible from every lens, including the lighthouse.
   const signals=conflicts.map(x=>['watch-'+x.index,'sector',N.name(x.index)+' · '+N.count(x,1),true])
-  for(const f of n.flights)signals.push(['watch-'+f.to,'send',N.name(f.to)+' · '+Math.ceil(f.left)+' s'])
+  for(const f of n.hostiles)if(f.mission==='raid')signals.unshift(['watch-'+f.to,'sector',D.names[f.faction]+' ×'+f.ships.length+' → '+N.name(f.to)+' · '+Math.ceil(f.left)+' s',true])
+  for(const f of n.flights)signals.push(['watch-'+f.to,f.aid?'sector':f.patrol?'route':'send',(f.aid?'Renforts ':f.patrol?'Patrouille ':'')+N.name(f.to)+' · '+Math.ceil(f.left)+' s'])
   if(!shown||!signals.length&&!depth)signals.unshift(['watch-0','fleet',fields.reduce((c,x)=>c+N.count(x),0)+n.flights.reduce((c,x)=>c+x.ships.length,0)+' · '+(n.conquests+1)+'/8'])
   if(n.paused&&!shown)signals.unshift(['pause','play','Reprendre'])
-  const key=signals.map(x=>x[0]).join()
+  const key=signals.map(x=>x.slice(0,2).join()+(x[3]?'!':'')).join()
   if(key!==feedKey){
    feedKey=key;feed.innerHTML=signals.map(([cmd,ico,text,hot])=>btn(cmd,ico,hot?'Suivre le combat':'Suivre la flotte',text)).join('')
    signals.forEach((f,i)=>feed.children[i].classList.toggle('hostile',!!f[3]))
@@ -292,12 +321,50 @@ window.FleetUI=(()=>{
   const money=Math.floor(n.metal),free=N.free(s,i)
   root.dataset.battle=n.paused?'paused':b.war?'run':'peace'
   put(find('h2'),v.sending?'Destination':N.name(i)+(b.war?' · Combat':''))
-  put(find('#scope-scale'),cam?'LOCALE':'ATLAS')
+  root.dataset.owner=b.owned?'ally':b.faction
+  const owner=b.owned?'Alliance':D.names[b.faction]
+  put(find('#scope-scale'),cam?owner.toUpperCase():'ATLAS')
   put(find('#scope-count'),(n.conquests+1)+'/8 systèmes · +'+(6*n.conquests)+' %')
   const rows=[[],[]]
   const add=(row,id,ico,tip,label='',off=false,lit=false,order=false)=>rows[row].push({id,ico,tip,label,off,lit,order})
   add(0,'pause',n.paused?'play':'pause','Pause des flottes · Espace',n.paused?'Reprendre':'',false,n.paused)
-  if(v.sending){
+  const o=b.orders,count=D.defences(b).length,asset=A.byId(b,v.asset)
+  const patrol=o.route<0?'Non':o.route===i?'Locale':N.name(o.route)
+  let detail=''
+  if(v.ops&&b.owned){
+   add(0,'normal','back','Retour à la flotte','Flotte')
+   add(0,'security','sector','Défenses orbitales','Défense',false,v.ops==='security')
+   add(0,'policy','auto','Automatisation du système','Automates',false,v.ops!=='security')
+   if(v.ops==='routes'){
+    detail='Patrouille · '+patrol+' · choisis une destination alliée'
+    add(1,'route-0','x','Désactiver la patrouille','Arrêt',false,o.route===-1)
+    for(const x of fields)if(x.owned)add(1,'route-'+(x.index+1),'route','Patrouille · '+N.name(x.index),x.index===i?'Locale':N.name(x.index),false,o.route===x.index)
+   }else if(v.ops==='policy'){
+    detail='Réserve · '+o.reserve+' combattants sur place · patrouille '+patrol
+    add(1,'reserve-'+(o.reserve-1),'less','Diminuer la réserve','',o.reserve===1)
+    add(1,'reserve-'+(o.reserve+1),'more','Augmenter la réserve','',o.reserve===6)
+    add(1,'routes','route','Choisir une patrouille','Patrouille',false,o.route>=0)
+    add(1,'support','send','Envoyer le surplus en cas d’attaque','Renforts '+(o.support?'✓':'–'),false,o.support)
+    add(1,'recruit','buy','Produire jusqu’à '+(o.reserve+3)+' combattants · réserve de 110 métal',yard?'Recruter '+(o.recruit?'✓':'–'):'Chantier requis',!yard,o.recruit&&!!yard)
+   }else if(v.place){
+    detail=stamp>performance.now()?notice:A.stats[v.place].name+' · touche la zone verte ou utilise la position suggérée'
+    add(1,'suggest','aim','Placer automatiquement','Position suggérée',money<A.stats[v.place].cost)
+    add(1,'abort','x','Annuler le placement','Annuler')
+   }else if(b.fort){
+    detail=A.stats[b.fort.kind].name+' en construction · '+Math.ceil(b.fort.left)+' s'
+    add(1,'refund','back','Annuler et récupérer le métal','Annuler la construction')
+   }else if(asset?.kind>=6){
+    detail=A.stats[asset.kind].name+' · '+Math.ceil(asset.hp)+' PV · '+A.stats[asset.kind].role
+    add(1,'remove','x','Démonter hors combat','Démonter +'+Math.floor(A.stats[asset.kind].cost/2),b.war)
+    add(1,'security','back','Quitter la sélection','Retour')
+   }else{
+    detail=count+'/4 défenses · laser, missiles ou bouclier de proximité'
+    for(const kind of [6,7,8]){
+     const st=A.stats[kind]
+     add(1,'fort-'+kind,['focus','fire','sector'][kind-6],st.role+' · '+st.time+' s',st.name+' · '+st.cost,count>=4||money<st.cost)
+    }
+   }
+  }else if(v.sending){
    add(0,'wide','x','Annuler la destination','Annuler')
    for(const dest of fields)if(i!==dest.index){
     const j=dest.index,eta=N.duration(s,i,j)
@@ -308,6 +375,7 @@ window.FleetUI=(()=>{
    else add(0,'zoom','focus','Zoomer dans cette orbite','Zoom')
    if(b.owned){
     if(!yard)add(0,'yard','buy','Chantier orbital · construit et répare les vaisseaux',b.yard?'Montage · '+Math.ceil(b.yard)+' s':'Chantier · '+N.price,b.yard>0||money<N.price)
+    add(0,'security','sector','Défenses et automatisation','Défense')
     if(all.length)add(0,'send','send','Envoyer les unités choisies vers un autre système','Envoyer · '+(team.length||all.length))
     if(!i&&yard&&!b.war&&s.mapRun?.mode==='fight')add(0,'defend','sector','Défendre Rive','Défendre')
    }
@@ -340,9 +408,13 @@ window.FleetUI=(()=>{
    layout=sig
    deck.innerHTML='<div class="nav-info"><strong></strong><small></small></div>'+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(x.ico))+'<span></span></button>').join('')+'</div>').join('')
   }
-  const info=v.sending?'Choisis un système · '+team.length+' en partance':v.yard?'Place le ralliement':v.mode==='pulse'?'Vise la frappe orbitale':v.mode==='sweep'?'Choisis le point d’assaut':stamp>performance.now()?notice:n.until>n.time?n.report:
+  const rival=b.rival?D.names[b.rival]+' attaque '+owner:''
+  const threat=b.raid?(b.breach?'Occupation dans '+Math.ceil(8-b.breach)+' s':D.names[b.raid]+' · '+foes+' hostiles · '+count+' défenses'):''
+  const factory=b.factory&&!b.war?owner+' · '+foes+' en orbite · '+A.stats[b.factory.kind].name+' dans '+Math.ceil(b.factory.left)+' s':''
+  const info=detail||rival||threat||(!v.sending&&factory)||(v.sending?'Choisis un système · '+team.length+' en partance':v.yard?'Place le ralliement':v.mode==='pulse'?'Vise la frappe orbitale':v.mode==='sweep'?'Choisis le point d’assaut':stamp>performance.now()?notice:n.until>n.time?n.report:
    b.war?(team.length+' sélectionnés · '+foes+' hostiles'+(b.waves.length?' · renforts '+Math.ceil(b.waves[0]-b.time)+' s':'')):
-   !b.owned?(foes+' hostiles · '+N.incoming(s,i)+' en approche'):!yard&&!b.yard?'Construis un chantier pour produire et réparer':team.length===1?A.stats[team[0].kind].name+' · '+Math.ceil(team[0].hp)+' PV':team.length+' sélectionnés · '+all.length+'/'+A.cap+' en orbite'
+   !b.owned?(foes+' hostiles · '+N.incoming(s,i)+' en approche'):!yard&&!b.yard?'Construis un chantier pour produire et réparer':team.length===1?A.stats[team[0].kind].name+' · '+Math.ceil(team[0].hp)+' PV':team.length+' sélectionnés · '+all.length+'/'+A.cap+' en orbite')
+  deck.classList.toggle('directives',!!v.ops)
   put(deck.querySelector('strong'),'⬡ '+money+'  +'+N.income(s).toFixed(1)+'/s')
   put(deck.querySelector('small'),info)
   rows.forEach((r,j)=>r.forEach((x,k)=>{

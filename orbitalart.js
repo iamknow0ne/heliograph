@@ -4,6 +4,8 @@
 window.OrbitalArt=(()=>{
  const {cos,sin,PI,min,max}=Math,tau=2*PI
  const mint='#74ffe2',ice='#89dfff',red='#ff7768',gold='#ffd082',white='#fffae5'
+ const violet='#ce8bff',neutral='#e2bc84'
+ const owner=b=>b.owned?mint:b.faction===2?violet:b.faction===1?red:neutral
  // Sea colour, dust, geological seed, inclination, ring width, satellites.
  const worlds=[
   ['#135c96',ice,28,.32,0,1],          // Rive
@@ -92,14 +94,25 @@ window.OrbitalArt=(()=>{
   }
  }
  function overview(a,b,t,d){
-  const col=b.war?gold:b.owned?mint:red
+  const col=owner(b)
   const path=plane([0,0,0],-.04),strength=1-smooth(d/.58)
   const radius=b.war?2.16+.1*sin(t*4):1.99
   for(let i=0;i<3;i++)arc(a,path,radius,t*.056+i*tau/3,1.77,14,col,strength*(b.war?.79:.46))
-  if(b.war)a.glow([0,0,0],5.6,red,strength*(.35+.24*sin(t*5)))
+  if(b.war){
+   a.glow([0,0,0],5.6,red,strength*(.35+.24*sin(t*5)))
+   arc(a,path,radius+.32,-t*.56,tau,28,gold,strength*.84,2)
+  }
   for(const u of b.units){
-   const hue=u.side?red:mint,bright=u.flash>0?white:hue
+   const hue=u.side||u.faction?(u.faction===2?violet:red):mint,bright=u.flash>0?white:hue
    const p=[u.x,u.y||0,u.z]
+   if(u.kind>=6){
+    const c=u.kind===8?ice:u.kind===7?gold:mint
+    a.rod(p,[u.x,.085,u.z],.12,'#7f98a9',.22)
+    arc(a,plane(p,.091),.158,0,tau,8,c,.87)
+    a.point([u.x,.10,u.z],.18,c)
+    a.glow(p,.73,c,.47)
+    continue
+   }
    if(u.kind===5){
     const R=.205+strength*.085
     a.rod([u.x,-.045,u.z],[u.x,.085,u.z],R*.55,'#6398ac',.42)
@@ -110,7 +123,7 @@ window.OrbitalArt=(()=>{
    }
    const k=u.yaw,x=sin(k),z=cos(k),size=window.Armada.stats[u.kind].r*(1+strength*.8)
    const tip=[u.x+x*size,p[1],u.z+z*size],rear=[u.x-x*size,p[1],u.z-z*size]
-   a.box(p,[size*.76,size*.39,size*1.8],u.side?'#c95452':'#b0e1e9',[0,k,0],.78)
+   a.box(p,[size*.76,size*.39,size*1.8],u.side?hue:'#b0e1e9',[0,k,0],.78)
    for(const s of [-1,1])a.line(tip,[rear[0]+z*size*s*.89,p[1],rear[2]-x*size*s*.89],hue,.95)
    a.point(rear,size*1.13,bright,.9)
    a.glow(p,size*4.85,bright,.59)
@@ -129,6 +142,55 @@ window.OrbitalArt=(()=>{
     a.point(p,.48,white,(1-age)**3)
     arc(a,plane(p),.16+age*.87,0,tau,18,red,1-age)
    }
+  }
+ }
+ // The enemy drydock sits behind the far edge. Each launched hull is
+ // revealed section by section between rails as its build timer counts down.
+ function fabrication(a,b,t,d){
+  if(!b.owned&&b.factory){
+   const f=b.factory,c=owner(b),progress=max(0,min(1,1-f.left/f.time))
+   const q=[1.57,-.16,-1.30],at=plane(q)
+   arc(a,at,.21,0,tau,32,c,.5,2)
+   arc(a,at,.23,-PI/2,tau*progress,40,c,1)
+   a.point(at(.23,tau*progress-PI/2),.048,white)
+   a.glow(q,.75,c,.48)
+   if(d>.32){
+    const pos=(x,y,z)=>[q[0]+x,q[1]+y,q[2]+z]
+    for(const j of [-1,1]){
+     a.box(pos(0,0,j*.102),[.34,.039,.037],'#384468',[0,0,0],.25)
+     a.box(pos(0,.022,j*.102),[.33,.012,.013],c,[0,0,0],.92)
+     for(const x of [-.14,.14]){
+      a.box(pos(x,.016,j*.103),[.049,.06,.065],'#a0a5b7',[0,0,0],.32)
+      a.point(pos(x,.05,j*.103),.029,c)
+     }
+    }
+    const width=[.07,.103,.124,.092][f.kind]||.09
+    for(let i=0;i<progress*9;i++){
+     a.box(pos(-.115+i*.028,.014,0),[.023,.038,width*(.71+.38*sin(i*.38))],i%3?c:'#fef7df',[0,0,0],.48)
+    }
+    const x=-.13+.26*progress,p=pos(x,.05,0)
+    a.line(pos(x,.05,-.10),pos(x,.05,.10),white,.94)
+    a.glow(p,.14,c,.89)
+    a.point(p,.038,white)
+   }
+  }
+  if(!b.fort)return
+  const f=b.fort,q=[f.x,0,f.z],at=plane(q),c=f.kind===8?ice:f.kind===7?gold:mint
+  const progress=max(0,min(1,1-f.left/f.time))
+  arc(a,at,.143,0,tau,32,c,.62,2)
+  arc(a,at,.155,-PI/2,tau*progress,48,gold,1)
+  a.glow(q,.38,c,.46)
+  for(let i=0;i<12*progress;i++){
+   const k=i*tau/12
+   a.box(at(.078,k),[.035,.035,.04],i%3?'#3c647e':white,[0,-k,0],.31)
+  }
+  for(const sign of [-1,1]){
+   const k=sign*t*1.83,welder=at(.125,k),weld=at(.074,k+.17)
+   welder[1]=.055+.045*progress
+   a.rod(welder,weld,.003,c,1)
+   a.point(weld,.035,white)
+   a.point(welder,.031,c)
+   a.glow(weld,.093,c,.86)
   }
  }
  function assembly(a,b,t,d){
@@ -201,6 +263,7 @@ window.OrbitalArt=(()=>{
   if(reduced)t=0
   planet(a,b,t,d)
   assembly(a,b,t,d)
+  fabrication(a,b,t,d)
   if(d>.36)tactical(a,b,t,d)
   if(d>.6)window.Battlefield.paint(a,b,v,reduced,true)
   else overview(a,b,t,d)

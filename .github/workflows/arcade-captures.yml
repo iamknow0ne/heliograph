@@ -274,7 +274,6 @@ jobs:
             }
             n.paused=true
            })
-           await shot(2)
            await p.locator('[data-lens=close]').click()
            await p.evaluate(()=>{s.navy.paused=false;Navy.tick(s,90)})
            await p.waitForSelector('[data-war=yard]')
@@ -285,6 +284,55 @@ jobs:
            await p.reload()
            assert(await p.evaluate(()=>s.navy.conquests===1&&Armada.base(s.navy.systems[1])!=null))
            console.log('Atlas shipyards, drag selection, movement, dispatch, camera-independent combat, targeting, conquest and reload passed')
+           // Start from a reproducible conquest so reaction time does not depend on GPU speed.
+           await p.evaluate(()=>{
+            s=begin({},173);tab=0;render(true)
+            const n=Navy.init(s),b=Navy.field(s,0)
+            Navy.yard(s,0);Navy.tick(s,6)
+            Navy.build(s,0,0);Navy.tick(s,4)
+            Navy.send(s,0,1,Armada.ships(b,0).map(u=>u.id))
+            Navy.tick(s,57);n.paused=true;save()
+           })
+           await act('battle');await inline(p,0)
+           await war('security');await war('policy')
+           await war('reserve-3');await war('support');await war('recruit')
+           await war('routes');await war('route-2');await war('normal')
+           assert(await p.evaluate(()=>{const o=s.navy.systems[0].orders;return o.reserve===3&&o.support&&o.recruit&&o.route===1}))
+           await war('wide');await p.waitForSelector('#telescope[data-zoom=atlas]')
+           await pointAt(p,'ship-0')
+           await war('zoom');await inline(p,1)
+           await war('security')
+           for(const k of [6,7,8]){
+            await war('fort-'+k)
+            await war('suggest')
+            assert(await p.evaluate(k=>s.navy.systems[1].fort.kind===k,k))
+            await p.evaluate(()=>{s.navy.paused=false;Navy.tick(s,9);s.navy.paused=true})
+           }
+           await war('normal')
+           assert(await p.evaluate(()=>Front.defences(s.navy.systems[1]).length===3))
+           await p.evaluate(()=>{
+            const n=s.navy;n.paused=false
+            for(let i=0;i<200&&!n.hostiles.some(f=>f.mission==='raid'&&f.to===1);i++)Navy.tick(s,1)
+            n.paused=true;save()
+           })
+           await p.waitForSelector('.nav-feed .hostile[data-war=watch-1]')
+           await p.reload()
+           assert(await p.evaluate(()=>s.navy.systems[0].orders.support&&s.navy.hostiles.some(f=>f.to===1)))
+           await p.locator('.nav-feed .hostile[data-war=watch-1]').first().click()
+           await inline(p,1)
+           await p.evaluate(()=>{
+            const n=s.navy,b=n.systems[1];n.paused=false
+            Navy.tick(s,n.hostiles.find(f=>f.to===1).left+.15)
+            for(let i=0;i<450&&b.raid;i++){
+             Navy.tick(s,.025)
+             if(b.events.some(e=>e.kind==='boom'&&b.time-e.start>=.16&&b.time-e.start<.22))break
+            }
+            n.paused=true
+           })
+           assert(await p.evaluate(()=>s.navy.systems[1].raid>0))
+           await act('orbit');await shot(2)
+           await p.locator('[data-lens=close]').click()
+           console.log('Faction production, raid warnings, real-time orbital defenses, automation and saved orders passed')
            await stage(15,7)
            await p.evaluate(()=>{s.tech.push(17);s.horizon.sites[0]=[0,0,1,0,0,0,2,2,4,0,1,3,6,5,4,0,3,1,2,0,0,0,4,0,0];render(true)})
            await act('tab-7')
@@ -384,6 +432,12 @@ jobs:
            await m.locator('[data-war=build-0]').tap()
            await m.waitForSelector('[data-vessel="3"].selected',{state:'attached'})
            assert(await m.evaluate(()=>s.navy.systems[0].queue.length===1&&document.querySelectorAll('.war-health .selected').length===1))
+           await m.locator('[data-war=security]').tap()
+           await m.locator('[data-war=fort-6]').tap()
+           await m.locator('[data-war=suggest]').tap()
+           await m.locator('[data-war=policy]').tap()
+           await m.locator('[data-war=support]').tap()
+           assert(await m.evaluate(()=>s.navy.systems[0].orders.support&&document.documentElement.scrollWidth<=innerWidth+2))
            await m.locator('[data-lens=go0]').tap()
            await m.waitForTimeout(1000)
            await pointAt(m,'fire',true)

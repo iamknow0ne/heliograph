@@ -81,3 +81,35 @@ body header [data-act=battle] .glyph{width:18px;height:18px}
  body header [data-act=battle]{padding:6px}
  body header [data-act=battle] span{display:none}
 }
+/* Each power has both a visible name and an identifying color. */
+#telescope .scope-pin.hostile[data-faction="2"] span{color:#e2c6ff;border-color:#9763ca}
+#telescope .scope-pin.hostile[data-faction="2"]:after{background:#d690fe;box-shadow:0 0 7px #c784ff}
+#telescope .scope-pin.hostile[data-faction="0"] span{color:#e2bc84;border-color:#8e754a}
+#telescope .scope-pin.hostile[data-faction="0"]:after{background:#e2bc84;box-shadow:0 0 6px #e2bc84}
+#telescope[data-owner="2"] #scope-scale{color:#dfa4ff}
+#telescope[data-owner="1"] #scope-scale{color:#ff9482}
+#telescope[data-owner="ally"] #scope-scale{color:#86ffe3}
+.war-health>div[data-faction="2"]{--paint:#dca2ff}
+.war-health>div:is([data-kind="6"],[data-kind="7"],[data-kind="8"]){--paint:#90daff}
+#telescope .nav-row [data-war=security],#telescope .nav-row [data-war=policy]{color:#a7e4ff;border-color:#48708d}
+#telescope .nav-row .chosen,#telescope .nav-row .chosen:hover{background:#123d3c;color:#8effda;border-color:#539d92}
+#telescope .nav-row [data-war^=fort-]{color:#ffde9e;border-color:#906b42;background:#2c251e}
+#telescope .nav-row [data-war=remove]{color:#ffad98;border-color:#a45542}
+#telescope .nav-deck.directives .nav-row:last-child button{max-width:202px}
+#telescope .nav-deck.directives .nav-row [data-war^=reserve-]{flex:0 0 auto}
+.nav-feed{pointer-events:auto;overscroll-behavior:contain}
+@container(max-width:850px){
+ .nav-deck{grid-template-columns:minmax(0,1fr)}
+ .nav-info{display:flex;justify-content:space-between}
+ .nav-row{justify-content:center}
+}
+@container(max-width:590px){
+ #telescope .nav-deck.directives .nav-row:last-child button span:not(:empty){display:inline}
+ #telescope .nav-deck.directives .nav-row:last-child button:not([data-war^=reserve-]) .glyph{display:none}
+ #telescope .nav-deck.directives .nav-row:last-child button:not([data-war^=reserve-]){min-width:76px}
+ #telescope .nav-deck .nav-row [data-war^=route-]{min-width:66px}
+ #telescope .nav-deck .nav-row [data-war=security] .glyph,#telescope .nav-deck .nav-row [data-war=policy] .glyph{display:none}
+ #telescope .nav-deck .nav-row [data-war=pause] span{display:none}
+ #telescope .nav-deck .nav-row [data-war=pause]{flex:0 0 32px}
+ .nav-feed{max-width:70%;max-height:27%}
+}

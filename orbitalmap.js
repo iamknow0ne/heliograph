@@ -20,7 +20,14 @@ window.OrbitalMap=(()=>{
   if(alpha>0)layers.push({level:3,scale:factor,offset,alpha,paint:a=>{
    window.DeepSpaceModels(a,s,t,3)
    a.pick([0,0,0],.15,'home','Rive',N.count(N.field(s,0))+' vaisseaux')
-   for(const flight of s.navy.flights)trail(a,s,flight)
+   for(const flight of [...s.navy.flights,...s.navy.hostiles])trail(a,s,flight)
+   for(const b of N.systems(s)){
+    const j=b.orders.route
+    if(!b.owned||j<0||j===b.index||!N.field(s,j).owned)continue
+    const p=N.position(s,b.index),q=N.position(s,j)
+    const at=k=>p.map((x,h)=>mix(x,q[h],k))
+    for(let i=0;i<36;i+=2)a.line(at(i/36),at((i+1)/36),'#52dbff',.56)
+   }
    if(v.sending)for(let i=0;i<8;i++){
     if(i===v.index)continue
     const p=N.position(s,i)
@@ -39,18 +46,23 @@ window.OrbitalMap=(()=>{
   return {layers,basis,cam:k===1?camera:null}
  }
  function trail(a,s,f){
+  const col=f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
   const p=N.position(s,f.from),q=N.position(s,f.to)
   const at=t=>p.map((x,j)=>mix(x,q[j],t)+(j===1?.92:j===2?-.18:0)*t*(1-t))
   const k=1-f.left/f.span
-  for(let i=0;i<36;i++)if(i<36*k||i%2===0)a.line(at(i/36),at((i+1)/36),'#7affef',i/36<k?.73:.45)
+  for(let i=0;i<36;i++)if(i<36*k||i%2===0)a.line(at(i/36),at((i+1)/36),col,i/36<k?.73:.45)
   const spot=at(k),yaw=Math.atan2(q[0]-p[0],q[2]-p[2])
   for(let i=0;i<Math.min(5,f.ships.length);i++){
    const j=Math.ceil(i/2),x=(i%2?1:-1)*.059*j,z=-j*.063
    const pos=[spot[0]+x*cos(yaw)+z*sin(yaw),spot[1],spot[2]-x*sin(yaw)+z*cos(yaw)]
-   scout(a,pos,yaw,.048,'#80ffe7')
+   scout(a,pos,yaw,.048,col)
   }
-  a.glow(spot,.31,'#4de4fc',.75)
-  a.pick(spot,.083,'convoy-'+f.id,'×'+f.ships.length+' · '+Math.ceil(f.left)+' s','Vers '+N.name(f.to))
+  a.glow(spot,.31,col,.75)
+  if(f.faction){
+   a.ring(spot,.091,.005,col,[.4,0,.2],.97)
+   if(f.mission==='raid')a.ring(q,.2+.016*sin(f.left*3),.007,col,[.6,0,.1],1)
+  }
+  a.pick(spot,.083,'convoy-'+f.id,(f.faction?'⚔ ':f.patrol?'↔ ':'×')+f.ships.length+' · '+Math.ceil(f.left)+' s','Vers '+N.name(f.to))
  }
  function scout(a,p,yaw,r,col){
   const at=(x,z)=>[p[0]+r*(x*cos(yaw)+z*sin(yaw)),p[1],p[2]+r*(z*cos(yaw)-x*sin(yaw))]

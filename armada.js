@@ -7,13 +7,16 @@ window.Armada=(()=>{
   {name:'Corvette',cost:68,time:5,hp:89,range:1.08,damage:34,period:2.55,speed:.215,r:.101,role:'Missile guidé · dégâts de zone'},
   {name:'Secouriste',cost:55,time:4,hp:86,range:.62,damage:10,period:.75,speed:.267,r:.091,role:'Répare automatiquement les alliés proches'},
   {name:'Gardien',hp:440,range:.94,damage:27,period:1.36,speed:.128,r:.181},
-  {name:'Chantier',hp:515,range:.57,damage:9,period:.89,speed:0,r:.19}
+  {name:'Chantier',hp:515,range:.57,damage:9,period:.89,speed:0,r:.19},
+  {name:'Batterie',hp:182,range:.94,damage:16,period:.86,speed:0,r:.11,cost:74,time:5,role:'Double laser · tir rapide'},
+  {name:'Silo',hp:136,range:1.55,damage:40,period:2.9,speed:0,r:.125,cost:126,time:8,role:'Missiles à longue portée · explosion de zone'},
+  {name:'Égide',hp:156,range:.62,damage:0,period:1,speed:0,r:.12,cost:99,time:6,role:'Réduit de 45 % les dégâts subis dans le cercle'}
  ]
  const formations=['Chevron','Ligne','Serrée'],cap=14,step=1/40
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
  const bound=p=>{p.x=clamp(p.x,-1.92,1.92);p.z=clamp(p.z,-1.09,1.09);return p}
- const ships=(b,side)=>b.units.filter(u=>u.hp>0&&u.side===side&&u.kind!==5)
+ const ships=(b,side)=>b.units.filter(u=>u.hp>0&&u.side===side&&u.kind<5&&(side||!b.rival))
  const byId=(b,id)=>b.units.find(u=>u.id===id&&u.hp>0)
  const base=b=>b.units.find(u=>u.kind===5)
  const rng=b=>((b.seed=(Math.imul(b.seed,1664525)+1013904223)>>>0)/4294967296)
@@ -78,7 +81,7 @@ window.Armada=(()=>{
  }
  function assign(u,order){u.goal=order.goal;u.target=order.target;u.job=order.job}
  function command(b,ids,job,point,enemy=0,append=false){
-  if(ended(b))return false
+  if(ended(b)||b.rival)return false
   const group=ships(b,0).filter(u=>ids.includes(u.id))
   if(!group.length||!['move','attack','sweep','hold','guard'].includes(job))return false
   const foe=byId(b,enemy)
@@ -86,6 +89,7 @@ window.Armada=(()=>{
   const march=job==='move'||job==='sweep'
   if(march&&(!Number.isFinite(point?.x)||!Number.isFinite(point?.z)))return false
   for(const [u,slot] of march?formation(b,group,point):group.map(u=>[u,null])){
+   if(!append){delete u.patrol;delete u.stop;delete u.watch}
    const next={job,target:job==='attack'?enemy:0,goal:slot}
    if(append&&u.job!=='guard'&&u.job!=='hold'&&u.queue.length<8)u.queue.push(next)
    else {u.queue=[];assign(u,next)}
@@ -94,7 +98,7 @@ window.Armada=(()=>{
  }
  function advance(u){assign(u,u.queue.shift()||{job:'guard',goal:null,target:0})}
  function ability(b,k,point){
-  if(b.state!=='run')return false
+  if(b.state!=='run'||b.rival)return false
   if(k==='shield'&&b.shieldCD<=0){
    b.shield=5;b.shieldCD=23
    for(const u of b.units)if(!u.side)fx(b,'shield',u,0,stats[u.kind].r)
@@ -109,10 +113,11 @@ window.Armada=(()=>{
   if(u.hp<=0)return
   const dot=(from.x-u.x)*Math.sin(u.yaw)+(from.z-u.z)*Math.cos(u.yaw)
   const frontal=u.kind===1&&dot>dist(u,from)*.45
-  const ratio=u.side?1:(b.shield>0?.29:1)*(1-.05*b.guard)
+  const shielded=!u.side&&b.units.some(v=>v.kind===8&&v.hp>0&&dist(u,v)<=stats[8].range)
+  const ratio=u.side?1:(b.shield>0?.29:1)*(1-.05*b.guard)*(shielded?.55:1)
   u.hp=Math.max(0,u.hp-n*ratio*(frontal?.69:1));u.flash=.17
   if(!u.hp){
-   if(u.side){b.kills++;b.credits+=u.kind===4?35:13}else if(u.kind!==5)b.lost++
+   if(u.side){b.kills++;if(!b.rival)b.credits+=u.kind===4?35:13}else if(u.kind<5)b.lost++
    fx(b,'boom',u,u.side,stats[u.kind].r*1.22)
   }else fx(b,'hit',u,u.side,stats[u.kind].r*.68)
  }
@@ -123,10 +128,15 @@ window.Armada=(()=>{
    v.hp=Math.min(v.max,v.hp+st.damage)
    fx(b,'repair',v,u.side,.09,u);return
   }
+  if(u.kind===6){
+   const x=Math.sin(u.yaw),z=Math.cos(u.yaw)
+   for(const d of [-.03,.03])fx(b,'beam',v,0,.07,{x:u.x+.108*x+d*z,z:u.z+.108*z-d*x,y:.052})
+   damage(b,v,n,u);return
+  }
   if(u.kind===1||u.kind===4){
    fx(b,'beam',v,u.side,st.r,u);damage(b,v,n,u);return
   }
-  const missile=u.kind===2
+  const missile=u.kind===2||u.kind===7
   b.shots.push({id:++b.serial,kind:missile?'missile':'bolt',side:u.side,x:u.x,z:u.z,y:u.y,dx:Math.sin(u.yaw),dy:0,dz:Math.cos(u.yaw),
    ax:u.x,az:u.z,speed:missile?.88:2.55,target:v.id,damage:n,age:0})
  }
@@ -169,6 +179,7 @@ window.Armada=(()=>{
  function pilot(b,u,allies,enemies,dt){
   const st=stats[u.kind],medic=u.kind===3
   u.cd=Math.max(0,u.cd-dt);u.flash=Math.max(0,u.flash-dt);u.speed=0
+  if(u.kind===8)return
   if(u.target&&!byId(b,u.target))advance(u)
   const v=medic?closest(u,allies,true):byId(b,u.target)||closest(u,enemies)
   let waypoint=u.goal
@@ -180,7 +191,7 @@ window.Armada=(()=>{
    }
   }
   const d=v?dist(u,v):Infinity
-  const chase=u.side||u.job==='attack'||u.job==='sweep'&&d<st.range+.32
+  const chase=u.side||b.rival||u.watch&&b.war||u.job==='attack'||u.job==='sweep'&&d<st.range+.32
   if(u.job!=='move'&&v&&(d<=st.range+stats[v.kind].r*.48||chase||medic&&u.job==='guard')){
    waypoint=null
    if(d>st.range+stats[v.kind].r*.48)waypoint=v
@@ -205,9 +216,9 @@ window.Armada=(()=>{
  function separate(units){
   for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++){
    const a=units[i],b=units[j],r=(stats[a.kind].r+stats[b.kind].r)*.89,d=dist(a,b)
-   if(d>=r)continue
+   if(d>=r||a.kind>=5&&b.kind>=5)continue
    const x=(d?(a.x-b.x)/d:1)*(r-d),z=(d?(a.z-b.z)/d:0)*(r-d)
-   const weight=a.kind===5?0:b.kind===5?1:.5
+   const weight=a.kind>=5?0:b.kind>=5?1:.5
    a.x+=x*weight;a.z+=z*weight;b.x-=x*(1-weight);b.z-=z*(1-weight);bound(a);bound(b)
   }
  }
@@ -222,7 +233,7 @@ window.Armada=(()=>{
    r.value=clamp(r.value+dt*.38*clamp(count,-2,2),0,1)
   }
   if(b.index==null)b.credits=Math.min(999,b.credits+income(b)*dt)
-  if(b.queue.length&&(b.queue[0].left-=dt)<=0){
+  if(b.queue.length&&base(b)&&(b.queue[0].left-=dt)<=0){
    const {kind}=b.queue.shift(),u=spawn(b,0,kind,-1.57,b.built%2?.28:-.28)
    b.built++;fx(b,'launch',u,0,.15)
    command(b,[u.id],'sweep',b.rally)
@@ -239,7 +250,13 @@ window.Armada=(()=>{
   projectiles(b,dt);separate(b.units)
   b.units=b.units.filter(u=>u.hp>0)
   if(b.war===false)return
-  const alive=b.invasion?ships(b,0).some(u=>u.kind!==3):!!base(b)
+  if(b.raid){
+   // Occupation takes eight uninterrupted seconds without resistance.
+   const defence=b.units.some(u=>!u.side&&u.kind!==3&&u.kind!==8)
+   b.breach=defence?0:(b.breach||0)+dt
+   if(ships(b,1).length&&b.breach<8)return
+  }
+  const alive=b.raid?b.breach<8:b.invasion?b.units.some(u=>!u.side&&u.kind!==3):!!base(b)
   if(!alive||!ships(b,1).length){
    b.state=alive?'won':'lost';b.finished=b.time;b.shots=[];b.zones=[]
   }

@@ -14,7 +14,7 @@ window.Navy=(()=>{
   remember(s,text)
  }
  function init(s){
-  if(s.navy)return s.navy
+  if(s.navy){window.Front?.init(s);return s.navy}
   const n=s.navy={metal:314,next:0,time:0,conquests:0,paused:false,flights:[],systems:[],until:0}
   const prior=s.mapRun?.fight?.rts
   for(let i=0;i<8;i++){
@@ -31,6 +31,7 @@ window.Navy=(()=>{
    }
    for(const u of A.ships(b,0))u.hull=++n.next
   }
+  window.Front?.init(s)
   return n
  }
  function yard(s,i){
@@ -54,7 +55,7 @@ window.Navy=(()=>{
  }
  const duration=(s,from,to)=>Math.round((6+Math.hypot(...position(s,from).map((x,i)=>x-position(s,to)[i]))*5)/(1+.09*(s.core.nodes[to-1]||0)))
  function position(s,i){return i?window.AtlasHubs(s)[i-1].pos:[0,0,0]}
- function send(s,from,to,ids){
+ function send(s,from,to,ids,automatic=false){
   const n=init(s)
   if(!Number.isInteger(to)||!Number.isInteger(from)||from===to||to<0||to>7||from<0||from>7)return false
   const a=field(s,from),b=field(s,to)
@@ -62,29 +63,32 @@ window.Navy=(()=>{
   const ships=A.ships(a,0).filter(u=>ids.includes(u.id))
   if(!ships.length||free(s,to)<ships.length||!b.owned&&!ships.some(u=>u.kind!==3)&&!b.war)return false
   const span=duration(s,from,to)
+  for(const u of ships){delete u.watch;delete u.patrol;delete u.stop}
   a.units=a.units.filter(u=>!ships.includes(u))
   n.flights.push({id:++n.next,from,to,left:span,span,ships})
-  status(s,name(from)+' → '+name(to)+' · '+ships.length+' en transit')
+  if(!automatic)status(s,name(from)+' → '+name(to)+' · '+ships.length+' en transit')
   return true
  }
  function arrive(s,f){
   const b=field(s,f.to)
   if(!b.owned&&!b.war){
    b.war=true;b.invasion=true
-   b.waves=(b.index<3?[]:b.boss?[12,28]:[15]).map(t=>t+b.time)
+   b.waves=[]
    b.wave=0
    status(s,'Contact hostile · '+name(f.to))
-  }else status(s,name(f.to)+' · renforts en orbite')
+  }else if(!f.patrol)status(s,name(f.to)+' · renforts en orbite')
   f.ships.forEach((u,j)=>{
    const k=j%6
    Object.assign(u,{id:++b.uid,x:-1.47+.245*Math.floor(j/6),z:(k-2.5)*.33,yaw:Math.PI/2,cd:.23,flash:0,target:0,job:'guard',goal:null,queue:[]})
    b.units.push(u);A.fx(b,'launch',u,0,.14)
   })
   A.command(b,f.ships.map(u=>u.id),'sweep',b.war?{x:1.55,z:0}:{x:-.43,z:0})
+  if(f.patrol&&b.owned)for(const u of f.ships){u.patrol=f.patrol;u.stop=s.navy.time+9}
  }
  function deploy(s){
   const n=init(s),home=field(s,0)
-  if(home.war)return true
+  if(home.war)return n.systems[0]===null
+  if(n.hostiles?.some(f=>f.to===0))return false
   if(!A.base(home))return false
   const enc=window.Sectors.deploy(s)
   if(!enc)return false
@@ -110,6 +114,9 @@ window.Navy=(()=>{
  }
  function finish(s,b){
   const n=s.navy,won=b.state==='won',i=b.index
+  if(b.rival||b.raid){
+   window.Front.finish(s,b,won);pacify(b);return
+  }
   if(i===0){
    window.Sectors.settle(s,b)
    n.systems[0]=b
@@ -121,21 +128,24 @@ window.Navy=(()=>{
    status(s,won?'Rive défendue · secteur sécurisé':'Chantier perdu · reconstruis à Rive')
    n.refresh=true
   }else if(won){
-   b.owned=true;n.conquests++;n.metal+=70
-   status(s,name(i)+' conquise · +6 % de production · +70 métal')
+   const first=!b.claimed
+   b.owned=true;n.conquests++;if(first)n.metal+=70
+   b.former=b.faction||0;b.faction=0;b.claimed=true;b.truce=n.time+82;b.factory=null;b.ore=0
+   status(s,name(i)+' conquise · +6 % de production'+(first?' · +70 métal':''))
   }else{
    b.units=b.units.filter(u=>u.side)
    status(s,'Assaut repoussé · '+name(i)+' conserve ses dégâts')
   }
   pacify(b)
  }
- const income=s=>1.7+s.navy.conquests*.82+systems(s).reduce((n,b)=>n+(b.war?A.income(b)-2.3:0),0)
+ const income=s=>1.7+s.navy.conquests*.82+systems(s).reduce((n,b)=>n+(b.war&&!b.rival?A.income(b)-2.3:0),0)
  function tick(s,dt){
   const n=init(s)
   if(n.paused||s.pending||!Number.isFinite(dt)||dt<=0)return
   for(let left=dt;left>1e-8;left-=.25){
    const d=Math.min(left,.25)
    n.time+=d;n.metal=Math.min(9999,n.metal+income(s)*d)
+   window.Front?.step(s,d)
    for(const b of systems(s)){
     if(b.yard>0&&(b.yard=Math.max(0,b.yard-d))===0){
      const u=A.spawn(b,0,5,-1.68,0)
@@ -149,10 +159,14 @@ window.Navy=(()=>{
     A.update(b,d)
     n.metal=b.credits
     if(before!==b.built)for(const u of A.ships(b,0))if(!u.hull)u.hull=++n.next
+    if(!A.base(b)&&b.queue.length){
+     while(b.queue.length)A.cancel(b,0)
+     n.metal=b.credits
+    }
     if(A.ended(b))finish(s,b)
    }
-   n.flights=n.flights.filter(f=>{f.left-=d;if(f.left>1e-8)return true;arrive(s,f);return false})
+   n.flights=n.flights.filter(f=>{f.left=Math.max(0,f.left-d);if(f.left>1e-8||field(s,f.to).rival)return true;arrive(s,f);return false})
   }
  }
- return {init,tick,build,cancel,send,field,systems,count,free,yard,price,buildTime,deploy,withdraw,name,income,duration,position,incoming}
+ return {init,tick,status,build,cancel,send,field,systems,count,free,yard,price,buildTime,deploy,withdraw,name,income,duration,position,incoming}
 })()

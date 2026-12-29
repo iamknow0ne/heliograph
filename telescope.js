@@ -281,12 +281,14 @@ window.Orbit=(()=>{
    const show=active||highlighted||tags&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
    const system=key==='home'?0:key.startsWith('ship-')?1+Number(key.slice(5)):-1
    const fleet=level===3&&system>=0?window.Navy.field(game,system):null
+   const convoy=key.startsWith('convoy-')?game.navy.hostiles.find(q=>q.id===+key.slice(7)):null
+   b.dataset.faction=convoy?.faction||fleet?.faction||0
    b.classList.toggle('friendly',!!fleet?.owned)
-   b.classList.toggle('hostile',!!fleet&&!fleet.owned)
+   b.classList.toggle('hostile',!!convoy||!!fleet&&!fleet.owned)
    b.classList.toggle('engaged',!!fleet?.war)
    const text=fleet?pt.name+' · '+(fleet.war?'⚔ ':fleet.owned?'':'')+window.Navy.count(fleet,fleet.owned?0:1):highlighted?perks[posts.indexOf(key)]:pt.name
    b.hidden=x<0||x>w||y<0||y>h
-   b.title=pt.name+' · '+pt.detail;b.setAttribute('aria-label',b.title)
+   b.title=(fleet&&!fleet.owned?window.Front.names[fleet.faction]+' · ':'')+pt.name+' · '+pt.detail;b.setAttribute('aria-label',b.title)
    b.classList.toggle('marked',!!active);b.classList.toggle('available',!!highlighted)
    b.classList.toggle('small',!show)
    b.classList.toggle('plot',ground)

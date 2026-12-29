@@ -13,10 +13,32 @@ Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace
 - Les convois se déplacent même si tu observes une autre planète. Touche le trajet, le signal de combat ou le nom du système puis **Zoom** pour suivre l’arrivée. En orbite, la molette ou le pincement rapproche la caméra. **Atlas** la ramène à la vue d’ensemble.
 - Dessine un rectangle, clique sur un appareil ou double-clique pour prendre sa classe. **F** sélectionne la flotte locale. **Maj** ajoute des unités ou enchaîne les ordres. **Ctrl + 1, 2, 3** mémorise un groupe dans cette orbite. Clic ou clic droit sur le vide pour déplacer et sur un ennemi pour tirer. Sélectionne le chantier puis le terrain pour fixer le ralliement.
 - **A** lance un assaut, **H** tient la position, **B** active le bouclier et **V** prépare une frappe à cibler. Les relais dorés fournissent du métal supplémentaire. **Espace** suspend les flottes, la construction et le trafic militaire pendant que tu donnes tes ordres. Les machines continuent leur activité.
-- La victoire donne 70 unités de métal, +0,82 métal/s et +6 % de production de base par système. Les survivants restent sur place. Construis un autre chantier puis progresse vers Orée. Les dégâts infligés aux défenseurs persistent si un assaut échoue.
+- La première conquête d’une planète donne 70 unités de métal. Chaque planète contrôlée au-delà de Rive rapporte +0,82 métal/s et +6 % de production de base. Les survivants restent sur place. Construis un autre chantier puis progresse vers Orée. Les dégâts infligés aux défenseurs persistent si un assaut échoue.
 - Dans **Secteurs**, le déploiement engage la défense de Rive avec le chantier et la flotte locale. Prépare tes ordres puis reprends le temps avec **▶**. Les combats au tour par tour restent disponibles. Les flottes sont sauvegardées dans la partie en cours et attendent ton retour lorsque le jeu est fermé.
 
 Tests avec `node tests/navy.cjs` et `node tests/armada.cjs`. La vérification navigateur joue la version publiée, de la construction à la conquête, et vérifie aussi la sélection tactile.
+
+## Factions et défense des systèmes
+
+Les **Braises** (rouge) privilégient les intercepteurs. Le **Prisme** (violet) produit davantage de frégates et de corvettes. Les mondes indépendants sont dorés. Chaque puissance collecte du métal, arme ses garnisons et envoie ses propres appareils vers des systèmes vulnérables. Elle peut aussi reprendre ses anciennes colonies. Observe un système pour voir ce que son chantier prépare.
+
+- Les trajets hostiles apparaissent sur la carte. Touche l’alerte pour rejoindre la planète menacée. Un combat entre deux rivaux peut retarder l’arrivée de ta flotte. **Espace** suspend toute la guerre, y compris les ordres automatiques et les chantiers adverses.
+- Si l’attaquant reste huit secondes sans opposition armée, il prend la planète, ses revenus et ses emplacements. Le bonus de première conquête ne se répète pas. **Rive** peut être pillée, mais reste ton point de départ. Le secours garantit alors assez de métal pour construire un chantier et un intercepteur.
+- Dans **Défense**, choisis une installation puis touche la zone verte ou choisis **Position suggérée**. Chaque orbite accepte quatre installations, indépendamment de la limite des 14 vaisseaux. Hors combat, sélectionne une installation pour la démonter et récupérer la moitié du coût, arrondie à l’inférieur.
+
+| Installation | Métal | Construction | Effet |
+|---|---:|---:|---|
+| Batterie | 74 | 5 s | Double laser à cadence rapide |
+| Silo | 126 | 8 s | Missiles de zone à longue portée |
+| Égide | 99 | 6 s | Réduction de 45 % des dégâts dans le cercle, sans cumul entre générateurs |
+
+Dans **Défense → Automates**, configure chaque système séparément. La réserve de 1 à 6 combattants limite les départs automatiques. Tu peux toujours déplacer manuellement des unités de cette réserve.
+
+- **Patrouille** organise une ronde locale ou une liaison aller-retour de deux combattants au maximum. Ils restent au moins neuf secondes à destination et attendent que la garnison soit en sécurité pour repartir. **Tenir** exclut les unités choisies des départs automatiques.
+- **Renforts** permet au système d’envoyer ses navires disponibles aux alliés attaqués. Les bases les plus proches interviennent en premier. Les navires en vol comptent dans les effectifs attendus.
+- **Recruter** complète la garnison jusqu’à trois combattants au-delà de la réserve. Le chantier alterne intercepteurs et frégates et laisse au moins 110 métal en caisse. Les commandes manuelles gardent la priorité.
+
+Les sauvegardes antérieures conservent leurs territoires. Les factions commencent dans les systèmes encore libres. Les tests de campagne et de défense se lancent avec `node tests/navy.cjs` et `node tests/front.cjs`.
 
 ## Lignées et observatoire
 

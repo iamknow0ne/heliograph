@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage','phare','lignee','recit','annales','expansion','observatory','deepspace','prism','habitat','orders','armada','hulls','supernova','battlefield','navy','orbitalart','orbitalmap'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
+const model=['universe','sectors','horizon','voyage','phare','lignee','recit','annales','expansion','observatory','deepspace','prism','habitat','orders','armada','hulls','supernova','battlefield','navy','orbitalart','orbitalmap','front'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
 const stubs=` const P=window.Phare,X=window.Expansion,fmt=String,save=()=>{},render=()=>{},tone=()=>{}
  let pulse=0
 `
@@ -60,7 +60,8 @@ function verify(){
  assert(N.send(s,0,2,ids(home).slice(0,2)))
  assert(N.send(s,0,3,ids(home)))
  N.tick(s,6);assert(n.flights.length===2);N.tick(s,110)
- assert(!n.flights.length&&!N.systems(s).some(b=>b.war))
+ // Other powers can be fighting elsewhere, but our invasions must resolve.
+ assert(!n.flights.length&&!N.systems(s).some(b=>b.invasion&&!b.rival))
  const c=begin({wins:1,endings:[4]},53);resumeVoyage(c)
  const m=S.init(c);assert(S.act(c,'n1'));assert(!N.deploy(c))
  assert(N.yard(c,0));N.tick(c,6);assert(N.deploy(c))

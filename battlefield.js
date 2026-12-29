@@ -87,15 +87,40 @@ window.Battlefield=(()=>{
    a.glow(pos(warning),warning.r*1.67,color,.4)
    a.line(pos(warning),[warning.x,.6,warning.z],color,.33)
   }
+  if(v.place&&b.owned){
+   const outline=[[-1.60,0,-.94],[.62,0,-.94],[.62,0,.94],[-1.60,0,.94]]
+   for(let j=0;j<4;j++)a.line(outline[j],outline[(j+1)%4],teal,.91)
+   for(let x=-1.52;x<.6;x+=.136)for(let z=-.87;z<.94;z+=.136){
+    if(window.Front.legal(b,{x,z},v.place))a.point([x,0,z],.016,teal,.71)
+   }
+   const q=v.cursor||{x:-.39,z:-.46},col=window.Front.legal(b,q,v.place)?teal:red
+   circle(a,q,A.stats[v.place].r,col,1)
+   circle(a,q,A.stats[v.place].range,col,.56,1,0,true)
+   a.glow(pos(q),.42,col,.63)
+  }
   const yard=A.base(b)
   if(yard&&v.yard){
    a.line(pos(yard),pos(b.rally),teal,.54)
    circle(a,b.rally,.07,teal,.9)
   }
+  // The field radius is measured on the same orbital plane as damage.
+  // Leave the interior transparent to keep attack paths legible.
+  for(const u of b.units)if(u.kind===8&&u.hp>0&&(b.war||v.hover===u.id)){
+   const r=A.stats[u.kind].range,k=reduced?0:t*.18
+   circle(a,u,r,'#65caff',.38,1,k,true)
+   circle(a,u,r*.974,'#7bbaff',.14)
+   for(let j=0;j<6;j++){
+    const angle=j*tau/6-k
+    const tip=[u.x+r*cos(angle),.004,u.z+r*sin(angle)]
+    a.point(tip,.024,aqua,.81)
+    a.glow(tip,.076,'#368aff',.56)
+   }
+  }
   const targets=new Set()
   for(const u of b.units){
    const selected=v.selected.includes(u.id)||v.yard&&u.kind===5
-   const st=A.stats[u.kind],color=u.side?red:teal
+   const st=A.stats[u.kind],color=u.side||u.faction?(u.faction===2?'#ce8bff':red):teal
+   if((u.id===v.hover||v.asset===u.id)&&(u.kind===6||u.kind===7))circle(a,u,st.range,teal,.29,1,0,true)
    if(selected||u.id===v.hover)circle(a,u,st.r*1.32,color,.92)
    if(selected&&v.selected.length===1)circle(a,u,st.range,teal,.31,1,0,true)
    if(selected){
@@ -116,7 +141,7 @@ window.Battlefield=(()=>{
     a.ring(pos(u),st.r*1.29,.002,aqua,[1.35,t*1.4,0],1)
     a.glow(pos(u),st.r*2.35,aqua,.45)
    }
-   window.Hulls.draw(a,u,t,selected)
+   window.Hulls.draw(a,u,reduced?0:t,selected)
   }
   for(const id of targets){
    const u=A.byId(b,id);if(!u)continue
