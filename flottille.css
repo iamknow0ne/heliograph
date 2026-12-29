@@ -27,7 +27,7 @@ body header [data-act=battle] .glyph{width:18px;height:18px}
 .war-health>div.selected{--paint:#fbde91}
 .war-health>div:before,.war-health>div i{content:'';position:absolute;left:calc(-1 * var(--r));top:calc(-5px - var(--r));width:calc(2 * var(--r));height:3px;border-radius:4px;background:#050914c9;box-shadow:0 0 0 1px #050a1196}
 .war-health>div i{background:var(--paint);box-shadow:0 0 6px color-mix(in srgb,var(--paint) 60%,transparent);width:calc(2 * var(--r) * var(--health))}
-.war-health>div[data-kind="5"]:after,.war-health>div[data-kind="4"]:after{content:"CHANTIER";position:absolute;top:calc(-20px - var(--r));left:0;transform:translateX(-50%);font:10px Plex;letter-spacing:.09em;color:var(--paint);text-shadow:1px 1px 4px #000}
+.war-health>div[data-kind="5"]:after,.war-health>div[data-kind="4"]:after{content:"CHANTIER";position:absolute;top:calc(-24px - var(--r));padding:2px 5px;background:#041020e6;border-radius:4px;left:0;transform:translateX(-50%);font:10px Plex;letter-spacing:.09em;color:var(--paint);text-shadow:1px 1px 4px #000}
 .war-health>div[data-kind="4"]:after{content:"GARDIEN"}
 .war-zoom{display:grid;right:13px;top:50%;transform:translateY(-50%);gap:6px}
 .war-banner,.war-tip{left:50%;pointer-events:none;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;text-shadow:0 2px 6px #000;color:#ffe4ae}

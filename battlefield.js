@@ -35,14 +35,15 @@ window.Battlefield=(()=>{
  }
  function backdrop(a,b,t){
   const accent=colors[b.stage%8]
-  a.planet([-2.28,-1.76,-1.12],1.03,['#13527e','#243c9b','#963a21','#444099'][b.stage%4],b.stage+28)
-  a.glow([-2.3,-1.76,-1.14],2.65,accent,.6)
+  a.planet([-2.94,-1.78,-1.48],1.02,['#13527e','#243c9b','#963a21','#444099'][b.stage%4],b.stage+28)
+  a.glow([-2.94,-1.78,-1.48],2.65,accent,.6)
   a.glow([2.31,-.85,.2],2.55,'#af3649',.48)
-  for(let i=0;i<108;i++){
-   const k=i*2.39996323+b.stage,r=.017+.038*(.5+.5*cos(i*27.3))
+  for(let i=0;i<145;i++){
+   const k=i*2.39996323+b.stage+t*.006,r=.007+.042*(.5+.5*cos(i*27.3))**3
    const x=2.19*cos(k)+sin(k*24)*.22,z=1.38*sin(k)+cos(k*9)*.26
    const y=-.37-.26*sin(i*7.9),p=[x,y,z]
-   a.box(p,[r*1.6,r,r*1.32],i%3?'#4b5364':'#89715b',[i+k,i+t*.042,i*3],.09)
+   a.rock(p,[r*1.14,r*.63,r*.88],i%3?'#5e677c':'#88725b',[i+k,i+t*.115,i*3])
+   if(i%4===0)a.rock([x+r*2,y+.02,z+.03],[r*.39,r*.42,r*.29],'#6c6171',[i*.7,k,t*.23])
    if(!(i%5))a.point(p,.029,accent,.6)
   }
   for(let i=-9;i<=9;i++){
@@ -74,6 +75,11 @@ window.Battlefield=(()=>{
  function paint(a,b,v,reduced){
   const t=b.time
   backdrop(a,b,reduced?0:t)
+  if(!reduced)for(let i=b.events.length-1;i>=0;i--){
+   const e=b.events[i],age=t-e.start
+   if(age>.65)break
+   if(e.kind==='boom'||e.kind==='pulse')a.flash([e.x,.13,e.z],(e.kind==='boom'?2.6:1.15)*Math.exp(-5*age))
+  }
   for(const warning of b.zones){
    const f=(warning.end-t)/(warning.end-warning.start)
    const color=warning.side?red:aqua

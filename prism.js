@@ -34,8 +34,10 @@ window.Prism=function(canvas){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
   const u={}
   for(const name of ['right','up','eye','focal','clock','stellar'])u[name]=gl.getUniformLocation(p,name)
+  const flash=gl.getUniformLocation(p,'blast[0]')
   return (basis,t)=>{
    gl.useProgram(p)
+   if(flash)gl.uniform4fv(flash,lighting)
    for(const name of ['right','up','eye'])gl.uniform3fv(u[name],basis[name])
    gl.uniform2fv(u.focal,basis.focal);gl.uniform1f(u.clock,t)
    gl.uniform1f(u.stellar,Math.min(1.65,Math.max(.82,canvas.height*basis.focal[1]/1800)))
@@ -127,6 +129,7 @@ window.Prism=function(canvas){
   gl_Position=project(world);
  }`,fragments+`
  uniform float clock;
+ uniform vec4 blast[2];
  in vec3 N,view,local,world;
  flat in vec4 color;
  flat in vec2 extra;
@@ -169,6 +172,13 @@ window.Prism=function(canvas){
    outColor=vec4(globe(normalize(local),d,grazing,spec),1.);
    return;
   }
+  if(extra.x< -2.5){
+   float ridge=field(local*6.2).x;
+   vec3 shade=vec3(.11,.18,.32)+max(d,0.)*vec3(.97,.88,.79);
+   vec3 edge=vec3(.22,.38,.55)*grazing*grazing;
+   outColor=vec4((shade*color.rgb+edge)*(.55+.64*ridge),1.);
+   return;
+  }
   if(extra.x< -1.5){
    // Thin additive scattering shell, brightest just above the horizon.
    float h=clamp(facing/.397,0.,1.);
@@ -196,6 +206,12 @@ window.Prism=function(canvas){
   float gleam=pow(spec,55.)*.86+pow(spec,9.)*.18+band*(.08+.25*rim);
   vec3 lamp=vec3(1.,.48,.13)*max(0.,dot(n,-world))*exp(-4.3*dot(world,world));
   vec3 lit=color.rgb*(key+fill+edge)+alloy*gleam+edge*.51+lamp*.79;
+  for(int i=0;i<2;i++){
+   vec3 delta=blast[i].xyz-world;
+   float dist2=dot(delta,delta)+.001;
+   float incidence=max(0.,dot(n,delta)*inversesqrt(dist2));
+   lit+=vec3(1.,.33,.065)*blast[i].w*(incidence+.14)/(1.+27.*dist2);
+  }
   vec3 hot=color.rgb*(1.09+.12*max(d,0.))+.086*color.rgb*color.rgb;
   outColor=vec4(mix(lit,hot,color.a),1.);
  }`)
@@ -282,6 +298,20 @@ window.Prism=function(canvas){
   const b=PI*(k-.5),n=[cos(a)*cos(b),sin(b),sin(a)*cos(b)]
   return [...n,...n]
  }
+ // Uneven silhouettes with flat face normals. All rocks share a single draw.
+ const rockData=[],rough=surface(10,6,(a,k)=>{
+  const v=ball(a,k).slice(0,3)
+  return mul(v,.89+.12*sin(v[0]*12+v[1]*9)+.16*cos(v[2]*8-v[1]*13))
+ })
+ for(let i=0;i<rough.length;i+=9){
+  const tri=[0,3,6].map(k=>rough.slice(i+k,i+k+3))
+  const diff=v=>v.map((q,j)=>q-tri[0][j])
+  const n=cross(diff(tri[2]),diff(tri[1]))
+  if(hypot(...n)<.0001)continue
+  for(const p of tri)rockData.push(...p,...norm(n))
+ }
+ const rock=batch(rockData),lighting=new Float32Array(8)
+ let lights=0
  const cube=[]
  for(let i=0;i<3;i++)for(const sign of [-1,1]){
   const n=[0,0,0];n[i]=sign
@@ -318,6 +348,11 @@ window.Prism=function(canvas){
    const tip=1.09*r
    mesh(air,p,[tip,tip,tip],'#55bfff',null,0,0,-2)
   },
+  flash(p,power){
+   if(lights>=2)return
+   lighting.set([p[0]*scale+offset[0],p[1]*scale+offset[1],p[2]*scale+offset[2],power],4*lights++)
+  },
+  rock:(p,size,c,rot)=>mesh(rock,p,size,c,rot,0,0,-3),
   box:(p,size,c,rot,e)=>mesh(box,p,size,c,rot,e),
   ring:(p,r,b,c,rot,e)=>mesh(ring,p,[r,r,r],c,rot,e,b/r),
   rod(a,b,r,c,e){
@@ -350,7 +385,7 @@ window.Prism=function(canvas){
   if(intensity>.956)stars.add(...position,13+14*lane,...color,.56,4)
  }
  return function draw(basis,t,layers){
-  height=canvas.height*basis.focal[1];labels=[]
+  height=canvas.height*basis.focal[1];labels=[];lighting.fill(0);lights=0
   for(const layer of layers){
    ;({scale,alpha,level}=layer)
    offset=layer.offset||[0,0,0]
@@ -363,7 +398,7 @@ window.Prism=function(canvas){
   sky(basis,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,354*112)
   gl.enable(gl.DEPTH_TEST)
   solid(basis,t)
-  for(const b of [box,rod,plate,ring,sphere,planet])b.draw()
+  for(const b of [box,rod,plate,ring,sphere,planet,rock])b.draw()
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false)
   air.draw();sparks(basis,t);stars.draw();lines.draw();points.draw();gl.depthMask(true)
   return labels

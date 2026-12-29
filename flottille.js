@@ -117,10 +117,20 @@ window.FleetUI=(()=>{
   }else return
   e.preventDefault();e.stopImmediatePropagation()
  },true)
- function zoom(ratio){v.zoom=clamp(v.zoom*ratio,.8,2.4);if(v.zoom<=1){v.x=0;v.z=0}}
+ function zoom(ratio,anchor){
+  v.zoom=clamp(v.zoom*ratio,.8,4.5)
+  if(v.zoom<=1){v.x=0;v.z=0}
+  else if(anchor&&cam){
+   const old=cam.ground(anchor.x,anchor.y)
+   const next=F.camera(cam.w,cam.h,v).ground(anchor.x,anchor.y)
+   v.x=clamp(v.x+old.x-next.x,-1.92,1.92)
+   v.z=clamp(v.z+old.z-next.z,-1.09,1.09)
+  }
+  if(cam)cam=F.camera(cam.w,cam.h,v)
+ }
  function pan(dx,dy){
   const u=cam.ground(cam.w*.5,cam.h*.5),w=cam.ground(cam.w*.5+dx,cam.h*.5+dy)
-  v.x=clamp(v.x+u.x-w.x,-1.7,1.7);v.z=clamp(v.z+u.z-w.z,-1,1)
+  v.x=clamp(v.x+u.x-w.x,-1.92,1.92);v.z=clamp(v.z+u.z-w.z,-1.09,1.09)
  }
  function local(e){
   const r=map.getBoundingClientRect()
@@ -162,7 +172,7 @@ window.FleetUI=(()=>{
  map.oncontextmenu=e=>e.preventDefault()
  map.addEventListener('wheel',e=>{
   if(!cam||!help.hidden)return
-  e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*.0017,-.38,.38)))
+  e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*.0017,-.38,.38)),local(e))
  },{passive:false})
  map.onpointerdown=e=>{
   if(!cam||e.target.closest('button,.war-help,.war-result')||!help.hidden)return
@@ -181,7 +191,7 @@ window.FleetUI=(()=>{
   if(hands.size===2){
    const other=Array.from(hands.values()).find(q=>q!==p)
    const d=q=>max(12,hypot(other.x-q.x,other.y-q.y))
-   zoom(d(p)/d(last));pan((p.x-last.x)/2,(p.y-last.y)/2);return
+   zoom(d(p)/d(last),{x:(p.x+other.x)/2,y:(p.y+other.y)/2});pan((p.x-last.x)/2,(p.y-last.y)/2);return
   }
   if(!drag)return
   const u=drag.start

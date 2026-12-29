@@ -221,6 +221,15 @@ jobs:
            }
            await act('battle')
            await p.waitForSelector('#telescope.at-war[data-battle=ready]')
+           const group=await p.evaluate(()=>[2,3].map(id=>{
+            const {x,y}=document.querySelector('[data-vessel="'+id+'"]').getBoundingClientRect()
+            return {x,y}
+           }))
+           await p.mouse.move(Math.min(...group.map(q=>q.x))-14,group[0].y-12)
+           await p.mouse.down()
+           await p.mouse.move(Math.max(...group.map(q=>q.x))+14,group[1].y+12,{steps:4})
+           await p.mouse.up()
+           await p.waitForFunction(()=>document.querySelectorAll('.war-health .selected').length===2)
            await vessel(p,2)
            const map=await p.locator('.war-map').boundingBox()
            await p.mouse.click(map.x+map.width/2,map.y+map.height/2,{button:'right'})
@@ -251,8 +260,23 @@ jobs:
            assert(await p.evaluate(()=>s.mapRun.fight.rts.state==='paused'))
            await act('battle')
            await p.waitForSelector('#telescope.at-war[data-battle=paused]')
-           await p.locator('[data-war=exit]').click()
-           console.log('Fleet selection, move, focus fire, construction, pause, persistence passed')
+           // Advance until the final tick, which the actual renderer must settle exactly once.
+           await p.evaluate(()=>{
+            const a=s.mapRun.fight.rts,A=window.Armada
+            A.toggle(a)
+            for(let i=0;i<520;i++){
+             const forecast=structuredClone(a)
+             A.update(forecast,.25)
+             if(A.ended(forecast))break
+             A.update(a,.25)
+            }
+           })
+           await p.waitForSelector('.war-result:not([hidden])')
+           assert(await p.evaluate(()=>['map','rescue'].includes(s.mapRun.mode)&&!s.mapRun.fight?.rts))
+           await p.locator('[data-war=done]').click()
+           await p.reload()
+           assert(await p.evaluate(()=>['map','rescue'].includes(s.mapRun.mode)))
+           console.log('Fleet drag selection, move, focus fire, construction, pause, persistence and settlement passed')
            await stage(15,7)
            await p.evaluate(()=>{s.tech.push(17);s.horizon.sites[0]=[0,0,1,0,0,0,2,2,4,0,1,3,6,5,4,0,3,1,2,0,0,0,4,0,0];render(true)})
            await act('tab-7')
