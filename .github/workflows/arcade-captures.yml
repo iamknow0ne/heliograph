@@ -125,9 +125,9 @@ jobs:
            }
            await act('gene-path-0');await act('gene-major-0')
            assert(await p.evaluate(()=>s.genes.path===0&&Gene.points(s)===1))
-           await act('gene-protocol')
+           await act('gene-mode-1');await act('gene-protocol')
            await p.reload()
-           assert(await p.evaluate(()=>s.genes.path===0&&!s.genes.protocol))
+           assert(await p.evaluate(()=>s.genes.path===0&&s.genes.mode===1&&!s.genes.protocol))
            await act('tab-13')
            await act('gene-view-3')
            await shot(3)

@@ -82,7 +82,8 @@ window.Orbit=(()=>{
   if(cmd.startsWith('tag'))selected=selected===+cmd.slice(3)?-1:+cmd.slice(3)
  })
  slider.oninput=()=>go(+slider.value)
- observer.addEventListener('keydown',e=>{
+ window.addEventListener('keydown',e=>{
+  if(observer.hidden)return
   if(e.key==='Escape')close()
   if(e.key==='+')go(target-.2)
   if(e.key==='-')go(target+.2)

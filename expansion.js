@@ -294,7 +294,7 @@ window.Expansion=(()=>{
   }
   if(op==='edit'&&valid(i,x.programs.length)&&valid(k,6)){
    const p=x.programs[i],keys=['when','sensor','then','dest']
-   if(k===4)p.enabled=!p.enabled
+   if(k===4){if(i>=programOpen(x))return false;p.enabled=!p.enabled}
    else if(k===5)x.programs.splice(i,1)
    else{
     const key=keys[k],size=[conditions.length,p.when===3?3:4,effects.length,[2,5,6,7,8].includes(p.then)?3:4][k]
@@ -349,7 +349,8 @@ window.Expansion=(()=>{
   }
   if(can(0)){
    const ids=[0,1,2,3].sort((a,b)=>x.lvl[a]-x.lvl[b]||Number(b===k)-Number(a===k))
-   for(const i of ids)if(x.bin[i]>=[3,1.75,1][x.budget]*price(x,i)&&upgrade(x,i))x.counts[0]++
+   const ceiling=Gene.alternate(s,3)?Math.min(...x.lvl):Infinity
+   for(const i of ids)if(x.lvl[i]<=ceiling&&x.bin[i]>=[3,1.75,1][x.budget]*price(x,i)&&upgrade(x,i))x.counts[0]++
   }
   if(can(2)&&x.focus!==k&&(Gene.uses(s,2)||x.clock%8===0)){x.focus=k;x.counts[2]++}
   if(can(3)&&x.clock%5===0&&manage(x,k))x.counts[3]++

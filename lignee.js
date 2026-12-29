@@ -6,6 +6,12 @@ window.Genes=(()=>{
   ['Calcul','#9ecaff','Anticipation','Les automates du phare travaillent deux fois par seconde. Dans Expansion, le régulateur réévalue ses priorités chaque seconde et les ateliers les moins avancés gagnent 30 %.'],
   ['Biosphère','#88e6ad','Symbiose','Une serre et une forge voisines alimentent tout le refuge. Dans Expansion, quatre lignes de niveaux proches font croître une colonie qui amplifie la production de 60 % au maximum.']
  ].map(([name,color,major,description])=>({name,color,major,description}))
+ const modes=[
+  ['Éruption','Batterie','À 35 captures, la couronne restitue 30 s de grains et recharge les horloges de 15 s au lieu de doubler le débit.'],
+  ['Recyclage','Séries complètes','Machines vise le meilleur gain de débit par grain parmi les séries complètes abordables. Les excédents industriels sont conservés.'],
+  ['Parallèle','Arbitrage','Le phare reprend sa cadence normale. Toutes les 4 s, le laboratoire choisit le tarif et dirige le flux vers la ressource la plus éloignée de son objectif. Les quarts programmés restent prioritaires.'],
+  ['Croissance','Équilibre','Urbanisme rapproche les serres des forges. Dans Expansion, les achats automatiques attendent que les quatre lignes soient au même niveau avant de lancer une nouvelle série.']
+ ]
  const families=[
   [['Prisme','Chaque impulsion rapporte 35 % de grains en plus.'],['Pénombre','Sous 30 % de chaleur, les machines gagnent 25 %.'],['Focalisation','Dès 45 % de chaleur, les impulsions doublent.'],['Photosphère','Le capteur automatique charge aussi les horloges à partir du réveil de l’arche.'],['Éruption','Une surchauffe déclenche 12 s de production triple.'],['Aube permanente','Sans impulsion pendant 8 s, les machines doublent et les deux sources industrielles gagnent 35 %.'],['Étoile variable','Chaque impulsion industrielle dure 10 s de plus. À chaque 10ᵉ capture, le phare produit 2 s de grains.']],
   [['Gabarit','Les machines coûtent 12 % de moins.'],['Série courte','Les séries de machines doublent leur rendement deux achats plus tôt.'],['Scories','Les forges donnent 30 % de plaques en plus.'],['Standardisation','Les chantiers du refuge coûtent 15 % de moins.'],['Démontage','Les failles rendent deux fois plus de matériaux. La fabrique imprime 50 % plus vite.'],['Production continue','Le mandataire achète aussi les anciennes séries. Une amélioration sur trois des ateliers est gratuite.'],['Grand œuvre','Les lanceurs doublent leur débit. Les deux dernières lignes industrielles consomment 24 % de matières en moins.']],
@@ -44,10 +50,10 @@ window.Genes=(()=>{
  ].map(([a,b,name,desc])=>({a,b,name,desc}))
  function mix(x){x=Math.imul(x^x>>>16,0x7feb352d);x=Math.imul(x^x>>>15,0x846ca68b);return (x^x>>>16)>>>0}
  function init(s){
-  if(s.genes)return sync(s)
+  if(s.genes){s.genes.mode??=0;return sync(s)}
   const seed=mix(s.core.key^0x5da4c81)
   s.genes={seed,origin:seed%8,climate:mix(seed+1)%6,path:-1,picks:[],respec:1,given:0,
-   resonant:paths.map((_,f)=>f*7+1+mix(seed+7+f)%6),charge:0,bloom:0,surge:0,reused:0,protocol:true}
+   resonant:paths.map((_,f)=>f*7+1+mix(seed+7+f)%6),charge:0,bloom:0,surge:0,reused:0,protocol:true,mode:0}
   sync(s)
  }
  function sync(s){
@@ -62,6 +68,7 @@ window.Genes=(()=>{
  const pair=(s,i)=>has(s,pairs[i].a)&&has(s,pairs[i].b)
  const path=(s,i)=>s.genes.path===i
  const uses=(s,i)=>path(s,i)&&s.genes.protocol&&!s.core.paused
+ const alternate=(s,i)=>uses(s,i)&&s.genes.mode===1
  const origin=(s,i)=>s.genes.origin===i
  const climate=(s,i)=>s.genes.climate===i
  const cost=id=>id%7>=5?2:1
@@ -94,9 +101,10 @@ window.Genes=(()=>{
   }else if(a==='major'&&special(s,id)){
    g.path=id;g.protocol=true
    remember(s,paths[id].major+' · '+paths[id].description)
-  }else if(a==='protocol'&&g.path>=0)g.protocol=!g.protocol
+  }else if(a==='mode'&&g.path>=0&&(id===0||id===1))g.mode=id
+  else if(a==='protocol'&&g.path>=0)g.protocol=!g.protocol
   else if(a==='confirm'&&g.respec&&g.picks.length){
-   g.respec--;g.picks=[];g.path=-1;g.charge=0;g.surge=0;g.bloom=0
+   g.respec--;g.mode=0;g.picks=[];g.path=-1;g.charge=0;g.surge=0;g.bloom=0
    remember(s,'Le laboratoire a restitué tous tes points.')
   }else return false
   sync(s)
@@ -154,11 +162,37 @@ window.Genes=(()=>{
   const i=x.lvl.indexOf(Math.min(...x.lvl))
   if(x.lvl[i]<window.Expansion.cap(x))x.lvl[i]++
  }
+ // Compare completion times at a common share. Never overwrite a shift.
+ function arbitrate(s){
+  if(s.phase<3||s.phase>=14&&s.horizon.calendar[mkt(s)])return
+  const splits=s.phase>=4?[15,20,15]:[15,20,0],target=needs(s)
+  s.split=splits
+  let best=-1
+  for(let i=0;i<3;i++){
+   s.price=i
+   const income=flows(s).income
+   if(income>best){best=income;s.genes.tariff=i}
+  }
+  s.price=s.genes.tariff
+  const f=flows(s)
+  const eta=[f.reads,Math.max(.001,f.income-f.burn),f.plates].map((rate,i)=>
+   splits[i]?Math.max(0,target[i+1]-s.a[i+1])/Math.max(.001,rate):0)
+  const k=eta.indexOf(Math.max(...eta))
+  if(eta[k]>0){
+   if(k===2&&f.income<f.burn*2)splits[1]+=10
+   splits[k]+=70-sum(splits)
+  }
+ }
  function tick(s){
   const g=s.genes,c=s.core,x=s.expansion
   if(nextFree(s)){g.given++;g.respec++}
   if(g.surge>0)g.surge--
-  if(uses(s,0)&&g.charge>=35&&!g.surge){g.charge=0;g.surge=15}
+  if(uses(s,0)&&g.charge>=35&&!g.surge){
+   g.charge=0
+   if(alternate(s,0)){credit(s,flows(s).net*30);c.bank=Math.min(300,c.bank+15)}
+   else g.surge=15
+  }
+  if(alternate(s,2)&&Math.floor(s.time+.00001)%4===0)arbitrate(s)
   if(c.paused)return
   if(s.phase>=9&&has(s,3)&&c.flags[0])c.bank=Math.min(300,c.bank+.35)
   if(s.phase>=3&&pair(s,2)&&s.price===0&&s.split[1]>0)c.bank=Math.min(300,c.bank+.5)
@@ -170,7 +204,7 @@ window.Genes=(()=>{
    const even=Math.max(...x.lvl)-Math.min(...x.lvl)<=1
    g.bloom=clamp(g.bloom+(even?1:-2),0,100)
   }
-  if(uses(s,1)&&x.active>=0){
+  if(uses(s,1)&&!g.mode&&x.active>=0){
    const order=x.orders[x.active],paid=x.delivered[x.active]
    const dest=window.Expansion.priority(s)
    if(dest>=0)for(let i=0;i<4;i++){
@@ -180,6 +214,6 @@ window.Genes=(()=>{
    }
   }
  }
- return {init,paths,families,origins,climates,pairs,bonus,cost,why,can,points,earned,next,special,has,pair,path,uses,origin,climate,act,raw,price,impulseFactor,forge,read,trade,local,capture,labCost,research,tick,industry,improve}
+ return {init,modes,alternate,paths,families,origins,climates,pairs,bonus,cost,why,can,points,earned,next,special,has,pair,path,uses,origin,climate,act,raw,price,impulseFactor,forge,read,trade,local,capture,labCost,research,tick,industry,improve}
 })();
 const Gene=window.Genes;

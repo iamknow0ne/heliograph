@@ -230,6 +230,13 @@ window.Phare=(()=>{
   for(const a of s.horizon.sites.slice(0,s.phase>=15?2:1)){
    if(a.filter(x=>x&&x!==6).length>=districts(s))continue
    const missing=[2,3,4].find(k=>allowedTile(s,k)&&!a.includes(k))
+   if(Gene.alternate(s,3)&&allowedTile(s,3)&&(!missing||missing===3)){
+    for(let i=0;i<a.length;i++){
+     if(a[i]!==2&&a[i]!==3||missing===3&&a[i]!==2)continue
+     const j=neighbors[i].find(k=>!a[k]&&k!==12)
+     if(j!==undefined&&!neighbors[i].some(k=>a[k]===5-a[i])){a[j]=5-a[i];return true}
+    }
+   }
    const pos=layout.find(([i,k])=>!a[i]&&allowedTile(s,k))
    if(pos){a[pos[0]]=missing||pos[1];return true}
   }
@@ -238,6 +245,18 @@ window.Phare=(()=>{
   const c=s.core,margin=needs(s)[0]
   // Grow fast below the target, but never spend an already completed passage.
   const ceiling=Math.min(s.a[0]*budget[c.budget],s.a[0]>=margin?s.a[0]-margin:Infinity)
+  if(Gene.alternate(s,1)){
+   let best=0,pick
+   for(let i=s.phase;i>=0;i--){
+    const owned=s.counts[i],batch=group(s)-owned%group(s)
+    if(owned>=40&&i<s.phase)continue
+    const [n,cost]=quantity(s,i,batch,ceiling)
+    if(n!==batch)continue
+    const gain=(owned+2*n)*machineRate(s,i)/cost
+    if(gain>best){best=gain;pick=[i,n]}
+   }
+   if(pick)return !!buyUnit(s,pick[0],pick[1],ceiling)
+  }
   for(let i=s.phase;i>=0;i--){
    if(s.counts[i]>=Math.max(24,group(s)*3)&&i<s.phase)continue
    if(s.counts[i]>=40&&s.phase<17)continue
@@ -292,7 +311,7 @@ window.Phare=(()=>{
    case 9:return team(s,c.teams.indexOf(Math.min(...c.teams)),true)
    case 10:return sectorCount(s)<requiredSectors(s)&&window.Sectors.delegate(s)
    case 11:{
-    if(s.phase>=14&&h.calendar[h.quarter])return false
+    if(Gene.alternate(s,2)||s.phase>=14&&h.calendar[h.quarter])return false
     const need=needs(s),w=[1,2,3].map(i=>Math.max(0,1-s.a[i]/need[i]))
     if(w[2]>.1)w[1]=Math.max(.5,w[1])
     const next=w.map((x,i)=>10+5*Math.floor(9*x/Math.max(1,sum(w)))+(i===1?5:0))
@@ -367,7 +386,7 @@ window.Phare=(()=>{
   if(c.paused||s.pending)return
   for(let i=0;i<c.flags.length;i++){
    if(!c.flags[i]||!unlocked(s,i))continue
-   const runs=Gene.uses(s,2)||i===10&&Gene.has(s,20)?2:1
+   const runs=Gene.uses(s,2)&&!Gene.alternate(s,2)||i===10&&Gene.has(s,20)?2:1
    for(let j=0;j<runs&&!s.pending;j++)if(pilot(s,i,Math.floor(s.time+.00001))){
     c.count[i]++
     if(![0,2,11].includes(i))c.revision++

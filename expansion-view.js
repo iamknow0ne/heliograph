@@ -101,10 +101,10 @@ function expansionView(){
    const dest=({2:story.slice(2),5:exInvest,6:['Mode 1','Mode 2','Mode 3'],7:exBudget,8:X.laws.map(a=>a[0])})[p.then]||res
    return '<article class="exProgram">'+row('Règle '+(i+1),exVar('fires'+i))+exStrip('Si '+edit(0,X.conditions[p.when])+([0,1,2,3,5].includes(p.when)?edit(1,source):''))+exStrip('Alors '+edit(2,X.effects[p.then])+(p.then!==3?edit(3,dest[p.dest]):''))+
     (p.then===4&&e!==5?exHint('En veille jusqu’à l’ère des Passages.'):'')+
-    exStrip(edit(4,p.enabled?'Active':'Désactivée',p.enabled?'on':'')+(i?exButton('upward-'+i,'Monter'):'')+edit(5,'Supprimer'))+'</article>'
+    exStrip((i>=X.programOpen(x)?exHint('Emplacement en veille · requiert Récursion'):edit(4,p.enabled?'Active':'Désactivée',p.enabled?'on':''))+(i?exButton('upward-'+i,'Monter'):'')+edit(5,'Supprimer'))+'</article>'
   }).join('')
   z+=exButton('add','+ Ajouter une règle','',x.programs.length>=X.programOpen(x))
-  z+=exHint('Jusqu’à six règles. Une nouvelle place tous les trois chapitres.')+'<h2>Profils</h2>'+exHint('Les profils mémorisent les automatismes industriels, les règles et les priorités. Enregistrer remplace le profil choisi.')
+  z+=exHint('Six emplacements de base à débloquer au fil des chapitres, deux de plus avec Récursion.')+'<h2>Profils</h2>'+exHint('Les profils mémorisent les automatismes industriels, les règles et les priorités. Enregistrer remplace le profil choisi.')
   z+=[0,1,2].map(i=>row('Profil '+(i+1),exButton('save-'+i,'Enregistrer')+' '+exButton('load-'+i,'Appliquer','',!x.presets[i]))).join('')
  }
  return '<div id="pane" class="expanel">'+z+'</div>'

@@ -73,3 +73,7 @@
  .dna-field{height:224px}
  .dna-focus strong{font-size:16px}
 }
+
+.dna-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.dna-modes button{font-size:13px;padding:8px 4px;line-height:1.3}
+.dna-modes button.dna-act{color:var(--dna);border-color:var(--dna);background:#162632}

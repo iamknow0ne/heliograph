@@ -174,6 +174,9 @@ window.geneView=(()=>{
    }
    if(!eligible)v+=tip('Disponible au chapitre 4 avec trois talents en '+p.name+' ('+count+' acquis).')
   }else if(g.path===f){
+   const mode=G.modes[f]
+   v+='<div class="dna-modes">'+[0,1].map(n=>button('mode-'+n,mode[n],selectedClass(g.mode===n),'aria-pressed="'+(g.mode===n)+'"')).join('')+'</div>'
+   v+=tip('Variante · '+mode[2])
    const meter=gauge(g)
    if(meter){
     v+='<small id="dna-gauge">'+meter[0]+'</small>'

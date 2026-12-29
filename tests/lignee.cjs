@@ -43,6 +43,20 @@ function verify(){
    s.expansion.lvl.fill(1);simulate(s,101);assert.equal(g.bloom,100)
    s.expansion.lvl[0]=4;simulate(s,12);assert(g.bloom<100)
   }
+  assert(G.act(s,'mode-1'));assert(G.alternate(s,f))
+  if(f===0){
+   g.surge=0;g.charge=35;s.core.flags[0]=false;s.core.bank=0;G.tick(s);assert.equal(s.core.bank,15)
+  }
+  if(f===1){
+   const old=g.reused;G.tick(s);assert.equal(old,g.reused)
+  }
+  if(f===2){
+   s.time=40;s.split=[5,5,0];G.tick(s);assert(sum(s.split)>=50&&sum(s.split)<=70)
+  }
+  if(f===3){
+   s.expansion.bin.fill(1000);s.expansion.lvl=[3,0,0,0];s.expansion.auto[0]=true
+   simulate(s,1);assert.equal(s.expansion.lvl[0],3)
+  }
   assert(G.act(s,'protocol'));assert(!G.uses(s,f))
   assert(G.act(s,'confirm'));assert(!G.act(s,'confirm'))
   assert(!g.picks.length&&g.path===-1&&G.points(s)===10)

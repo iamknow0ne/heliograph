@@ -15,7 +15,7 @@ Chaque cycle combine une origine, un environnement et un talent marqué par fami
 - **Anticipation** accélère les automates et la réaffectation des priorités industrielles.
 - **Symbiose** favorise la proximité des serres et des forges, puis les usines équilibrées.
 
-La spécialisation a sa propre commande de pause. Les effets passifs sont conservés. Une réinitialisation est disponible dès le premier achat dans **Bilan**, puis une autre par changement d’ère dans la première galaxie.
+Chaque spécialisation propose deux modes interchangeables. Tu peux ainsi convertir les impulsions en temps, optimiser le coût des séries, déléguer le choix du tarif ou synchroniser les investissements des ateliers. La spécialisation a sa propre commande de pause. Les effets passifs sont conservés. Une réinitialisation est disponible dès le premier achat dans **Bilan**, puis une autre par changement d’ère dans la première galaxie.
 
 **◈ 3D** ouvre une vue temps réel sur toute la progression. Glisse pour tourner, pince ou utilise la molette pour changer d’échelle. Les touches + et −, les flèches et Échap sont aussi disponibles. Sélectionne un repère pour lire sa télémétrie. La frontière avance d’un filament tous les cinq chapitres industriels. Les distances sont illustratives, les grands ensembles sont regroupés et seuls les deux niveaux proches de la caméra sont calculés en détail. WebGL 2 est nécessaire pour l’observatoire. Le jeu reste accessible sans accélération graphique.
 
