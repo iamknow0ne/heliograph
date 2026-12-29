@@ -333,6 +333,18 @@ jobs:
            await act('orbit');await shot(2)
            await p.locator('[data-lens=close]').click()
            console.log('Faction production, raid warnings, real-time orbital defenses, automation and saved orders passed')
+           await p.evaluate(()=>{
+            s=begin({},23);tab=0;render(true)
+            const n=Navy.init(s);n.conquests=7;n.paused=true
+            for(const b of n.systems.slice(1)){
+             b.owned=true;b.claimed=true;b.units=[];b.faction=0
+            }
+           })
+           await act('battle');await inline(p,0)
+           await war('challenge');await war('incursion')
+           await p.waitForFunction(()=>s.navy.hostiles.length===2)
+           assert(await p.evaluate(()=>s.navy.conquests===7))
+           console.log('Optional invasions after liberating all eight worlds passed')
            await stage(15,7)
            await p.evaluate(()=>{s.tech.push(17);s.horizon.sites[0]=[0,0,1,0,0,0,2,2,4,0,1,3,6,5,4,0,3,1,2,0,0,0,4,0,0];render(true)})
            await act('tab-7')

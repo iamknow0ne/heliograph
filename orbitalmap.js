@@ -47,7 +47,7 @@ window.OrbitalMap=(()=>{
  }
  function trail(a,s,f){
   const col=f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
-  const p=N.position(s,f.from),q=N.position(s,f.to)
+  const p=f.from<0?(f.from===-1?[-2.08,.66,-.81]:[2.08,-.66,.81]):N.position(s,f.from),q=N.position(s,f.to)
   const at=t=>p.map((x,j)=>mix(x,q[j],t)+(j===1?.92:j===2?-.18:0)*t*(1-t))
   const k=1-f.left/f.span
   for(let i=0;i<36;i++)if(i<36*k||i%2===0)a.line(at(i/36),at((i+1)/36),col,i/36<k?.73:.45)

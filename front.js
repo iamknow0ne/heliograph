@@ -81,6 +81,27 @@ window.Front=(()=>{
   n.hostiles.push(f)
   if(mission==='raid')N.status(s,names[id]+' → '+N.name(to)+' · '+ships.length+' hostiles dans '+span+' s')
  }
+ // Liberated saves can invite the surviving expeditionary fleets in from
+ // beyond the map. A power needs to capture a real planet to produce again.
+ const liberated=s=>s.navy.conquests===7&&!s.navy.hostiles.length&&N.systems(s).every(b=>b.owned&&!b.war)
+ function incursion(s){
+  if(!liberated(s))return false
+  const n=s.navy
+  n.campaign=(n.campaign||0)+1
+  const target=N.systems(s).slice(1).sort((a,b)=>
+   (combat(a).length+defences(a).length)-(combat(b).length+defences(b).length))
+  for(const id of [1,2]){
+   const to=target[id-1].index,span=id===1?36:55
+   const wing={strength:1.04,uid:0,seed:s.core.key+id+n.campaign,units:[]}
+   for(let j=0;j<Math.min(11,5+n.campaign);j++){
+    const u=A.spawn(wing,1,plans[id][j%plans[id].length],0,0)
+    u.faction=id;u.hull=++n.next
+   }
+   n.hostiles.push({id:++n.next,from:-id,to,faction:id,span,left:span,ships:wing.units,mission:'raid'})
+  }
+  N.status(s,'Deux flottes ont franchi la frontière de l’Atlas.')
+  return true
+ }
  function strategy(s,worlds,id){
   const n=s.navy,ai=n.factions[id]
   if(n.time<ai.next)return
@@ -254,5 +275,5 @@ window.Front=(()=>{
    if(!danger(s,b))patrol(s,b)
   }
  }
- return {names,colors,incoming,init,step,finish,configure,fortify,cancel,legal,defences,combat}
+ return {names,colors,liberated,incursion,incoming,init,step,finish,configure,fortify,cancel,legal,defences,combat}
 })()

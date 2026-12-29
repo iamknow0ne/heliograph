@@ -114,6 +114,19 @@ function verify(){
  N.init(old)
  assert.deepEqual(old.navy.systems.map(b=>b.owned),before)
  assert(old.navy.systems.every(b=>b.orders.reserve===2))
+ const atlas=begin({},23),win=N.init(atlas)
+ assert(!D.incursion(atlas))
+ for(const b of win.systems.slice(1)){
+  b.owned=true;b.claimed=true;b.units=[];b.faction=0
+ }
+ win.conquests=7
+ assert(D.incursion(atlas)&&!D.incursion(atlas))
+ const chart=M.scene(atlas,900,520,.38,.32,v,0,win.time,false)
+ draw(chart.basis,win.time,chart.layers)
+ assert(win.hostiles.length===2&&win.conquests===7)
+ N.tick(atlas,65)
+ assert.equal(win.conquests,5)
+ assert(win.systems.some(b=>b.faction===1)&&win.systems.some(b=>b.faction===2))
  console.log('Verified 3 defense platforms, rendering, saved attacks, rival economies, territory loss, recovery, patrols, reserve limits and reinforcements.')
 }
 new Function('assert','require','window',model+';'+stubs+';('+verify+')()')(assert,require,{})

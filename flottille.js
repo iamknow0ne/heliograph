@@ -112,9 +112,10 @@ window.FleetUI=(()=>{
    focus(k);v.sending=false;aim=1
   }
   if(cmd==='pause')n.paused=!n.paused
-  if(cmd==='security'||cmd==='policy'||cmd==='routes'||cmd==='normal'){
+  if(cmd==='challenge'||cmd==='security'||cmd==='policy'||cmd==='routes'||cmd==='normal'){
    v.ops=cmd==='normal'?'':cmd;v.place=0;v.asset=0;v.mode='move';v.yard=false;stamp=0
   }
+  if(cmd==='incursion'&&D.incursion(s)){v.ops='';aim=0;center()}
   if(key==='fort'){stamp=0;v.cursor=null;v.place=k;v.asset=0;aim=1;center()}
   if(cmd==='suggest'&&D.fortify(s,v.index,v.place))v.place=0
   if(cmd==='abort')v.place=0
@@ -335,7 +336,11 @@ window.FleetUI=(()=>{
    add(0,'normal','back','Retour à la flotte','Flotte')
    add(0,'security','sector','Défenses orbitales','Défense',false,v.ops==='security')
    add(0,'policy','auto','Automatisation du système','Automates',false,v.ops!=='security')
-   if(v.ops==='routes'){
+   if(v.ops==='challenge'){
+    detail='Deux flottes attaqueront tes colonies les moins défendues dans 36 et 55 s.'
+    add(1,'incursion','sector','Déclencher une nouvelle invasion','Lancer l’invasion',!D.liberated(s))
+    add(1,'normal','x','Garder la paix','Annuler')
+   }else if(v.ops==='routes'){
     detail='Patrouille · '+patrol+' · choisis une destination alliée'
     add(1,'route-0','x','Désactiver la patrouille','Arrêt',false,o.route===-1)
     for(const x of fields)if(x.owned)add(1,'route-'+(x.index+1),'route','Patrouille · '+N.name(x.index),x.index===i?'Locale':N.name(x.index),false,o.route===x.index)
@@ -377,6 +382,7 @@ window.FleetUI=(()=>{
     if(!yard)add(0,'yard','buy','Chantier orbital · construit et répare les vaisseaux',b.yard?'Montage · '+Math.ceil(b.yard)+' s':'Chantier · '+N.price,b.yard>0||money<N.price)
     add(0,'security','sector','Défenses et automatisation','Défense')
     if(all.length)add(0,'send','send','Envoyer les unités choisies vers un autre système','Envoyer · '+(team.length||all.length))
+    if(!i&&D.liberated(s))add(0,'challenge','stars','Ouvrir la frontière aux flottes adverses','Invasion')
     if(!i&&yard&&!b.war&&s.mapRun?.mode==='fight')add(0,'defend','sector','Défendre Rive','Défendre')
    }
    if(!cam&&i&&s.phase>=6){

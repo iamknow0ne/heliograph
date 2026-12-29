@@ -38,7 +38,7 @@ Dans **Défense → Automates**, configure chaque système séparément. La rés
 - **Renforts** permet au système d’envoyer ses navires disponibles aux alliés attaqués. Les bases les plus proches interviennent en premier. Les navires en vol comptent dans les effectifs attendus.
 - **Recruter** complète la garnison jusqu’à trois combattants au-delà de la réserve. Le chantier alterne intercepteurs et frégates et laisse au moins 110 métal en caisse. Les commandes manuelles gardent la priorité.
 
-Les sauvegardes antérieures conservent leurs territoires. Les factions commencent dans les systèmes encore libres. Les tests de campagne et de défense se lancent avec `node tests/navy.cjs` et `node tests/front.cjs`.
+Les sauvegardes antérieures conservent leurs territoires. Les factions commencent dans les systèmes encore libres. Après la libération des huit systèmes, **Rive → Invasion** permet de faire revenir les deux flottes depuis les confins. Elles doivent prendre une planète avant de pouvoir y construire des vaisseaux. Les tests de campagne et de défense se lancent avec `node tests/navy.cjs` et `node tests/front.cjs`.
 
 ## Lignées et observatoire
 
