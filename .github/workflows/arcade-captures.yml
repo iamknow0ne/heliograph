@@ -47,7 +47,7 @@ jobs:
           const errors=[]
           async function create(b,touch=false){
            const p=await b.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:720},deviceScaleFactor:touch?2:1,isMobile:touch,hasTouch:touch,locale:'fr-FR'})
-           p.setDefaultTimeout(16000)
+           p.setDefaultTimeout(35000)
            p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
            p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
            p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
@@ -68,12 +68,29 @@ jobs:
             assert(buf.length>14000)
            }
            const act=a=>p.locator('[data-act="'+a+'"]').first().click()
+           await p.waitForSelector('#glass #telescope[data-ready=true]')
+           async function pointAt(page,key,touch=false){
+            const pos=await page.evaluate(key=>{
+             const item=document.querySelector('.scope-pins [data-pick="'+key+'"]')
+             if(!item)throw Error('Missing target '+key)
+             const {x,y}=item.getBoundingClientRect()
+             return {x,y}
+            },key)
+            if(touch)await page.touchscreen.tap(pos.x,pos.y)
+            else await page.mouse.click(pos.x,pos.y)
+           }
+           await pointAt(p,'fire')
+           await p.waitForFunction(()=>s.a[0]>0)
            await p.keyboard.down('Space')
            await p.waitForFunction(()=>s.a[0]>=11)
            await p.keyboard.up('Space')
-           await act('buy-0')
+           await p.locator('[data-order=make-0]').click()
+           await p.waitForSelector('.scope-drones [data-pick=unit-0]')
+           await p.locator('.scope-drones [data-pick=unit-0]').click()
+           await p.locator('[data-order=assign-1]').click()
+           await p.waitForFunction(()=>tenderBoost(s,1)>1)
            await p.reload()
-           await p.waitForFunction(()=>s.counts[0]===1)
+           await p.waitForFunction(()=>s.counts[0]===1&&tenderBoost(s,1)>1)
            await p.keyboard.down('Space')
            await p.waitForFunction(()=>ready(s),null,{timeout:26000})
            await p.keyboard.up('Space')
@@ -115,7 +132,9 @@ jobs:
              remember(s,chapters[n][2]);tab=t;render(true)
             },[n,t])
            }
-           await stage(2,0);await shot(1)
+           await stage(2,0);await act('tab-0')
+           await p.waitForSelector('#telescope[data-level="0"]')
+           await shot(1)
            await stage(4,3);await act('game-3');await act('close')
            for(const i of [1,2,4,5]){await act('game-'+i);await p.locator('#game > *').first().waitFor({state:'attached'});await act('close')}
            await stage(5,13)
@@ -168,11 +187,20 @@ jobs:
            await p.evaluate(()=>{s.core.clocks.fill(s.core.target);render(true)})
            await act('core-align-0');await act('core-pulse-1')
            assert(await p.evaluate(()=>s.core.sync===1))
-           await stage(7,4);await act('ship-2')
+           await stage(7,4)
+           await p.waitForSelector('#glass #telescope[data-level="3"]')
+           await p.waitForTimeout(600)
+           await pointAt(p,'ship-2')
+           await p.locator('[data-order=ship-2]').click()
+           assert(await p.evaluate(()=>s.flight?.id===2||s.routes[2]>0))
            await act('tab-3')
            for(const i of [6,7]){await act('game-'+i);await act('close')}
            await stage(3,7)
-           await act('place-7')
+           await act('tab-7')
+           await p.waitForSelector('#telescope[data-ground=yes]')
+           await pointAt(p,'plot-7')
+           await p.locator('[data-order=place-2]').click()
+           assert(await p.evaluate(()=>land(s)[7]===2))
            await p.evaluate(()=>simulate(s,90))
            await act('tab-6');await act('deliver-0')
            await p.reload()
@@ -262,6 +290,9 @@ jobs:
            console.log('Expansion, industrial automation, conditional rules and reload passed')
            console.log('Act II, sectors, industry, clock and ending passed')
            const m=await create(b,true)
+           await m.waitForSelector('#glass #telescope[data-ready=true]')
+           await pointAt(m,'fire',true)
+           await m.waitForFunction(()=>s.a[0]>0)
            await m.locator('#fire').tap()
            await m.waitForFunction(()=>s.a[0]>0)
            await m.reload()
@@ -344,6 +375,8 @@ jobs:
             assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on mission '+k)
            }
            console.log('Played the seven archipelago worlds on mobile')
+           assert(!await p.evaluate(()=>document.querySelector('#telescope').dataset.error))
+           assert(!await m.evaluate(()=>document.querySelector('#telescope').dataset.error))
            assert.deepEqual(errors,[])
            console.log('Touch and reload passed')
            }finally{await b.close()}

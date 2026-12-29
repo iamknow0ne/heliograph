@@ -4,111 +4,196 @@ window.Orbit=(()=>{
  const clamp=(v,l,h)=>Math.max(l,Math.min(v,h))
  const names=['Le phare','Rive','La ceinture','Atlas','La galaxie','Les colonies']
  const title=n=>names[n]||'Filament '+(n-5).toLocaleString('fr-FR')
- const limit=s=>s.core.generations>=3?6+Math.floor(s.expansion.n/5):s.phase>=17?5:s.phase>=9?4:s.phase>=6?3:s.phase>=4?2:s.phase?1:0
- const observer=document.createElement('div')
- observer.id='telescope';observer.hidden=true;observer.setAttribute('role','dialog');observer.setAttribute('aria-modal','true')
- observer.setAttribute('aria-label','Observatoire en trois dimensions')
+ const limit=s=>s.core.generations>=3?6+Math.floor(s.expansion.n/5):s.phase>=17?5:s.phase>=9?4:s.phase>=6?3:s.phase?1:0
+ const {icon}=window.Cockpit,{menu,execute,posts,perks}=window.Orders
+ const glass=document.getElementById('glass'),observer=document.createElement('div')
+ const tool=(cmd,symbol,hint)=>'<button data-lens="'+cmd+'" title="'+hint+'" aria-label="'+hint+'">'+icon(symbol)+'</button>'
+ observer.id='telescope';observer.hidden=true;observer.setAttribute('role','region');observer.setAttribute('aria-label','Carte de commandement 3D')
  observer.innerHTML=`
-  <canvas aria-label="Glisse pour tourner et pince pour zoomer"></canvas>
-  <div class="scope-labels"></div>
-  <div class="scope-top"><div><small>OBSERVATOIRE　/　<span id="scope-scale"></span></small><h2></h2><span id="scope-count"></span></div>
-   <button data-lens="close" aria-label="Fermer la vue 3D">Fermer　×</button></div>
-  <div class="scope-tools">
-   <button data-lens="rotate" aria-pressed="false" aria-label="Rotation automatique" title="Rotation automatique">↻</button>
-   <button data-lens="tags" aria-pressed="true" aria-label="Afficher les repères" title="Repères">◎</button>
-   <button data-lens="home" aria-label="Recentrer" title="Recentrer"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
-  </div>
-  <div class="scope-base">
-   <div id="scope-info"></div>
-   <div class="scope-track"><button data-lens="in" aria-label="Zoom avant">+</button>
-   <input type="range" min="-.36" max="1" step=".001" aria-label="Échelle">
-   <button data-lens="out" aria-label="Zoom arrière">−</button></div>
-   <div class="scope-links"></div>
-  </div>`
- document.body.append(observer)
- const el=q=>observer.querySelector(q),canvas=el('canvas'),slider=el('input')
+ <div class="scope-world">
+  <canvas aria-label="Carte 3D. Sélectionne une installation. Glisse pour tourner et pince pour zoomer." tabindex="0"></canvas>
+  <div class="scope-pins"></div>
+  <div class="scope-top"><div><small>ORBITE <span id="scope-scale"></span></small><h2></h2><span id="scope-count"></span></div>
+  <div class="scope-glass">${tool('help','help','Commandes')}${tool('tags','eye','Repères')}${tool('rotate','spin','Rotation automatique')}${tool('expand','expand','Agrandir la carte')}${tool('close','x','Fermer le plein écran')}</div></div>
+  <div class="scope-tools">${tool('in','more','Zoom avant')}${tool('home','aim','Recentrer')}${tool('out','less','Zoom arrière')}</div>
+  <div class="scope-drones"></div>
+  <div class="scope-links"></div>
+  <div class="scope-help" hidden><b>Pilotage</b>Glisse pour tourner. Pince ou utilise la molette pour changer d’échelle. Touche une station ou son repère pour afficher ses commandes. Maintiens le cœur du phare pour capter.<br><br><b>Drones de soutien</b>Sélectionne un drone ou l’escadrille, puis une station. Maj permet de grouper les drones. Tu peux aussi faire un clic droit sur la cible. Les trois drones apportent ensemble +48 % après leur trajet.<br><br><b>Construction</b>Depuis Rive, ouvre le refuge, choisis une parcelle puis un bâtiment. Les voisins du cœur bénéficient d’un bonus.</div>
+  <div class="scope-feedback" role="status"></div>
+ </div>
+ <div class="scope-base"><div class="scope-meta"><strong></strong><small></small></div><div class="scope-cmd"></div></div>`
+ glass.append(observer)
+ const el=q=>observer.querySelector(q),canvas=el('canvas'),world=el('.scope-world'),meta=el('.scope-meta'),tray=el('.scope-cmd')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let z=0,target=0,yaw=.38,pitch=.32,maximum=-1,rotating=!reduced,tags=true,selected=-1,level=-1,previous=0
- let draw,back,failed=false,seed,tracking=true
- const hands=new Map()
- const tagButtons=Array.from({length:10},(_,i)=>{
-  const b=document.createElement('button');b.dataset.lens='tag'+i
-  const stem=document.createElement('i')
-  el('.scope-labels').append(stem,b);return b
- })
- function go(next){
-  target=clamp(next,-.36,maximum+.24);slider.value=target
-  tracking=target>=maximum
+ let z=0,target=0,yaw=.38,pitch=.32,maximum=-1,rotating=false,tags=true,selected='',level=-1,previous=0
+ let draw,back,failed=false,game,tracking=true,full=false,ground=false,groundZoom=1,units=[],hover='',points=[],drag,notice,lastButtons='',lastDrones='',lastSize=0
+ const hands=new Map(),pins=new Map()
+ const active=()=>full
+ const context=()=>({level,pick:points.find(l=>l.key===selected),ground,units})
+ function feedback(text){
+  if(!text)return
+  const n=el('.scope-feedback');n.textContent=text;n.classList.add('show')
+  clearTimeout(notice);notice=setTimeout(()=>n.classList.remove('show'),1400)
+ }
+ function reset(){selected='';hover='';units=[];drag=null}
+ function go(next,snap=false){
+  if(ground){ground=false;center()}
+  target=clamp(next,-.34,maximum+.24);tracking=target>=maximum
+  if(snap||Math.abs(target-z)>5)z=target
+  reset()
  }
  function links(n){
-  maximum=n;slider.max=n+.24
+  maximum=n
   const indices=Array.from(new Set([0,1,2,3,4,5,6,n])).filter(i=>i<=n)
-  el('.scope-links').innerHTML=indices.map(k=>'<button data-lens="go'+k+'">'+(k===n&&n>6?'Frontière':title(k))+'</button>').join('')
+  const syms=['tower','city','atlas','route','stars','fleet','tree']
+  el('.scope-links').innerHTML=indices.map(k=>'<button data-lens="go'+k+'" title="'+title(k)+'" aria-label="'+title(k)+'">'+icon(syms[k]||'stars')+'<span>'+(k===n&&n>6?'Frontière':title(k))+'</span></button>').join('')
  }
- function center(){yaw=.38;pitch=.32;selected=-1}
+ function center(){yaw=ground?.26:.38;pitch=ground?1.02:.32;groundZoom=1;reset()}
+ function sync(s){
+  if(game===s)return
+  game=s;ground=false;links(limit(s));center();go(maximum,true)
+  if(s.phase<3)go(0,true)
+ }
+ function landView(s,i){
+  if(s.phase<3||i===1&&s.phase<15)return
+  if(i!==s.horizon.site)interact('site-'+i)
+  z=target=1;ground=true;tracking=false;center();points=[]
+ }
+ function panel(s,i){
+  sync(s)
+  if(i===7&&s.phase>=3)landView(s,s.horizon.site)
+  else if(i===4||i===8||i===12||i===0)go(i===0?0:i===4?3:i===8?4:limit(s))
+  else if(ground)go(1)
+ }
  function open(state){
-  if(seed!==state.core.key){seed=state.core.key;z=target=limit(state);center();tracking=true}
-  links(limit(state));go(tracking?maximum:target)
-  back=document.activeElement;observer.hidden=false;previous=0
-  document.body.classList.add('scoping')
+  sync(state);if(failed)return
+  back=document.activeElement;full=true;observer.hidden=false;previous=0
+  observer.classList.add('scope-full');observer.setAttribute('role','dialog');observer.setAttribute('aria-modal','true')
+  document.body.append(observer);document.body.classList.add('scoping')
   for(const node of document.querySelectorAll('body>main,body>header'))node.inert=true
   el('[data-lens=close]').focus({preventScroll:true})
-  el('[data-lens=rotate]').setAttribute('aria-pressed',rotating)
-  try{draw??=window.Prism(canvas);failed=!draw}catch(err){console.error(err);failed=true}
-  if(failed)failure()
- }
- function failure(){
-  failed=true
-  el('h2').textContent='Vue 3D indisponible'
-  el('#scope-info').textContent='WebGL 2 est nécessaire. Ferme cette vue pour continuer à jouer.'
  }
  function close(){
-  observer.hidden=true;hands.clear()
-  document.body.classList.remove('scoping')
+  full=false;hands.clear();drag=null
+  observer.classList.remove('scope-full');observer.setAttribute('role','region');observer.removeAttribute('aria-modal')
+  glass.append(observer);document.body.classList.remove('scoping')
   for(const node of document.querySelectorAll('body>main,body>header'))node.inert=false
   back?.focus({preventScroll:true})
  }
+ function failure(e){
+  failed=true;if(full)close()
+  observer.hidden=true;glass.classList.remove('has3d')
+  const b=document.querySelector('[data-act=orbit]');b.disabled=true;b.title='WebGL 2 indisponible'
+  observer.dataset.error=e?.message||b.title
+  if(e)console.error(e)
+ }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failure()})
- canvas.addEventListener('webglcontextrestored',()=>{draw=window.Prism(canvas);failed=!draw})
+ canvas.addEventListener('webglcontextrestored',()=>{
+  failed=false;draw=null;document.querySelector('[data-act=orbit]').disabled=false
+  delete observer.dataset.error
+ })
+ function zoom(delta){
+  if(ground)groundZoom=clamp(groundZoom*1.6**(-delta*3),.65,1.56)
+  else go(target+delta)
+ }
+ function order(cmd){
+  const [type,str]=cmd.split('-'),k=+str
+  if(type==='panel'){if(full)close();interact('tab-'+k);return}
+  if(type==='land'){landView(game,k);return}
+  if(type==='lift'){go(1);return}
+  if(type==='front'){go(maximum,true);return}
+  if(type==='go'){go(k);return}
+  if(type==='clear'){reset();return}
+  if(type==='fleet'){units=Array.from({length:tenderCount(game)},(_,i)=>i);selected='';return}
+  const result=execute(game,cmd,context())
+  feedback(result)
+  if(type==='assign')reset()
+  if(type==='core'&&str==='launch'&&game.core.generations===3)go(limit(game),true)
+ }
+ function select(key,multiple=false,quick=false){
+  if(!key){reset();return}
+  if(key.startsWith('unit-')){
+   const i=+key.slice(5)
+   units=multiple?(units.includes(i)?units.filter(n=>n!==i):units.concat(i)):[i]
+   selected='';return
+  }
+  if((units.length||quick)&&level===0&&posts.includes(key)&&tenderCount(game)){
+   if(!units.length)units=Array.from({length:tenderCount(game)},(_,i)=>i)
+   order('assign-'+posts.indexOf(key));return
+  }
+  selected=key;units=[]
+  if(key==='fire')order('capture')
+  if(quick&&key.startsWith('ship-')&&!game.flight&&game.a[3]>=launchPrice(game))order(key)
+ }
  observer.addEventListener('click',e=>{
-  const cmd=e.target.closest('button')?.dataset.lens
+  const b=e.target.closest('button')
+  if(!b||b.disabled)return
+  const {lens:cmd,pick,order:op}=b.dataset
+  if(op){order(op);return}
+  if(pick){select(pick,e.shiftKey);return}
   if(!cmd)return
   if(cmd==='close')close()
-  if(cmd==='in')go(target-.25)
-  if(cmd==='out')go(target+.25)
-  if(cmd==='tags'){tags=!tags;e.target.setAttribute('aria-pressed',tags);selected=-1}
-  if(cmd==='rotate'){rotating=!rotating;e.target.setAttribute('aria-pressed',rotating)}
-  if(cmd==='home'){center();go(Math.round(z))}
+  if(cmd==='expand')open(game)
+  if(cmd==='in')zoom(-.2)
+  if(cmd==='out')zoom(.2)
+  if(cmd==='help')el('.scope-help').hidden=!el('.scope-help').hidden
+  if(cmd==='tags')tags=!tags
+  if(cmd==='rotate')rotating=!rotating
+  if(cmd==='home'){center();z=target=Math.round(z)}
   if(cmd.startsWith('go'))go(+cmd.slice(2))
-  if(cmd.startsWith('tag'))selected=selected===+cmd.slice(3)?-1:+cmd.slice(3)
  })
- slider.oninput=()=>go(+slider.value)
  window.addEventListener('keydown',e=>{
-  if(observer.hidden)return
-  if(e.key==='Escape')close()
-  if(e.key==='+')go(target-.2)
-  if(e.key==='-')go(target+.2)
-  if(e.target!==slider&&e.key.startsWith('Arrow')){
+  if(observer.hidden||document.querySelector('dialog[open]'))return
+  if(e.key==='Escape'){
+   if(!el('.scope-help').hidden)el('.scope-help').hidden=true
+   else if(full)close()
+   else if(selected||units.length)reset()
+   else if(ground)go(1)
+  }
+  if(!full&&!observer.contains(e.target))return
+  if(e.key==='+')zoom(-.2)
+  if(e.key==='-')zoom(.2)
+  if(e.key.startsWith('Arrow')){
    e.preventDefault();yaw+=.12*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
-   pitch=clamp(pitch+.12*((e.key==='ArrowUp')-(e.key==='ArrowDown')),-1.45,1.45)
+   pitch=clamp(pitch+.12*((e.key==='ArrowUp')-(e.key==='ArrowDown')),ground?.45:-1.45,1.45)
   }
  })
  canvas.addEventListener('wheel',e=>{
-  e.preventDefault();go(target+clamp(e.deltaY*(e.deltaMode?.042:e.ctrlKey?.009:.00145),-.32,.32))
+  e.preventDefault();zoom(clamp(e.deltaY*(e.deltaMode?.042:e.ctrlKey?.009:.00145),-.32,.32))
  },{passive:false})
+ function hitTest(e){
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
+  let best=Infinity,key=''
+  for(const pt of points){
+   const r=Math.max(ground?10:17,pt.r)
+   const d=hypot(pt.x-x,pt.y-y)
+   if(d<=r&&d/(r+16)<best){key=pt.key;best=d/(r+16)}
+  }
+  return key
+ }
+ canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);hands.set(e.pointerId,[e.clientX,e.clientY])
+  drag=hands.size===1?{x:e.clientX,y:e.clientY,key:hitTest(e),time:performance.now(),quick:e.button===2}:null
+  el('.scope-help').hidden=true
  }
- canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>hands.delete(e.pointerId)
+ canvas.onpointerup=e=>{
+  const tap=drag;drag=null;hands.delete(e.pointerId)
+  if(tap&&!tap.fired)select(tap.key,e.shiftKey,tap.quick)
+ }
+ canvas.onlostpointercapture=canvas.onpointercancel=e=>{hands.delete(e.pointerId);drag=null}
+ canvas.onpointerleave=()=>{hover=''}
  canvas.onpointermove=e=>{
   const last=hands.get(e.pointerId)
-  if(!last)return
+  if(!last){hover=hitTest(e);canvas.style.cursor=hover?'pointer':'grab';return}
   const x=e.clientX,y=e.clientY
+  if(drag&&hypot(x-drag.x,y-drag.y)<6)return
+  drag=null;hover=''
   if(hands.size===1){
-   yaw-=(x-last[0])*.008;pitch=clamp(pitch+(y-last[1])*.007,-1.45,1.45)
+   yaw-=(x-last[0])*.008;pitch=clamp(pitch+(y-last[1])*.007,ground?.45:-1.45,1.45)
   }else{
    const [u,v]=Array.from(hands.values()).find(p=>p!==last)
-   go(target+Math.log(Math.max(8,hypot(last[0]-u,last[1]-v))/Math.max(8,hypot(x-u,y-v)))/Math.log(12))
+   zoom(Math.log(Math.max(8,hypot(last[0]-u,last[1]-v))/Math.max(8,hypot(x-u,y-v)))/Math.log(12))
   }
   hands.set(e.pointerId,[x,y])
  }
@@ -118,7 +203,7 @@ window.Orbit=(()=>{
   const orbit=(r,b,h=0)=>[sun[0]+r*cos(b),.12*r*sin(b)+h,sun[2]+r*sin(b)]
   a.sphere(sun,.235,'#ffe9b2',1)
   a.glow(sun,2.1,'#ff9944',.93);a.glow(sun,.86,gold,.78)
-  a.label(sun,'Soleil',fmt(flows(s).raw)+' grains / s')
+  a.pick(sun,.235,'fire','Soleil',fmt(flows(s).raw)+' grains / s')
   for(let i=0;i<5;i++){
    const r=.31+i*.023
    a.ring(sun,r,.0027,gold,[.12*i-.4,t*.08,.2*i],1)
@@ -128,6 +213,7 @@ window.Orbit=(()=>{
    const r=[.58,.85,1.28,1.99][i],b=(s.core.key%137)*.1+i*3+t*.095/(i+1)
    const pos=i===1?[0,0,0]:orbit(r,b)
    for(let k=0;k<120;k++)a.line(orbit(r,k*PI/60),orbit(r,(k+1)*PI/60),ice,.19)
+   if(i===1)a.planet(pos,.106,'#1267a3',s.core.key)
    if(i!==1){
     a.planet(pos,i===3?.16:.076,['#943924',ice,'#4966a3','#905a38'][i],s.core.key+i)
     if(i===3)for(let k=0;k<7;k++)a.ring(pos,.21+.014*k,.003,gold,[-.12,.6,.35],.45)
@@ -137,7 +223,7 @@ window.Orbit=(()=>{
      a.point(pos.map(n=>n*v),.03,accent)
     }
    }
-   a.label(pos,['Les miroirs','Rive','Le chantier','La géante'][i],
+   a.pick(pos,i===3?.16:.11,['buy-3','city-0','buy-4','buy-'+Math.min(5,s.phase)][i],['Les miroirs','Rive','Le chantier','La géante'][i],
     [fmt(s.counts[4]||0)+' machines',fmt(s.city)+' foyers',fmt(s.a[3])+' plaques',routes(s)+' routes ouvertes'][i])
   }
   for(let i=0;i<520;i++){
@@ -153,61 +239,134 @@ window.Orbit=(()=>{
   }
  }
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
- function hud(s,labels,camera,w,h){
-  const n=clamp(Math.round(z),0,maximum),local=labels.filter(l=>l.level===n)
-  if(level!==n){selected=-1;level=n}
-  el('h2').textContent=title(n)
-  el('#scope-scale').textContent='ÉCHELLE '+String(n+1).padStart(2,'0')+'　·　10^'+(Math.log10(12)*z).toFixed(2)
-  el('#scope-count').textContent=fmt(s.a[0])+' ϟ　+'+fmt(flows(s).net)+'/s'+(s.phase>=6?'　·　'+routes(s)+' routes':'')+(s.core.generations?'　·　'+fmt(s.core.generations)+' générations':'')
-  el('#scope-info').textContent=local[selected]?local[selected].name+'　·　'+local[selected].detail:maximum===0?'Le premier signal révélera Rive.':'Glisse pour tourner　·　Molette ou pincement pour zoomer'
-  for(const link of el('.scope-links').children)link.classList.toggle('here',+link.dataset.lens.slice(2)===n)
-  const used=[]
-  tagButtons.forEach((button,i)=>{
-   const l=local[i],stem=button.previousElementSibling
-   if(!tags||!l){button.hidden=stem.hidden=true;return}
-   const d=4.5-dot(camera.eye,l.p),x=w*(1+dot(camera.right,l.p)*camera.focal[0]/d)/2,y=h*(1-dot(camera.up,l.p)*camera.focal[1]/d)/2
-   const half=18+String(l.name).length*3.6
-   if(d<=.1||x<=0||x>w||y<78||y>h-112){button.hidden=stem.hidden=true;return}
-   const dir=Math.abs(x-w/2)<25?(i%2?1:-1):Math.sign(x-w/2)
-   const gap=(n<2?.17:.052)*Math.min(w,h)
-   const offsets=[dir,-dir].flatMap(sign=>[0,-38,38].map(dy=>[x+sign*(half+gap),y+dy]))
-   const place=offsets.find(([a,b])=>a>=half+5&&a<w-half-(Math.abs(h/2-b)<90?62:6)&&b>106&&b<h-(w<670?186:145)&&!used.some(([u,v,r])=>Math.abs(u-a)<r+half&&Math.abs(v-b)<34))
-   if(!place){button.hidden=stem.hidden=true;return}
-   const [a,b]=place,dx=a-x-Math.sign(a-x)*(half-6),dy=b-y
-   used.push([a,b,half]);button.hidden=false;stem.hidden=false
-   stem.style.width=hypot(dx,dy)+'px';stem.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.atan2(dy,dx)+'rad)'
-   button.style.transform='translate('+a+'px,'+b+'px) translate(-50%,-50%)' 
-   if(button.textContent!==l.name)button.textContent=l.name
-   button.classList.toggle('here',selected===i)
-  })
+ function project(labels,camera,w,h){
+  points=[]
+  for(const l of labels){
+   if(l.level!==level||!l.key)continue
+   const d=4.5-dot(camera.eye,l.p)
+   if(d<.1)continue
+   const x=w*(1+dot(camera.right,l.p)*camera.focal[0]/d)/2,y=h*(1-dot(camera.up,l.p)*camera.focal[1]/d)/2
+   points.push({...l,x,y,r:l.radius*h*camera.focal[1]/(2*d)})
+  }
+  const used=[],seen=new Set()
+  const pinWidth=w>700?90:66
+  for(const pt of points){
+   const {x,y,key,r}=pt
+   if(seen.has(key))continue
+   seen.add(key)
+   let b=pins.get(key)
+   if(!b){
+    b=document.createElement('button');b.dataset.pick=key;b.className='scope-pin'
+    b.innerHTML='<i></i><span></span>';pins.set(key,b);el('.scope-pins').append(b)
+   }
+   const drone=key.startsWith('unit-'),active=selected===key||hover===key||drone&&units.includes(+key.slice(5))
+   const highlighted=units.length&&posts.includes(key)
+   const show=active||highlighted||tags&&!ground&&!drone&&key!=='fire'&&!key.startsWith('node-')
+   const text=highlighted?perks[posts.indexOf(key)]:pt.name
+   b.hidden=x<0||x>w||y<0||y>h
+   b.title=pt.name+' · '+pt.detail;b.setAttribute('aria-label',b.title)
+   b.classList.toggle('marked',!!active);b.classList.toggle('available',!!highlighted)
+   b.classList.toggle('small',!show)
+   b.classList.toggle('plot',ground)
+   b.style.transform='translate('+x+'px,'+y+'px)'
+   b.style.setProperty('--diameter',clamp(r*2,22,82)+'px')
+   const caption=b.lastElementChild
+   if(caption.textContent!==text)caption.textContent=text
+   const right=x>w*.5,edge=Math.max(16,Math.min(66,r+12)),dx=right?-edge-pinWidth:edge
+   let loc
+   if(show&&!ground){
+    for(const dy of [0,-30,30,-60,60]){
+     const px=x+dx,py=y+dy
+     if(px<4||px+pinWidth>w-5||py<51||py>h-50||used.some(([u,v])=>Math.abs(u-px)<pinWidth&&Math.abs(v-py)<27))continue
+     loc=[px,py];used.push(loc);break
+    }
+   }
+   caption.hidden=!loc
+   if(loc){
+    caption.style.left=dx+'px';caption.style.top=(loc[1]-y)+'px';caption.style.width=pinWidth+'px'
+    const line=b.firstElementChild,tx=right?-edge:edge,ty=loc[1]-y
+    line.style.width=hypot(tx,ty)+'px';line.style.transform='rotate('+Math.atan2(ty,tx)+'rad)'
+   }
+   b.firstElementChild.hidden=!loc
+  }
+  for(const [key,b] of pins)if(!seen.has(key)){b.remove();pins.delete(key)}
  }
- function frame(s,ms){
-  if(failed||ms-previous<25)return
+ function controls(s){
+  const ctx=context(),v=menu(s,ctx)
+  meta.firstElementChild.textContent=v.name
+  meta.lastElementChild.textContent=v.detail;meta.title=v.detail
+  const sig=v.buttons.map(a=>a.cmd).join('|')
+  if(lastButtons!==sig){
+   lastButtons=sig
+   tray.innerHTML=v.buttons.map(a=>'<button data-order="'+a.cmd+'">'+(a.icon.startsWith('tile')?pict(+a.icon.slice(4)):icon(a.icon))+'<span></span></button>').join('')
+  }
+  v.buttons.forEach((a,i)=>{
+   const b=tray.children[i]
+   if(b.lastElementChild.textContent!==a.label)b.lastElementChild.textContent=a.label
+   b.disabled=!!a.off;b.classList.toggle('chosen',!!a.on);b.title=a.hint;b.setAttribute('aria-label',a.hint)
+  })
+  const drones=level===0&&!ground?tenderCount(s):0
+  if(lastDrones!==drones){
+   lastDrones=drones
+   el('.scope-drones').innerHTML=Array.from({length:drones},(_,k)=>'<button data-pick="unit-'+k+'">'+icon('fleet')+'<span>'+(k+1)+'</span></button>').join('')
+  }
+  Array.from(el('.scope-drones').children).forEach((b,k)=>{
+   const u=s.tenders?.[k],left=u?Math.max(0,Math.ceil(u.arrival-s.time)):0
+   b.title='Drone '+(k+1)+' · '+(!u?'Disponible':perks[u.target]+(left?' · '+left+' s':' +'+Math.round((tenderBoost(s,u.target)-1)*100)+' %'))
+   b.setAttribute('aria-label',b.title);b.classList.toggle('chosen',units.includes(k));b.classList.toggle('assigned',!!u&&!left)
+  })
+  el('h2').textContent=ground?s.horizon.site?'Cité jumelle':'Refuge':title(level)
+  el('#scope-scale').textContent=ground?'AU SOL':String(level+1).padStart(2,'0')
+  el('#scope-count').textContent=fmt(s.a[0])+' ϟ  +'+fmt(flows(s).net)+'/s'
+  for(const b of el('.scope-links').children)b.classList.toggle('chosen',+b.dataset.lens.slice(2)===level)
+  el('[data-lens=rotate]').setAttribute('aria-pressed',rotating)
+  el('[data-lens=tags]').setAttribute('aria-pressed',tags)
+ }
+ function frame(s,ms,tab){
+  if(failed)return false
+  if(tab===9&&!full){observer.hidden=true;glass.classList.remove('has3d');return false}
+  if(document.hidden)return true
+  if(ms-previous<(reduced&&!hands.size?90:32))return true
+  if(document.querySelector('dialog[open]')&&previous&&game===s)return true
   try{
-   const w=canvas.clientWidth,h=canvas.clientHeight
-   if(!w||!h)return
-   const dpr=Math.min(devicePixelRatio,1.75,Math.sqrt(2350000/(w*h)))
+   sync(s)
+   observer.hidden=false
+   if(!draw)draw=window.Prism(canvas)
+   if(!draw){failure();return false}
+   glass.classList.add('has3d')
+   const w=world.clientWidth,h=world.clientHeight
+   if(!w||!h)return true
+   const dt=Math.min(.18,(ms-previous)/1000);previous=ms
+   if(limit(s)!==maximum){links(limit(s));if(tracking&&!ground)go(maximum)}
+   const dpr=Math.min(devicePixelRatio,1.7,Math.sqrt((full?1900000:1070000)/(w*h)))
    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
    }
-   if(limit(s)!==maximum){links(limit(s));if(tracking)go(maximum)}
-   const dt=Math.min(.18,(ms-previous)/1000);previous=ms
-   if(rotating&&!hands.size)yaw+=dt*.04
+   if(drag?.key==='fire'&&!drag.quick&&!units.length&&ms-drag.time>320){
+    drag.fired=true;selected='fire';order('capture')
+   }
+   if(rotating&&!hands.size)yaw+=dt*.067
    const delta=target-z
-   z=Math.abs(delta)<.002||reduced?target:z+Math.sign(delta)*Math.min(Math.abs(delta)*(1-Math.exp(-7*dt)),Math.max(2.1,Math.abs(delta)*1.8)*dt)
-   const f=2.84*Math.min(1,w/h)
+   z=Math.abs(delta)<.002||reduced?target:z+Math.sign(delta)*Math.min(Math.abs(delta)*(1-Math.exp(-7*dt)),Math.max(2.5,Math.abs(delta)*2)*dt)
+   const n=clamp(Math.round(z),0,maximum)
+   if(n!==level){level=n;reset()}
+   const f=(ground?2.96*groundZoom:2.84)*Math.min(1,w/h)
    const basis={right:[cos(yaw),0,-sin(yaw)],up:[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)],eye:[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],focal:[f*h/w,f]}
    const t=reduced?0:s.time,layers=[]
-   for(let i=Math.max(0,Math.floor(z));i<=Math.min(maximum,Math.ceil(z));i++){
-    const diff=i-z
-    const alpha=clamp(diff>0?(1-diff)/.58:(1+diff)/.32,0,1)
+   if(ground)layers.push({level,scale:1,alpha:1,paint:a=>window.Habitat.site(a,s,t,selected,hover)})
+   else for(let i=Math.max(0,Math.floor(z));i<=Math.min(maximum,Math.ceil(z));i++){
+    const diff=i-z,alpha=clamp(diff>0?(1-diff)/.58:(1+diff)/.32,0,1)
     if(alpha<.005)continue
     const paint=i<2?window.ObservatoryModels:i===2?system:window.DeepSpaceModels
-    layers.push({level:i,scale:12**(diff>0?diff*.64:diff),alpha,paint:a=>paint(a,s,t,i)})
+    layers.push({level:i,scale:12**(diff>0?diff*.64:diff),alpha,paint:a=>{
+     if(!i)window.Habitat.station(a,s,t,api=>paint(api,s,t,i),units)
+     else paint(a,s,t,i)
+    }})
    }
-   hud(s,draw(basis,t,layers),basis,w,h)
-   observer.dataset.level=Math.round(z);observer.dataset.ready='true'
-  }catch(e){failure();console.error(e);observer.dataset.error=e.message}
+   project(draw(basis,t,layers),basis,w,h);controls(s)
+   observer.dataset.level=level;observer.dataset.ready='true';observer.dataset.ground=ground?'yes':'no'
+   return true
+  }catch(e){failure(e);return false}
  }
- return {open,close,active:()=>!observer.hidden,frame,limit}
+ return {open,close,active,frame,limit,panel}
 })()

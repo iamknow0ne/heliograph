@@ -122,7 +122,7 @@ function render(force=false){
   id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
-  if(tab!==12&&tab!==9&&p>=3&&matchMedia('(min-width:950px)').matches)id('sky').append(id('target'));
+  window.Cockpit.update();
   $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
@@ -258,7 +258,7 @@ function interact(action){
   }
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':if(i===12&&!X.on(s))return;tab=i;deck='map';room=0;exPage=0;break;
+  case 'tab':if(i===12&&!X.on(s))return;window.Orbit.panel(s,i);tab=i;deck='map';room=0;exPage=0;break;
   case 'xpage':exPage=i;break;
   case 'ex':{
    if(!X.act(s,action.slice(3)))return
@@ -322,7 +322,7 @@ id('fire').addEventListener('pointerdown',e=>{if(e.button!==0)return;held=true;e
 for(const event of ['pointerup','lostpointercapture','pointercancel'])id('fire').addEventListener(event,()=>held=false);
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!s.pending)closePage()});
 window.addEventListener('keydown',e=>{
- if(window.Orbit.active()||tab===12||tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
+ if(e.target.matches('button')&&e.code==='Space'||window.Orbit.active()||tab===12||tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat){held=true;hit()}}
  if(!e.repeat&&/^[1-9]$/.test(e.key)&&Number(e.key)<=s.phase+1&&(s.phase||s.total>=6))interact('buy-'+(+e.key-1))
 });
@@ -336,8 +336,7 @@ function frame(ms){
  if(ms-refreshed>115){render();refreshed=ms}
  if(now-saved>5000)save();
  pulse=Math.max(0,pulse-dt*1.65);
- if(window.Orbit.active())window.Orbit.frame(s,ms);
- else if(ms-frameAt>(reduce?220:32)){
+ if(!window.Orbit.frame(s,ms,tab)&&ms-frameAt>(reduce?220:32)){
   frameAt=ms;
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
   if(w&&h){
@@ -351,5 +350,5 @@ matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
 if(X.on(s)&&s.lastTab!==9)tab=12;
 else if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
 else if(s.phase>=3)tab=10;
-render();checkpoint();requestAnimationFrame(frame);
+window.Cockpit.bind();render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

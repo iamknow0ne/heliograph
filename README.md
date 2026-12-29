@@ -1,4 +1,4 @@
-# HELIOGRAPH · Lignées
+# HELIOGRAPH · Poste de commandement
 
 [Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
@@ -17,7 +17,16 @@ Chaque cycle combine une origine, un environnement et un talent marqué par fami
 
 Chaque spécialisation propose deux modes interchangeables. Tu peux ainsi convertir les impulsions en temps, optimiser le coût des séries, déléguer le choix du tarif ou synchroniser les investissements des ateliers. La spécialisation a sa propre commande de pause. Les effets passifs sont conservés. Une réinitialisation est disponible dès le premier achat dans **Bilan**, puis une autre par changement d’ère dans la première galaxie.
 
-**◈ 3D** ouvre une vue temps réel sur toute la progression. Glisse pour tourner, pince ou utilise la molette pour changer d’échelle. Les touches + et −, les flèches et Échap sont aussi disponibles. Sélectionne un repère pour lire sa télémétrie. La frontière avance d’un filament tous les cinq chapitres industriels. Les distances sont illustratives, les grands ensembles sont regroupés et seuls les deux niveaux proches de la caméra sont calculés en détail. WebGL 2 est nécessaire pour l’observatoire. Le jeu reste accessible sans accélération graphique.
+## Commander depuis la carte 3D
+
+La scène 3D occupe la zone principale. Sélectionne une installation pour afficher les actions et leur prix sur la barre du bas. L’icône d’agrandissement passe en plein écran. Les mêmes stocks et commandes sont partagés avec le panneau de gestion.
+
+- Maintiens le cœur lumineux pour capter des grains. Touche les panneaux solaires pour construire des voiles.
+- La première voile déploie un drone. Sélectionne-le à gauche ou sur la carte, puis désigne sa destination. Maj permet de grouper les drones. Un clic droit sur une station dirige l’escadrille disponible. Pendant les trois secondes du trajet, le drone ne donne aucun bonus. Un, deux et trois drones affectés au même poste apportent respectivement 24 %, 39 % et 48 %.
+- Sur Rive, réaffecte la puissance et rétablis les quartiers. Le bouton Refuge ouvre les 25 parcelles en 3D. Choisis une case puis le bâtiment à installer. L’outil de suppression ne concerne que la case sélectionnée.
+- Depuis l’Atlas, lance une navette ou améliore une balise. À grande échelle, dirige les équipes, sélectionne les lignes industrielles, change leur priorité et livre les chantiers à quai.
+
+La vue suit l’expansion en temps réel. Glisse pour tourner, pince ou utilise la molette pour changer d’échelle. Les touches + et −, les flèches et Échap sont aussi disponibles. Sélectionne un repère pour lire sa télémétrie. La frontière avance d’un filament tous les cinq chapitres industriels. Les distances sont illustratives, les grands ensembles sont regroupés et seuls les deux niveaux proches de la caméra sont calculés en détail. WebGL 2 est nécessaire pour l’observatoire. Le jeu reste accessible sans accélération graphique.
 
 Pour vérifier les combinaisons et les données de rendu, lance `node tests/lignee.cjs`. Le parcours navigateur de la galerie vérifie aussi la navigation tactile et WebGL.
 

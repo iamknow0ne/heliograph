@@ -62,6 +62,46 @@ window.DeepSpaceModels=(()=>{
   api.point(p,r*1.35,white,1)
   api.sphere(p,r*.46,white,1)
  }
+ // The hull axis follows the 3D tangent of the transfer, even on steep routes.
+ // Freight, patrols and the player expedition share the same local frame.
+ function courier(api,curve,u,scale,col,escorts=0){
+  const p=curve(u),q=curve(u+.001),d=q.map((v,i)=>v-p[i])
+  const rot=[.22*sin(u*tau),-Math.atan2(d[2],Math.hypot(d[0],d[1])),Math.atan2(d[1],d[0])]
+  const m=matrix(...rot),at=(x,y,z)=>add(p,scaled(m(x,y,z),scale))
+  api.rod(at(-.67,0,0),at(.78,0,0),scale*.15,'#afc4ce',.38)
+  api.box(at(.27,.12,0),scaled([.56,.12,.19],scale),col,rot,.7)
+  for(const k of [-1,1]){
+   api.rod(at(.35,0,0),at(-.59,0,k*.54),.105*scale,white,.49)
+   api.rod(at(-.66,0,k*.51),at(-.22,0,k*.51),.111*scale,copper,.35)
+   const tip=at(-.7,0,k*.51)
+   api.point(tip,.33*scale,ice);api.glow(tip,1.12*scale,col,.86)
+   api.line(tip,at(-1.88,0,k*.51),ice,.77)
+  }
+  for(let i=0;i<escorts;i++){
+   const n=1+(i>>1),z=(i%2?1:-1)*n*1.03
+   const v=at(-n*.96,0,z)
+   api.rod(v,at(-n*.96+.58,0,z),scale*.113,white,.45)
+   api.glow(v,scale*.86,col,.6)
+   api.line(v,at(-n*.96-.65,0,z),col,.66)
+  }
+ }
+ // A ring of individual occupied modules. The lights mark capacity in use.
+ function habitat(api,p,r,rot,t,n,occupied,col){
+  const m=matrix(...rot)
+  api.ring(p,r,.024*r,'#708da5',rot,.39)
+  for(let j=0;j<n;j++){
+   const a=t+j*tau/n,q=add(p,polar(m,r,a)),live=j<occupied
+   api.box(q,scaled([.18,.21,.19],r),live?white:'#496382',rot,live?.33:.08)
+   if(live){
+    api.point(add(p,polar(m,r,a,.14*r)),.18*r,col,.98)
+    api.line(q,add(p,polar(m,r*.58,a)),col,.43)
+   }
+  }
+ }
+ function mark(api,p,r,key,title,detail){
+  api.label(p,title,detail)
+  api.pick?.(p,r,key,title,detail)
+ }
  function dust(map,r,count,reach){
   for(let i=0;i<count;i++){
    const p=[(r()*2-1)*reach,(r()*2-1)*reach,(r()*2-1)*reach]
@@ -70,7 +110,7 @@ window.DeepSpaceModels=(()=>{
  }
  function buildSector(map,r){
   dust(map,r,720,3.8)
-  const plane=matrix(.19+r()*.24,.04,.12+r()*.18)
+  const plane=matrix(.5+r()*.17,.04,.12+r()*.18)
   for(let i=0;i<7;i++){
    const a=tau*(i+.33)/7+r()*.16,k=1.02+.46*r(),h=.35*(r()-.5)
    const pos=polar(plane,k,a,h)
@@ -87,6 +127,23 @@ window.DeepSpaceModels=(()=>{
    const p=add(polar(plane,.2+r()*2.9,r()*tau),jitter(r,.28))
    if(i%11===0)map.halo(p,.52+r()*.7,indigo,.035)
    map.dot(p,.003+r()*.01,ice,.38)
+  }
+  // Place the relay of each star on its own radial arm. Choose between a few
+  // nearby orbits once per seed to avoid stacking commands at the home angle.
+  const project=([x,y,z])=>{
+   const k=2.84/(4.5-.35*x-.32*y-.88*z)
+   return [k*(.93*x-.37*z),k*(-.12*x+.94*y-.29*z)]
+  }
+  const occupied=map.hubs.map(h=>project(h.pos))
+  occupied.push([0,0])
+  for(const hub of map.hubs){
+   let best=-1
+   for(const radius of [.58,.51,.66])for(const offset of [.11,-.11,.22,-.22]){
+    const p=hub.pos,q=add(scaled(p,radius),[offset*p[2],.017,-offset*p[0]])
+    const [x,y]=project(q),d=Math.min(...occupied.map(([a,b])=>(x-a)**2+(y-b)**2))
+    if(d>best){best=d;hub.relay=q}
+   }
+   occupied.push(project(hub.relay))
   }
  }
  function ark(api,s,t,pos,accent){
@@ -115,33 +172,83 @@ window.DeepSpaceModels=(()=>{
   }
   api.label(pos,'L’Aube',seats+' équipes affectées')
  }
+ function outpost(api,p,orbit,i,rank,active,col,t){
+  const m=matrix(...orbit),point=(d,a,y)=>add(p,polar(m,d,a,y))
+  const r=[.083,.076,.064,.082,.084,.063,.078][i]
+  api.glow(p,r*5.2,col,active?.6:.34)
+  if(i===5){
+   // Averse has two bound stars.
+   beacon(api,point(.054,t*.64),.078,ice)
+   beacon(api,point(.054,t*.64+Math.PI),.067,amber)
+  }else if(i===1){
+   beacon(api,p,.047,gold)
+   for(let j=0;j<3;j++)api.ring(p,r,.005,'#e8c27e',[orbit[0],orbit[1]+j,orbit[2]+t*.14],.51)
+  }else{
+   api.planet(p,r,['#967252',blue,'#2e5e9d','#a04038','#076463',amber,'#493893'][i],i*127+11)
+   if(i===0||i===3){
+    for(let j=0;j<42;j++){
+     const a=t*.22+j*2.4
+     const q=point(.108+.014*sin(j*77),a,.008*cos(j))
+     if(j%5)api.point(q,.009+.006*sin(j+1),col,.89)
+     else api.box(q,[.015,.009,.012],i?copper:ice,[a,.1,j],.24)
+    }
+   }
+   if(i===4)for(let j=0;j<4;j++)api.ring(p,.104+j*.008,.0029,j%2?mint:ice,orbit,.56)
+   if(i===2||i===6){
+    for(let j=0;j<3;j++){
+     const m=point(.107,t*.31+j*tau/3)
+     api.sphere(m,.014,j?col:white,.4)
+     api.glow(m,.081,col,.77)
+    }
+   }
+  }
+  if(active){
+   habitat(api,p,.154,orbit,t*.21,6,rank,col)
+   if(rank>2)api.ring(p,.144,.0016,col,orbit,.83)
+  }else api.ring(p,.151,.0016,'#5882ac',orbit,.36)
+ }
  function sector(api,s,t,map,accent){
   const hubs=map.hubs,phase=s.phase
+  const openCount=s.routes.filter(Boolean).length
+  beacon(api,origin,.102,gold)
+  habitat(api,origin,.196,[.49,.08,-.32],t*.17,7,openCount,accent)
+  api.ring(origin,.173,.005,gold,[.49,.08,-.32],.71)
+  const relays=[]
   for(let i=0;i<7;i++){
    const {pos:p,curve,orbit}=hubs[i],col=routeColors[i],n=s.routes[i],rank=s.core.nodes[i]
    const inFlight=s.flight?.id===i,open=n||inFlight
-   beacon(api,p,open?.047:.031,col)
-   const rad=.11+rank*.008,m=matrix(...orbit)
-   api.ring(p,rad,.002,open?col:'#3f6482',orbit,.36)
-   if(rank>2)api.ring(p,rad*.79,.002,accent,orbit,.66)
-   if(i===5)beacon(api,add(p,polar(m,.082,t*.29)),.021,gold)
-   for(let j=0;j<rank;j++){
-    const q=add(p,polar(m,rad,t*.23+j*tau/rank))
-    api.box(q,[.014,.026,.014],white,orbit,.76);api.point(q,.027,col,.8)
+   outpost(api,p,orbit,i,rank,open,col,t)
+   if(n){
+    // Keep the clickable relay detached from the destination in screen space.
+    const q=hubs[i].relay
+    const top=add(q,[0,.085,0]),bottom=add(q,[0,-.077,0])
+    api.rod(bottom,top,.013,white,.43)
+    api.rod(add(q,[-.052,0,0]),add(q,[.052,0,0]),.009,copper,.38)
+    api.ring(q,.052,.005,rank?gold:indigo,[.21,.06,.24],.57)
+    beacon(api,top,.019,rank?accent:indigo)
+    api.line(bottom,p,col,.34)
+    relays.push([q,.1,'node-'+i,'Relais de '+routeNames[i],'Balise '+rank+' / 6'])
    }
-   lineArc(api,curve,16,open?accent:indigo,open?.49:.1)
-   if(n)for(let k=0;k<Math.min(n,3);k++)travel(api,curve,t*(.075+.013*rank)+i*.19+k*.31,col,.021)
+   lineArc(api,curve,16,inFlight?gold:open?accent:indigo,inFlight?.94:open?.49:.19)
+   if(n)for(let k=0;k<Math.min(n,3);k++){
+    const u=(t*(.075+.013*rank)+i*.19+k*.31)%1
+    travel(api,curve,u,col,.021)
+    if(!k&&u>.15&&u<.91)courier(api,curve,u,.037,col)
+   }
    if(inFlight){
-    const u=1-s.flight.left/(14+i*2)
-    travel(api,curve,u,white,.045,12)
-    api.ring(curve(u),.058,.003,gold,orbit,.95)
+    const duration=(14+i*2)*(s.genes?.picks.includes(17)?.5:1)
+    const u=Math.max(0,1-s.flight.left/duration)
+    travel(api,curve,u,white,.038,12)
+    courier(api,curve,u,.102,accent,Math.min(4,s.fleet[2]))
+    api.ring(curve(u),.099,.003,gold,orbit,.95)
    }
    if(rank&&s.core.nodes[(i+1)%7]){
     const link=berth(p,hubs[(i+1)%7].pos,.075)
     lineArc(api,link,9,col,.28);travel(api,link,t*.10+i*.18,mint,.017,4)
    }
-   api.label(p,routeNames[i],inFlight?'Arrivée dans '+Math.ceil(s.flight.left)+' s':n?'Balise '+rank+' / 6 · '+n+(n===1?' vol':' vols'):'Route à ouvrir dans Atlas')
+   mark(api,p,.158,'ship-'+i,routeNames[i],inFlight?'Arrivée dans '+Math.ceil(s.flight.left)+' s':n?'Balise '+rank+' / 6 · '+n+(n===1?' vol':' vols'):'Route à ouvrir')
   }
+  for(const record of relays)mark(api,...record)
   if(phase>=9){
    const f=Math.min(8,s.mapRun?.cleared||0)/8
    const pos=[.16+.58*(1-f),.36+.013*cos(t*.45),.18+.13*sin(f*Math.PI)]
@@ -181,9 +288,11 @@ window.DeepSpaceModels=(()=>{
    }
   }
   if(main){
+   // Each flag has its own longitude. This keeps small satellites distinct
+   // from the inner bulge at the initial camera bearing.
    for(let i=0;i<8;i++){
-    const d=.29+.083*i+.034*r(),a=pattern(d,i%arms)
-    const p=star(d,a,.045)
+    const d=.54+.089*(i%3)+.052*r(),a=i*tau/8+.15+r()*.13
+    const p=star(d,a,.075)
     map.hubs.push({pos:p,curve:berth(origin,p,.09+.025*i)})
     for(let j=0;j<31;j++)map.dot(add(p,jitter(r,.08)),.005+r()*.012,i%2?rose:ice,.51)
    }
@@ -195,19 +304,45 @@ window.DeepSpaceModels=(()=>{
   spiral(map,r,center,1.67,plane,5170,2+Math.floor(3*r()),r()*tau,true)
  }
  function galaxy(api,s,t,map,accent){
-  const cleared=s.mapRun?.cleared||0
+  const m=s.mapRun,cleared=m?.cleared||0,pass=cleared%8
   const spread=Math.min(8,Math.floor(Math.log10(1+s.a[4])/3))
   for(let i=0;i<8;i++){
-   const {pos,curve}=map.hubs[i],open=i<cleared
-   if(i<spread||open){
-    lineArc(api,curve,18,open?accent:blue,.20)
-    travel(api,curve,t*(.055+.002*Math.min(20,s.depth))+i*.24,open?gold:blue,.023)
+   const {pos,curve}=map.hubs[i],open=i<pass,now=i===pass,col=now?gold:open?accent:blue
+   if(i<spread||open||now){
+    lineArc(api,curve,18,col,now?.56:.29)
+    const u=(t*(.055+.002*Math.min(20,s.depth))+i*.24)%1
+    travel(api,curve,u,col,.023)
+    if(open&&u>.15&&u<.91)courier(api,curve,u,.043,accent)
    }
-   if(open||i===cleared){
-    beacon(api,pos,.017,open?accent:gold)
-    if(!open)api.ring(pos,.048+.012*sin(t*2),.0025,gold,[.7,.1,.4],.9)
+   beacon(api,pos,now?.035:.024,col)
+   if(open){
+    habitat(api,pos,.085,[.7,.11,.4],t*.31,5,5,accent)
+    const next=map.hubs[i+1].pos,link=berth(pos,next,.11)
+    lineArc(api,link,11,accent,.37)
+    travel(api,link,.124*t+i*.35,accent,.018)
    }
-   api.label(pos,sectorNames[i],open?'Secteur libéré':i===cleared?'Prochain secteur':'Au-delà de la flotte')
+   if(now){
+    const fighting=m?.mode==='fight',atRisk=m?.mode==='rescue'
+    const shade=fighting||atRisk?rose:gold
+    api.ring(pos,.127+.016*sin(t*2),.003,shade,[.7,.1,.4],.93)
+    api.ring(pos,.093,.003,shade,[.7,.1,.4],.8)
+    const patrol=matrix(.53,.13,.43)
+    const orbit=u=>add(pos,polar(patrol,.193,u*tau))
+    const u=t*.087
+    courier(api,orbit,u,.072,accent,m?.fight?.boost?4:2)
+    if(fighting){
+     const enemy=orbit(u+.45)
+     courier(api,orbit,u+.45,.062,rose)
+     const strike=berth(orbit(u),enemy,.04)
+     if(m.fight.action==='shield')api.ring(orbit(u),.077,.004,ice,[t,.3,.22],1)
+     if(m.fight.action==='beam')api.line(orbit(u),enemy,ice,.7)
+     travel(api,strike,t*1.4,ice,.028,5)
+     travel(api,strike,1-t*.88,rose,.021,4)
+    }
+   }
+   const detail=now?(m?.mode==='fight'?'Contact · coque '+m.hp:m?.mode==='won'?'Prochain secteur':'Flotte · coque '+(m?.hp??15)):
+    open?'Secteur libéré':'Au-delà de la flotte'
+   mark(api,pos,now?.16:.099,'sector-'+i,sectorNames[i],detail)
   }
  }
  function buildCluster(map,r){
@@ -215,7 +350,7 @@ window.DeepSpaceModels=(()=>{
   const plane=matrix(.37,.26,-.13)
   for(let i=0;i<13;i++){
    const angle=i*2.4+.22*r()
-   const p=polar(plane,.52+.154*i,angle,(r()-.5)*.81)
+   const p=i<3?polar(plane,.93,i*tau/3-.54,(r()-.5)*.27):polar(plane,.7+.154*i,angle,(r()-.5)*.81)
    const m=matrix(.16+.96*r(),r()*tau,(r()-.5)*1.5)
    spiral(map,r,p,.28+r()*.21,m,510-22*i,2+i%3,tau*r())
    map.hubs.push({pos:p,curve:berth(i<4?origin:map.hubs[i-4].pos,p,(r()-.38)*.33)})
@@ -227,7 +362,7 @@ window.DeepSpaceModels=(()=>{
  }
  function cluster(api,s,t,map,accent){
   const c=s.core,linked=c.generations>=3?Math.min(13,3+c.far.epoch):0
-  const rates=window.Phare.networkRates(c,s)
+  const rates=window.Phare.networkRates(c,s),targets=window.Phare.targetCost(c)
   const old=s.voyage?.n||0
   for(let i=0;i<map.hubs.length;i++){
    const {pos:p,curve}=map.hubs[i]
@@ -237,15 +372,28 @@ window.DeepSpaceModels=(()=>{
      const traffic=Math.log2(1+rates[i])
      const count=Math.min(7,Math.ceil(traffic))
      for(let j=0;j<count;j++)travel(api,curve,t*.092+i*.19+j/count,i===c.far.boost?gold:accent,.023)
-     api.ring(p,.087,.003,i===c.far.favored?gold:accent,[.71,.26,.23],.81)
+     const r=.152+Math.min(.075,c.far.levels[i]*.008),col=i===c.far.boost?gold:accent
+     habitat(api,p,r,[.71,.26,.23],t*(.1+.043*i),9,Math.ceil(9*c.far.sites[i]/targets[i]),col)
+     const rot=[.57+i*.26,t*.08,.42],ring=matrix(...rot)
+     for(let j=0;j<Math.min(5,c.far.workers[i]);j++){
+      const orbit=u=>add(p,polar(ring,r*1.5,u*tau))
+      const u=t*.089+j/Math.min(5,c.far.workers[i])
+      if(!j)courier(api,orbit,u,.052,col)
+      else beacon(api,orbit(u),.015,col)
+     }
+     if(c.far.special===i)api.ring(p,r*1.23,.004,rose,rot,.91)
+     if(c.far.favored===i)api.ring(p,r*.86,.003,gold,[.71,.26,.23],.86)
     }else{
      travel(api,curve,t*(.067+.04*(i%3))+i*.19,accent,.021)
      if(c.generations>i+3)travel(api,curve,.48+t*.068+i*.1,gold,.013,4)
     }
     if(old>i)api.glow(p,.146,rose,.29)
    }
-   if(i<6)api.label(p,clusterNames[i],i>=linked?'En attente de liaison':
-    i<3?window.Phare.fields[i]+' · '+flux(rates[i])+' / s':'Relié au réseau des colonies')
+   if(i<3){
+    if(!linked)api.ring(p,.158,.005,ice,[.71,.26,.23],.62)
+    mark(api,p,.19,'service-'+i,clusterNames[i],!linked?'En attente de liaison':
+     window.Phare.fields[i]+' · '+flux(rates[i])+' / s')
+   }else if(i<6)api.label(p,clusterNames[i],i>=linked?'En attente de liaison':'Relié au réseau des colonies')
   }
  }
  function buildWeb(map,r,level){
@@ -302,11 +450,69 @@ window.DeepSpaceModels=(()=>{
    const p=add(curve(r()),jitter(r,.96))
    map.halo(p,.24+r()*.53,i%3?b:a,.048)
   }
+  // Keep the commissioning yards in the foreground on each new filament.
+  // The permanent web behind them still shows every completed contract.
+  const floor=matrix(.18,.32,(r()-.5)*.24)
+  map.yards=[-1,0,1].map(j=>floor(.79*j,.03,.46))
+  map.lines=[[-.78,.74],[.78,.74],[-.78,-.74],[.78,-.74]].map(([x,y])=>floor(x,y,.23))
+  map.lanes=map.lines.map((p,i)=>map.yards.map(q=>berth(p,q,i%2?.13:-.13)))
+ }
+ function construction(api,s,t,map,accent,col){
+  const X=window.Expansion,x=s.expansion,net=X.rates(s).net,labels=X.labels(x)
+  const order=X.order(x),cap=X.cap(x),target=x.active<0?[0,1,2].find(i=>!X.done(x,i)):x.active
+  for(let i=0;i<4;i++){
+   const p=map.lines[i],n=x.lvl[i],r=.148+.03*n/cap,focus=x.focus===i
+   const tint=x.pulse>0||focus?gold:accent,axis=[.38,.29,.31*(i%2?1:-1)]
+   const at=matrix(...axis),dock=(a,b,c)=>add(p,at(a,b,c))
+   habitat(api,p,r,axis,t*(i%2?.16:-.16),8,Math.ceil(8*n/cap),tint)
+   api.rod(dock(0,-.116,0),dock(0,.122,0),.029,'#6a859c',.19)
+   api.rod(dock(0,.039,0),dock(0,.068,0),.067,copper,.48)
+   const lamps=2+Math.min(i+1,3)
+   for(let j=0;j<lamps;j++){
+    const theta=j*tau/lamps+t*.32,position=add(p,polar(at,.079,theta))
+    api.box(position,[.055,.084+.065*n/cap,.055],'#abc2ce',axis,.18)
+    api.point(add(position,at(0,.057+.034*n/cap,0)),.028,tint,.93)
+   }
+   beacon(api,dock(0,.137,0),.034,tint)
+   if(focus)api.ring(p,r*1.22,.0037,gold,axis,.92)
+   if(x.pulse>0)api.glow(p,.41,gold,.82)
+   if(target!=null){
+    const curve=map.lanes[i][target]
+    if(X.need(x,target,i)>.00001){
+     const count=Math.max(1,Math.min(4,Math.ceil(Math.log2(1+net[i])*.42)))
+     lineArc(api,curve,14,tint,.45)
+     for(let q=0;q<count;q++){
+      const u=(t*(.078+.018*i)+q/count)%1
+      travel(api,curve,u,tint,.024,5)
+      if(q===0)courier(api,curve,u,.052,tint)
+     }
+    }
+   }
+   mark(api,p,.183,'line-'+i,labels[i],'Niv. '+n+' · '+flux(net[i])+' / s'+(focus?' · priorité':''))
+  }
+  for(let i=0;i<3;i++){
+   const p=map.yards[i],done=X.done(x,i),progress=X.progress(x,i)
+   const active=i===target,tint=done?mint:active?gold:col
+   const axis=[1.29,.34,.11],m=matrix(...axis)
+   api.ring(p,.123,.009,done?mint:'#5a7495',axis,.47)
+   const count=Math.round(progress*24)
+   for(let j=0;j<count;j++){
+    const pos=a=>add(p,polar(m,.124,a*tau/24))
+    api.rod(pos(j),pos(j+.81),.009,tint,.86)
+   }
+   for(let k=0;k<4;k++){
+    const rot=[axis[0],axis[1],axis[2]],a=t*.12+k*Math.PI*.5
+    api.box(add(p,polar(m,.143,a)),[.032,.042,.032],tint,rot,.61)
+   }
+   beacon(api,p,active?.052:.033,tint)
+   if(active)api.glow(p,.43,tint,.42+.14*sin(t*2))
+   mark(api,p,.152,'order-'+i,'Quai '+(i+1),order[i+2]+' · '+(done?'Livré':Math.floor(progress*100)+' %'))
+  }
  }
  function web(api,s,t,map,level,accent){
   const era=(level-6)%8,region=Math.floor((level-6)/8),[name,a,b,c]=themes[era]
   const x=s.expansion,current=window.Expansion.on(s)&&x.n>=5*(level-6)&&x.n<5*(level-5)
-  const net=current?window.Expansion.rates(s).net:null
+  if(current)construction(api,s,t,map,accent,c)
   const complete=Math.max(0,Math.min(15,x.completed-15*(level-6)))
   const open=Math.round(map.hubs.length*complete/15)
   const speed=.034+Math.min(.08,Math.log10(1+x.shipped)*.003)
@@ -317,22 +523,8 @@ window.DeepSpaceModels=(()=>{
     travel(api,curve,t*speed+i*.36,accent,.016)
     api.glow(p,.17+.05*sin(i+t),col,.31)
    }
-   if(i<4){
-    const title=current?window.Expansion.labels(x)[i]:name+' '+(i+1)
-    const detail=current?'Niv. '+x.lvl[i]+' · '+flux(net[i])+' / s'+(x.focus===i?' · priorité':''):'Galaxie '+(region+1)+' · '+complete+' / 15 chantiers'
-    if(current){
-     const n=x.lvl[i],r=.062+.001*n
-     api.ring(p,r,.0027,i===x.focus?gold:accent,[.64,i,.22*i],.94)
-     const count=Math.min(6,Math.ceil(Math.log2(1+net[i])*.42))
-     if(i>=open)lineArc(api,curve,12,accent,.22)
-     for(let q=0;q<count;q++){
-      const u=t*(.068+.008*i)+q/count
-      travel(api,curve,u,accent,.02,3)
-     }
-     if(x.pulse>0)api.glow(p,.26,gold,.55)
-    }
-    api.label(p,title,detail)
-   }else if(i>6&&i<10)api.label(p,name+' '+(i+1),i<open?'Chantier livré':'En cours de raccordement')
+   if(!current&&i<4)api.label(p,name+' '+(i+1),'Galaxie '+(region+1)+' · '+complete+' / 15 chantiers')
+   else if(!current&&i>6&&i<10)api.label(p,name+' '+(i+1),i<open?'Chantier livré':'En cours de raccordement')
   }
  }
  function cell(seed,level){

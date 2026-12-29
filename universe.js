@@ -108,8 +108,33 @@ function buyUnit(s,i,bulk=1,budget=s.a[0]){
 function secret(s,k,t){if(!s.flags.includes(k)){s.flags.push(k);remember(s,t)}}
 function routes(s){return s.routes.filter(Boolean).length}
 const kept=s=>100-sum(s.split);
+// Tenders travel for three simulated seconds, even across a save or a closed tab.
+// There is one unit per early production milestone. The fleet is optional.
+function tenderCount(s){return s.counts[0]||s.phase?1+Number(s.phase>=1)+Number(s.phase>=2):0}
+function tenderOrder(s,ids,target){
+ if(s.pending||!Number.isInteger(target)||target<0||target>Math.min(4,s.phase+1))return false
+ let changed=false
+ for(const i of ids){
+  if(!Number.isInteger(i)||i<0||i>=tenderCount(s))continue
+  const old=s.tenders?.[i]
+  if(old?.target===target)continue
+  s.tenders??={}
+  s.tenders[i]={from:old?.target??-1,target,arrival:s.time+3}
+  changed=true
+ }
+ return changed
+}
+function tenderBoost(s,k){
+ if(!s.tenders)return 1
+ let n=0
+ for(let i=0;i<tenderCount(s);i++){
+  const u=s.tenders[i]
+  if(u?.target===k&&s.time>=u.arrival)n++
+ }
+ return 1+[0,.24,.39,.48][n]
+}
 function efficiency(s){
- return Gene.raw(s)*(s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
+ return tenderBoost(s,1)*Gene.raw(s)*(s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
  *(relic(s,2)&&kept(s)>=60?2.4:1)*(relic(s,3)?1.2**s.counts.filter(n=>n>=5).length:1)
  *(relic(s,7)&&s.since>=12?2:1)*(tech(s,7)?1+Math.log10(1+s.city)*.28:1)
  *(s.routes[0]?1.65:1)*(tech(s,10)?1+routes(s)*.35:1)*(1+sum(s.played)*.025)
@@ -118,7 +143,7 @@ function efficiency(s){
 function machineRate(s,i){const n=s.counts[i];return machines[i][2]*2**Math.floor(n/group(s))*(relic(s,13)&&n>=10?3:1)}
 function gross(s){return s.counts.reduce((x,n,i)=>x+n*machineRate(s,i),0)*efficiency(s)}
 function impulse(s){
- return Gene.impulseFactor(s)*(1+gross(s)*.115)*(1+.4*s.rank[1])*(tech(s,0)?2:1)*(relic(s,1)?3:1)*
+ return tenderBoost(s,0)*Gene.impulseFactor(s)*(1+gross(s)*.115)*(1+.4*s.rank[1])*(tech(s,0)?2:1)*(relic(s,1)?3:1)*
  (s.heat>=50?(relic(s,10)?5:1.55):1)*(s.pulseMode==='call'?2:1);
 }
 function credit(s,n){s.a[0]+=n;s.total+=n;while(s.read<messages.length&&s.total>=messages[s.read][0])remember(s,messages[s.read++][1])}
@@ -146,11 +171,11 @@ function flows(s){
  const depth=(1+s.depth)**1.25;
  const feed=raw?Math.pow(2.23,stage-2)*clamp((raw/machines[stage][2])**.255,0,6)*mult*depth:0;
  const [listen,trade,forge]=s.split;
- const reads=Gene.read(s)*feed*(listen/25)*(tech(s,1)?2:1)*(s.routes[2]?2:1)*(s.endings.includes(0)?1.4:1)*(relic(s,6)&&listen>=30?2:1);
+ const reads=tenderBoost(s,2)*Gene.read(s)*feed*(listen/25)*(tech(s,1)?2:1)*(s.routes[2]?2:1)*(s.endings.includes(0)?1.4:1)*(relic(s,6)&&listen>=30?2:1);
  const demand=[[1.35,1,.48],[1.3,1.8,.95],[1.2,1.5,2.4]][mkt(s)][s.price];
- const income=Gene.trade(s)*(1+s.core.power[0]*.05)*feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
+ const income=tenderBoost(s,3)*Gene.trade(s)*(1+s.core.power[0]*.05)*feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
  const burn=feed*(forge/25)*.34;
- const efficiencyForge=Gene.forge(s)*(tech(s,5)?2:1)*(s.routes[3]?2:1);
+ const efficiencyForge=tenderBoost(s,4)*Gene.forge(s)*(tech(s,5)?2:1)*(s.routes[3]?2:1);
  const replica=swarm(s);
  return {raw,net:raw*kept(s)/100,reads,income,burn,plates:burn*efficiencyForge,replica}
 }

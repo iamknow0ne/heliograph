@@ -14,21 +14,107 @@ window.ObservatoryModels=(()=>{
   const u=cos(yaw),v=sin(yaw),a=cos(pitch),b=sin(pitch)
   return (x,y,z)=>[base[0]+u*x+v*(a*z+b*y),base[1]+a*y-b*z,base[2]-v*x+u*(a*z+b*y)]
  }
+ // One transform for geometry, annotations and interaction volumes. The
+ // lantern is closest at ignition, then the extending panels need more room.
  function beacon(A,s,t,seed,path,accent){
-  const {box,rod,sphere,ring,point,line,glow,label}=A
   const p=s.phase,heat=s.heat*.01,grain=s.total>0,busy=p>=1
+  const scale=1.38-.24*min(1,s.counts[0]/12)
+  const w=v=>[v[0]*scale,v[1]*scale,v[2]*scale]
+  const box=(v,size,c,r=zero,e=0)=>A.box(w(v),w(size),c,r,e)
+  const rod=(a,b,r,c,e=0)=>A.rod(w(a),w(b),scale*r,c,e)
+  const ring=(v,r,b,c,rot,e=0)=>A.ring(w(v),scale*r,scale*b,c,rot,e)
+  const sphere=(v,r,c,e=0)=>A.sphere(w(v),r*scale,c,e)
+  const point=(v,r,c,e=1)=>A.point(w(v),r*scale,c,e)
+  const glow=(v,r,c,e=1)=>A.glow(w(v),r*scale,c,e)
+  const line=(a,b,c,e=1)=>A.line(w(a),w(b),c,e)
+  const pick=(v,r,key,title,detail)=>{
+   if(A.pick)A.pick(w(v),scale*r,key,title,detail)
+   else if(busy)A.label(w(v),title,detail)
+  }
   const spark=s.vent>0?ice:heat>.55?red:gold
-  const spin=t*(.16+(s.tech.length*.006)),sweep=t*.87
+  const spin=t*(.16+(s.tech.length*.006)),sweep=.87*t-.29
+  const burst=grain?max(0,1-(s.since||0)*1.8):0
   const light=(pos,r,c)=>{sphere(pos,r,c,1);point(pos,r*4.5,c,.75)}
   const plate=(h,r,d,c,e=0)=>rod(y(h-d*.5),y(h+d*.5),r,c,e)
   const tor=(h,r,d,c,e=0)=>ring(y(h),r,d,c,zero,e)
+  // The brass astrolabe is bolted to the back of the lantern. Its pointers
+  // advance around a graduated, geared track as the generator turns.
+  const base=[-.184,-.138,-.46],pitch=1.31+.048*sin(t*.17),yaw=.38
+  const arch=frame(base,pitch,yaw),rot=[pitch,yaw,0]
+  const dial=(a,r,h=0)=>arch(r*cos(a),h,r*sin(a))
+  const orbit=.90
+  ring(base,orbit,.023,dark,rot)
+  ring(arch(0,.022,0),orbit,.011,brass,rot,.16)
+  ring(base,orbit+.038,.004,ivory,rot,.21)
+  ring(base,orbit-.066,.004,brass,rot,.25)
+  ring(arch(0,-.076,0),orbit+.098,.004,spark,rot,.58)
+  for(let i=0;i<96;i++){
+   const a=turn*i/96-.14*t,major=i%8===0
+   if(major){
+    rod(dial(a,.819,.023),dial(a,.964,.023),.009,brass)
+    rod(dial(a,.873,.023),dial(a,.899,.038),.017,ivory)
+    light(dial(a,.973,.024),.011,i%3?accent:white)
+   }else line(dial(a,i%2?.859:.837,.022),dial(a,.892,.022),ivory,i%2?.44:.75)
+  }
+  for(let i=0;i<3;i++){
+   const a=.23*t+turn*i/3
+   for(let j=0;j<20;j++){
+    const b=a+j*.041
+    rod(dial(b,.77,.024),dial(b+.041,.77,.024),.007,j%5?brass:ivory,.18)
+    point(dial(b,.807,.032),.013,spark,.35+j*.032)
+   }
+   rod(dial(a,.77,.024),dial(a,.90,.024),.012,steel)
+   const tip=dial(a,.77,.026)
+   sphere(tip,.029,brass)
+   light(dial(a,.77,.054),.016,accent)
+   glow(tip,.16,accent,.58)
+  }
+  for(const sign of [-1,1]){
+   for(const h of [-1,1]){
+    const arm=arch(sign*.57,0,h*.57),elbow=arch(sign*.365,.054,h*.409)
+    rod(arm,elbow,.019,steel)
+    rod(elbow,[sign*.17,h*-.264,-.119],.012,brass)
+    sphere(elbow,.028,brass)
+   }
+  }
+  // A transfer station moves slowly along the fine outer rail.
+  if(p>=3){
+   const a=PI+.68+.22*sin(t*.071),v=dial(a,.997,-.076)
+   sphere(v,.077,dark)
+   ring(v,.101,.006,brass,rot,.2)
+   for(const sign of [-1,1]){
+    const q=dial(a+sign*.144,.997,-.076)
+    rod(v,q,.011,ivory)
+    box(q,[.084,.18,.029],solar,[0,yaw,sign*.15],.32)
+   }
+   light(dial(a,.997,0),.026,gold)
+   glow(v,.27,spark,.7)
+   pick(v,.133,'buy-3','Centrale',s.counts[3]+' en service')
+  }
+  // Radial wake of a captured pulse. Points and arcs lie in the same
+  // inclined plane as the hands of the instrument.
+  if(burst>0){
+   for(let i=0;i<90;i++){
+    const a=turn*i/90,r=.19+(1-burst)*1.15
+    line(dial(a,r,.53),dial(a+turn/90,r,.53),spark,burst)
+    point(dial(a,r,.53),.074,spark,burst*.42)
+   }
+  }
+  for(let i=0;i<124;i++){
+   const a=bit(seed,i)*turn+t*.032+(i%6)*.031*t
+   const r=.33+bit(seed,121+i)*1.01
+   const v=dial(a,r,.52+sin(i*4.1+t*.18)*.56)
+   point(v,.009+.019*bit(seed,260+i),i%4?gold:ice,.33+.19*sin(i+t*2))
+  }
   // Biconvex stepped Fresnel lens, core and two insulated collars.
   plate(0,.044,.39,white,1)
-  sphere(zero,.105+.009*sin(2*t),spark,1)
-  glow(zero,.48,spark,.35+.08*sin(t*3))
+  sphere(zero,.126+.009*sin(2*t),white,1)
+  glow(zero,.88,spark,.52+.1*sin(t*3))
+  glow(rad(1.16,.19),.53+.38*burst,spark,.65+.21*burst)
+  point(rad(1.16,.185),.14+.09*burst,white,.78)
   for(let i=-5;i<=5;i++){
    const h=i*.029,r=.17-.0026*i*i
-   tor(h,r,.009,i%2?spark:white,.9)
+   tor(h,r,.009,i%2?spark:white,.95)
    if(i%2===0)tor(h+.011,r+.005,.0028,brass,.55)
   }
   for(const sign of [-1,1]){
@@ -52,11 +138,14 @@ window.ObservatoryModels=(()=>{
   // Opposed rotating beams. No opaque cone blocking the far side of the glass.
   for(const sign of [-1,1]){
    const a=sweep+(sign<0?PI:0),v=rad(a,.19)
-   glow(v,.19,white,.8)
-   for(let j=-2;j<=2;j++)line(v,rad(a+j*.019,1.63,j*.036),spark,j===0?.85:.19)
-   for(let j=0;j<20;j++){
-    const u=(j/20+t*.65)%1
-    point(rad(a,.192+u*1.49),.034+.058*u,spark,.58*(1-u))
+   glow(v,.29,white,.87)
+   for(let j=-2;j<=2;j++)line(v,rad(a+j*.025,1.77,j*.05),spark,j===0?.94:.19)
+   for(let j=0;j<44;j++){
+    const u=(j/44+t*.65)%1
+    const q=rad(a,.192+u*1.58)
+    point(q,.057+.168*u,spark,(.42+burst*.35)*(1-u))
+    point(add(q,y(.13*u*sin(j*9))),.016,spark,.82*(1-u))
+    if(j%2===0)glow(q,.27+.16*u,spark,.22*(1-u))
    }
   }
   // Brass lantern roof, ribbed eaves, crown and radio mast.
@@ -71,7 +160,11 @@ window.ObservatoryModels=(()=>{
   plate(.432,.043,.09,steel)
   rod(y(.45),y(.736),.008,ivory)
   for(let i=0;i<3;i++)tor(.486+.043*i,.057-i*.011,.006,brass)
-  light(y(.738),.014,red)
+  light(y(.738),.017,red)
+  glow(y(.738),.185,spark,.85)
+  tor(.645,.082,.005,brass,.28)
+  tor(.645,.068,.003,white,.9)
+  for(let j=0;j<4;j++)rod(rad(j*PI/2+spin,.082,.645),y(.694),.004,brass)
   if(busy){
    for(let j=0;j<6;j++){
     const a=turn*j/6+spin*.6
@@ -96,17 +189,17 @@ window.ObservatoryModels=(()=>{
   glow(y(-.619),.19,ice,.68)
   for(let j=0;j<50;j++){
    const v=(j/50+t*.96)%1
-   point(rad(j*3.4,.066*(1-v),-.614-v*.37),.038,ice,.55*(1-v))
+   point(rad(j*3.4,.066*(1-v),-.614-v*.37),.057,ice,.65*(1-v))
   }
   // Photovoltaic petals. A new pair of wings and additional cells unfold
   // as the player purchases sails and refits the array.
   const blades=p>=5?6:p>=2?4:2
-  const cells=min(4,(grain?2:1)+floor(Math.sqrt(s.counts[0]/3)))
+  const cells=min(4,2+floor(Math.sqrt(s.counts[0]/2)))
   const azimuth=-.34+.16*sin(.12*t)
   for(let i=0;i<blades;i++){
    const a=azimuth+i*turn/blades
    const length=i%2&&blades===6?max(2,cells-1):cells
-   const tilt=.54*cos(a+.34)+.18*sin(.26*t+i)
+   const tilt=.64*cos(a+.34)+.15*sin(.26*t+i)
    const f=frame(y(-.305),tilt,-a),rot=[tilt,-a,0]
    rod(f(.24,0,0),f(.46+length*.172,0,0),.014,ivory)
    rod(f(.20,-.111,0),f(.468,0,0),.009,brass)
@@ -115,10 +208,10 @@ window.ObservatoryModels=(()=>{
     rod(f(.412,0,.137*sign),f(.421+length*.172,0,.137*sign),.005,brass)
     for(let n=0;n<length;n++){
      const x=.498+.172*n,z=.074*sign
-     box(f(x,0,z),[.161,.013,.121],(n+i)%2?solar:'#3878bb',rot,.14)
+     box(f(x,0,z),[.161,.013,.121],!s.counts[0]?'#634128':(n+i)%2?solar:'#258eb2',rot,.17)
      for(const side of [-1,1]){
       const h=.007*side
-      for(const d of [-.04,0,.04])line(f(x+d,h,z-.06),f(x+d,h,z+.06),ice,.5)
+      for(const d of [-.04,0,.04])line(f(x+d,h,z-.06),f(x+d,h,z+.06),s.counts[0]?ice:gold,.61)
       line(f(x-.08,h,z),f(x+.08,h,z),ice,.46)
      }
     }
@@ -131,12 +224,12 @@ window.ObservatoryModels=(()=>{
      point(f(.26+(1-u)*(.19+length*.172),.014,0),.022,accent,.87)
     }
    }
-   if(!i&&busy)label(f(.50+length*.068,0,0),'Voiles',s.counts[0]+' installées')
+   if(!i)pick(f(.47+length*.084,0,0),.205,'buy-0','Voiles',s.counts[0]+' installées')
   }
+  pick(y(.024),.263,'fire','Héliographe','Chaleur '+Math.round(s.heat)+' %')
   if(busy){
-   label(y(.06),'Héliographe','Chaleur '+Math.round(s.heat)+' %')
-   label(y(.642),'Antenne',s.counts[1]+' relais')
-   if(p>=2)label(y(-.51),'Optique',s.counts[2]+' lentilles')
+   pick(y(.569),.182,'buy-1','Antenne',s.counts[1]+' relais')
+   if(p>=2)pick(y(-.47),.174,'buy-2','Optique',s.counts[2]+' lentilles')
   }
   if(path>=0){
    // Different silhouettes for solar, industry, computation and life.
@@ -165,7 +258,7 @@ window.ObservatoryModels=(()=>{
      glow(add(joint,y(.065)),.057,mint,.8)
     }
    }
-   if(busy)label(y(.41),['Couronne solaire','Docks industriels','Nœuds de calcul','Biosphères'][path],'Spécialisation')
+   if(busy&&!A.pick)A.label(w(y(.41)),['Couronne solaire','Docks industriels','Nœuds de calcul','Biosphères'][path],'Spécialisation')
   }
   // Pulses trace inclined trajectories around the lighthouse.
   for(let i=0;i<(busy?3:2);i++){
@@ -188,21 +281,50 @@ window.ObservatoryModels=(()=>{
  function rive(A,s,t,seed,path,accent){
   const {box,rod,sphere,planet,ring,point,line,glow,label}=A
   const p=s.phase,c=s.core,h=s.horizon
-  const center=[-.46,-.55,-.56],radius=.74
-  planet(center,radius,'#165273',seed)
+  const center=[-.57,-.28,-.35],radius=.86
+  planet(center,radius,'#105271',seed)
+  glow(center,radius*2.6,'#369bcc',.44)
+  const pick=(v,r,key,title,detail)=>{
+   if(A.pick)A.pick(v,r,key,title,detail)
+   else label(v,title,detail)
+  }
   const surface=(lat,lon,height)=>add(center,rad(lon,(radius+height)*cos(lat),(radius+height)*sin(lat)))
   // Rive's shore follows the planetary curvature. The three neighborhoods
   // have separate grids, and more lamps light up as their circuits recover.
-  const neighborhoods=[[.50,1.66],[.03,1.14],[-.27,1.62]]
+  const neighborhoods=[[.66,1.66],[.12,.95],[-.28,1.61]]
   neighborhoods.forEach(([lat,lon],n)=>{
    const powered=p>=3&&c.restored?.[n]
-   const strength=powered?1:p>=3?.35:p>=1?.08:.01
-   const color=n===1?ice:gold
+   const strength=powered?1:p>=3?.62:p>=1?.36:.01
+   const color=[gold,ice,mint][n]
    const a=surface(lat,lon,.002)
-   const top=surface(lat,lon,.063)
+   const top=surface(lat,lon,.121)
    rod(a,top,.009,steel)
    sphere(top,.006,color,.93)
    point(top,.032,color,.68)
+   const tangent=(ang,r,h)=>surface(lat+r*cos(ang),lon+r*sin(ang)/cos(lat),h)
+   // Each district has a relay landing pad embedded in its patch of coast.
+   // Concentric rings trace the current load while the circuit is charging.
+   const charge=powered?1:Math.min(1,(c.charge?.[n]||0)/[36,95,165][n])
+   const size=p>=3?1:.6
+   for(let j=0;j<32;j++){
+    const ang=j*turn/32
+    const edge=(u,r)=>tangent(u,r*size,.012)
+    if(j%8!==0)line(edge(ang,.151),edge(ang+turn/32,.151),color,.44)
+    if(j<charge*32)line(edge(ang,.136),edge(ang+turn/32,.136),color,.88)
+    if(j%4===0){
+     const spire=tangent(ang,.059*size,(.044+.024*bit(seed,n*12+j))*size)
+     rod(edge(ang,.059),spire,.012*size,hull)
+     point(spire,.015*size,color,strength*.83)
+     line(edge(ang,.059),edge(ang,.17),color,.69)
+    }
+   }
+   if(p>=3){
+    rod(a,surface(lat,lon,.053),.035,hull)
+    rod(surface(lat,lon,.053),surface(lat,lon,.078),.019,ivory)
+    sphere(top,.014,color,.83)
+    const title=['Port','Hôpital','Atelier'][n]
+    pick(surface(lat,lon,.045),.129,'core-restore-'+n,title,powered?'Réseau rétabli':'Charge '+floor(100*charge)+' %')
+   }
    for(let j=0;j<90;j++){
     const row=(j%6)-3,z=floor(j/6)-7
     const l=lat+row*.012+.022*sin(z*.5)+bit(seed,j)*.004
@@ -215,8 +337,18 @@ window.ObservatoryModels=(()=>{
      point(u,.009,color,.4+strength*.48)
     }
    }
-   if(powered)glow(surface(lat,lon,.012),.109,color,.28)
-   if(n===0&&p>=1)label(top,'Rive',p<3?'Tour sud':c.restored.filter(Boolean).length+' quartiers reliés')
+   if(powered)glow(surface(lat,lon,.036),.24,color,.58)
+   if(n===0&&p>=1&&p<3)label(top,'Rive','Tour sud')
+   if(p>=3){
+    const [lat2,lon2]=neighborhoods[(n+1)%3]
+    const route=u=>surface(lat+(lat2-lat)*u,lon+(lon2-lon)*u,.10+.088*sin(PI*u))
+    for(let k=0;k<22;k++)line(route(k/22),route((k+1)/22),color,powered?.71:.31)
+    for(let k=0;k<2;k++){
+     const u=(t*(.13+.023*c.power[n])+k*.5)%1
+     point(route(u),.028,color,.92)
+     for(let q=1;q<=5;q++)point(route(max(0,u-q*.016)),.019,color,(6-q)*.09)
+    }
+   }
   })
   // Distant settlements on the night side.
   for(let i=0;i<12;i++){
@@ -230,7 +362,7 @@ window.ObservatoryModels=(()=>{
   const activeRoutes=s.routes.map((opened,i)=>opened?i:-1).filter(i=>i>=0)
   const routeCount=activeRoutes.length
   for(let n=0;n<3;n++){
-   const r=.862+.195*n
+   const r=.974+.195*n
    const orbit=frame(center,.32+n*.50,.36+n*2.7)
    const at=a=>orbit(r*cos(a),0,r*sin(a))
    for(let j=0;j<68;j++)line(at(turn*j/68),at(turn*(j+1)/68),n===1?gold:ice,.24)
@@ -239,9 +371,12 @@ window.ObservatoryModels=(()=>{
     const b=at(a)
     const lit=i<2||c.nodes[activeRoutes[i-2]]>0
     const color=i<2?ice:gold
-    sphere(b,.015,ivory,.32)
-    rod(at(a-.031),at(a+.031),.005,brass)
-    for(const sign of [-1,1])box(at(a+.034*sign),[.019,.034,.013],solar,[0,-a,0],.34)
+    sphere(b,.018,ivory,.32)
+    rod(at(a-.047),at(a+.047),.005,brass)
+    for(const sign of [-1,1]){
+     box(at(a+.035*sign),[.022,.052,.016],solar,[0,-a,0],.34)
+     point(at(a+.055*sign),.012,ice,.77)
+    }
     if(lit){
      point(b,.053,color,.84)
      for(let j=1;j<=7;j++)point(at(a-.011*j),.014,color,(8-j)*.08)
@@ -268,6 +403,17 @@ window.ObservatoryModels=(()=>{
     const a=turn*i/8
     rod(pos(.135*cos(a),-.16,.135*sin(a)),pos(.465*cos(a),-.042,.465*sin(a)),size*.009,steel)
     point(pos(.465*cos(a),-.027,.465*sin(a)),.021*size,white,.84)
+    const pad=pos(.465*cos(a),-.05,.465*sin(a))
+    box(pad,[.059*size,.052*size,.059*size],i%2?steel:brass,rotation)
+    const nozzle=pos(.465*cos(a),-.101,.465*sin(a))
+    rod(pad,nozzle,.017*size,dark)
+    glow(nozzle,.105*size,ice,.92)
+    for(let j=0;j<6;j++){
+     const v=(j/6+t*1.58)%1
+     point(pos(.465*cos(a),-.106-v*.088,.465*sin(a)),.021*size,ice,.81*(1-v))
+    }
+    const u=a+t*.32
+    point(pos(.477*cos(u),-.055,.477*sin(u)),.026*size,white,.95)
    }
    for(let i=0;i<25;i++){
     const x=(i%5-2)*.124,z=(floor(i/5)-2)*.124
@@ -309,14 +455,14 @@ window.ObservatoryModels=(()=>{
     }
    }
    const name=id?'Cité jumelle':'Refuge'
-   label(pos(0,.25,0),name,tiles+' bâtiments')
+   pick(pos(0,.041,0),.35*size,'city-'+id,name,tiles+' bâtiments')
    return pos(0,.27,0)
   }
-  const main=[.765,.032,-.30],twin=[.535,.85,-.83]
-  const origin=surface(.50,1.66,.064)
+  const main=[.84,-.12,-.23],twin=[.70,.665,-.81]
+  const origin=surface(.66,1.66,.121)
   let dock=origin
-  if(p>=3)dock=city(main,.477,.28,1,0)
-  if(p>=15)city(twin,.31,.52,.71,1)
+  if(p>=3)dock=city(main,.562,.28,1.16,0)
+  if(p>=15)city(twin,.50,.52,.84,1)
   // Shipping lanes follow raised parabolic arcs, rather than cutting through
   // the planet. Their traffic reflects actual household and fleet growth.
   function lane(a,b,height,n,col){
@@ -330,6 +476,12 @@ window.ObservatoryModels=(()=>{
     const u=(t*.115+k/n)%1
     const pos=at(u)
     rod(at(max(0,u-.016)),at(max(.004,u)),.009,ivory,.52)
+    if(k%2===0){
+     const trail=at(max(0,u-.024))
+     rod(trail,pos,.012,brass,.3)
+     for(const sign of [-1,1])rod(trail,add(pos,[.008,0,.022*sign]),.004,steel)
+     glow(trail,.055,col,.7)
+    }
     point(pos,.029,col,.9)
     for(let i=1;i<6;i++)point(at(max(0,u-.008*i)),.013,col,.16*(6-i))
    }
@@ -360,7 +512,7 @@ window.ObservatoryModels=(()=>{
   sphere(m,.132,steel)
   ring(m,.19,.004,brass,[.45,.31,.36],.48)
   point(add(m,y(.134)),.027,white,.93)
-  if(p>=6)label(add(center,y(-.7)),'Réseau orbital',routeCount+' routes')
+  if(p>=6)label(add(center,y(-.86)),'Réseau orbital',routeCount+' routes')
  }
  return (api,s,t,level)=>{
   const path=s.genes?.path??-1,accent=tint[path]||ice,seed=s.core.key
