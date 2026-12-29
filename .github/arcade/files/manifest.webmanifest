@@ -1,0 +1,35 @@
+{
+  "name": "Heliograph",
+  "short_name": "Heliograph",
+  "theme_color": "#060d12",
+  "background_color": "#060d12",
+  "display": "standalone",
+  "id": "/heliograph/",
+  "scope": "./",
+  "start_url": "./",
+  "icons": [
+    {
+      "src": "home-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "home-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "Derrière la vitre, un point brille. Capte un premier grain et observe ce que la lumière révèle.",
+  "lang": "fr",
+  "categories": [
+    "games"
+  ]
+}
