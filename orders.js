@@ -8,7 +8,7 @@ window.Orders=(()=>{
   const [kind,idx]=pick?.key?.split('-')||[],i=Number(idx),p=s.phase,c=s.core,x=s.expansion
   const buy=id=>{
    const cost=priceOf(s,id),ok=s.counts[id]<650
-   action('make-'+id,'more','Construire une unité · '+machines[id][0],ok?fmt(cost)+' ϟ':'MAX',!ok||cost>s.a[0])
+   action('make-'+id,id===0?'sail':'buy','Construire une unité · '+machines[id][0],ok?fmt(cost)+' ϟ':'MAX',!ok||cost>s.a[0])
   }
   const fleet=()=>{if(tenderCount(s))action('fleet','fleet','Sélectionner tous les drones','×'+tenderCount(s))}
   const landing=()=>{if(p>=3)action('land-'+s.horizon.site,'city','Construire sur le refuge','Refuge')}
@@ -43,7 +43,7 @@ window.Orders=(()=>{
   }else if(kind==='fire'||!level){
    name=name||'Cœur solaire'
    const incoming=Object.values(s.tenders||{}).filter(u=>u.arrival>s.time).length
-   detail=incoming?incoming+' en transit':!tenderCount(s)?'Touche le cœur pour capter':s.tenders?'Sélectionne un drone pour le déplacer':'Envoie un drone vers une station'
+   detail=incoming?incoming+' en transit':!tenderCount(s)?'Touche le cœur pour capter':s.tenders?perks.map((v,k)=>tenderBoost(s,k)>1?v+' +'+Math.round((tenderBoost(s,k)-1)*100)+' %':'').filter(Boolean).join(' · '):'Envoie un drone vers une station'
    action('capture','fire','Capter une impulsion','+'+fmt(impulse(s)),s.vent>0)
    if(!s.phase||level===0)buy(0)
    fleet()

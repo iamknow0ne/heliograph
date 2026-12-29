@@ -26,8 +26,11 @@ window.Orbit=(()=>{
  const el=q=>observer.querySelector(q),canvas=el('canvas'),world=el('.scope-world'),meta=el('.scope-meta'),tray=el('.scope-cmd')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let z=0,target=0,yaw=.38,pitch=.32,maximum=-1,rotating=false,tags=true,selected='',level=-1,previous=0
- let draw,back,failed=false,game,tracking=true,full=false,ground=false,groundZoom=1,units=[],hover='',points=[],drag,notice,lastButtons='',lastDrones='',lastSize=0
+ let draw,back,failed=false,game,tracking=true,full=false,ground=false,groundZoom=1,units=[],hover='',points=[],drag,notice,lastButtons='',lastDrones='',slow=0,quickFrames=0,resolution=1,visible=true
  const hands=new Map(),pins=new Map()
+ if('IntersectionObserver' in window)new IntersectionObserver(items=>{
+  visible=items[0].isIntersecting
+ },{rootMargin:'32px'}).observe(glass)
  const active=()=>full
  const context=()=>({level,pick:points.find(l=>l.key===selected),ground,units})
  function feedback(text){
@@ -223,7 +226,7 @@ window.Orbit=(()=>{
      a.point(pos.map(n=>n*v),.03,accent)
     }
    }
-   a.pick(pos,i===3?.16:.11,['buy-3','city-0','buy-4','buy-'+Math.min(5,s.phase)][i],['Les miroirs','Rive','Le chantier','La géante'][i],
+   a.pick(pos,i===3?.16:.11,['buy-3','city-0','buy-4',s.phase>=5?'buy-5':'buy-2'][i],['Les miroirs','Rive','Le chantier','La géante'][i],
     [fmt(s.counts[4]||0)+' machines',fmt(s.city)+' foyers',fmt(s.a[3])+' plaques',routes(s)+' routes ouvertes'][i])
   }
   for(let i=0;i<520;i++){
@@ -249,7 +252,7 @@ window.Orbit=(()=>{
    points.push({...l,x,y,r:l.radius*h*camera.focal[1]/(2*d)})
   }
   const used=[],seen=new Set()
-  const pinWidth=w>700?90:66
+  const minEdge=w>540?56:42
   for(const pt of points){
    const {x,y,key,r}=pt
    if(seen.has(key))continue
@@ -272,19 +275,26 @@ window.Orbit=(()=>{
    b.style.setProperty('--diameter',clamp(r*2,22,82)+'px')
    const caption=b.lastElementChild
    if(caption.textContent!==text)caption.textContent=text
-   const right=x>w*.5,edge=Math.max(16,Math.min(66,r+12)),dx=right?-edge-pinWidth:edge
-   let loc
+   const pinWidth=clamp(17+text.length*(w>540?6.6:6),55,w>540?126:92)
+   const left=x<w*.5,dir=left?-1:1,edge=Math.max(20,Math.min(75,r+14))
+   const safe=level===0?.4:level===1?.36:.17
+   const gap=Math.min(w*.5-pinWidth-minEdge,Math.min(w,h)*safe)
+   let loc,dx
    if(show&&!ground){
-    for(const dy of [0,-30,30,-60,60]){
-     const px=x+dx,py=y+dy
-     if(px<4||px+pinWidth>w-5||py<51||py>h-50||used.some(([u,v])=>Math.abs(u-px)<pinWidth&&Math.abs(v-py)<27))continue
-     loc=[px,py];used.push(loc);break
+    const fixed=dir*Math.max(0,gap-Math.abs(x-w*.5))
+    const offsets=[dir*Math.max(Math.abs(fixed),edge),dir*edge,-dir*edge]
+    find:for(const reach of offsets)for(const dy of [0,-30,30,-60,60]){
+     const px=x+reach-(reach<0?pinWidth:0),py=y+dy
+     const bounds=Math.abs(h*.5-py)<85?minEdge:6
+     if(px<bounds||px+pinWidth>w-bounds||py<54||py>h-51||used.some(([u,v,n])=>u+ n+4>px&&u<px+pinWidth+4&&Math.abs(v-py)<27))continue
+     if(!active&&points.some(q=>q!==pt&&Math.abs(py-q.y)<17&&q.x>px-13&&q.x<px+pinWidth+13))continue
+     dx=px-x;loc=[px,py,reach];used.push([px,py,pinWidth]);break find
     }
    }
    caption.hidden=!loc
    if(loc){
     caption.style.left=dx+'px';caption.style.top=(loc[1]-y)+'px';caption.style.width=pinWidth+'px'
-    const line=b.firstElementChild,tx=right?-edge:edge,ty=loc[1]-y
+    const line=b.firstElementChild,tx=loc[2],ty=loc[1]-y
     line.style.width=hypot(tx,ty)+'px';line.style.transform='rotate('+Math.atan2(ty,tx)+'rad)'
    }
    b.firstElementChild.hidden=!loc
@@ -325,7 +335,7 @@ window.Orbit=(()=>{
  function frame(s,ms,tab){
   if(failed)return false
   if(tab===9&&!full){observer.hidden=true;glass.classList.remove('has3d');return false}
-  if(document.hidden)return true
+  if(document.hidden||!full&&!visible&&observer.dataset.ready)return true
   if(ms-previous<(reduced&&!hands.size?90:32))return true
   if(document.querySelector('dialog[open]')&&previous&&game===s)return true
   try{
@@ -336,11 +346,20 @@ window.Orbit=(()=>{
    glass.classList.add('has3d')
    const w=world.clientWidth,h=world.clientHeight
    if(!w||!h)return true
-   const dt=Math.min(.18,(ms-previous)/1000);previous=ms
+   const elapsed=ms-previous,dt=Math.min(.18,elapsed/1000);previous=ms
+   // Leave the HTML overlay at native resolution. Dampen long frame times on
+   // high-density displays and recover gradually when rendering gets cheaper.
+   if(!reduced&&elapsed<1200){
+    slow=elapsed>76?slow+1:Math.max(0,slow-1)
+    quickFrames=elapsed<45?quickFrames+1:0
+    if(slow>=12){resolution=Math.max(.56,resolution-.15);slow=0}
+    if(quickFrames>=150){resolution=Math.min(1,resolution+.1);quickFrames=0}
+   }
    if(limit(s)!==maximum){links(limit(s));if(tracking&&!ground)go(maximum)}
-   const dpr=Math.min(devicePixelRatio,1.7,Math.sqrt((full?1900000:1070000)/(w*h)))
-   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
-    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+   const dpr=Math.max(.84,Math.min(devicePixelRatio,1.7)*resolution)
+   const factor=Math.min(dpr,Math.sqrt((full?1900000:1070000)/(w*h)))
+   if(canvas.width!==Math.round(w*factor)||canvas.height!==Math.round(h*factor)){
+    canvas.width=Math.round(w*factor);canvas.height=Math.round(h*factor)
    }
    if(drag?.key==='fire'&&!drag.quick&&!units.length&&ms-drag.time>320){
     drag.fired=true;selected='fire';order('capture')
