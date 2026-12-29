@@ -31,7 +31,7 @@ window.FleetUI=(()=>{
  function focus(i){
   if(b&&b===N.field(s,i)&&v)return
   b=N.field(s,i);lastSound=b.serial;lastTap={};drag=null;hands.clear();box.hidden=true
-  v={index:i,x:0,z:0,zoom:1,clock:0,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
+  v={index:i,x:0,z:0,zoom:1,clock:0,join:true,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
  }
  function leave(){
   shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
@@ -88,6 +88,7 @@ window.FleetUI=(()=>{
   v.engaged=b.war
   v.clock=n.time
   if(N.field(s,v.index)!==b)focus(v.index)
+  if(v.join&&v.selected.length!==A.ships(b,0).length)select(A.ships(b,0).map(u=>u.id),true)
   const result=window.OrbitalMap.scene(s,w,h,yaw,pitch,v,depth,reduced?0:n.time,reduced)
   cam=result.cam
   root.classList.add('in-atlas');root.classList.toggle('near-orbit',!!cam)
@@ -120,7 +121,7 @@ window.FleetUI=(()=>{
   }
   if(key==='dest')pick(k?'ship-'+(k-1):'home')
   if(cmd==='defend'){enter(s,true);return}
-  if(cmd==='all')select(A.ships(b,0).map(u=>u.id))
+  if(cmd==='all')select(A.ships(b,0).map(u=>u.id),true)
   if(cmd==='shape'){b.formation=(b.formation+1)%3;feedback('Formation · '+A.formations[b.formation])}
   if(cmd==='hold'){A.command(b,v.selected,'hold');v.mode='move';feedback('Position maintenue')}
   if(cmd==='sweep'){v.mode=v.mode==='sweep'?'move':'sweep';if(v.mode==='sweep')feedback('Choisis la destination de l’assaut')}
@@ -133,7 +134,7 @@ window.FleetUI=(()=>{
   if(button&&!button.disabled)action(button.dataset.war)
  })
  window.addEventListener('keydown',e=>{
-  if(!shown||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return
+  if(!shown||root.hidden||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
@@ -152,7 +153,8 @@ window.FleetUI=(()=>{
   e.preventDefault();e.stopImmediatePropagation()
  },true)
  const picked=()=>A.ships(b,0).filter(u=>v.selected.includes(u.id))
- function select(ids){
+ function select(ids,join=false){
+  v.join=join
   v.selected=Array.from(new Set(ids)).filter(id=>A.byId(b,id)?.side===0)
   v.yard=false;v.mode='move'
  }

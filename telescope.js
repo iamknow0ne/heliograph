@@ -321,7 +321,7 @@ window.Orbit=(()=>{
   for(const [key,b] of pins)if(!seen.has(key)){b.remove();pins.delete(key)}
  }
  function controls(s){
-  const ctx=context(),v=menu(s,ctx)
+  const ctx=context(),v=window.FleetUI.active()?{name:'',detail:'',buttons:[]}:menu(s,ctx)
   meta.firstElementChild.textContent=v.name
   meta.lastElementChild.textContent=v.detail;meta.title=v.detail
   const sig=v.buttons.map(a=>a.cmd).join('|')
@@ -353,7 +353,7 @@ window.Orbit=(()=>{
  }
  function frame(s,ms,tab){
   if(failed)return false
-  if(tab===9&&!full){observer.hidden=true;glass.classList.remove('has3d');return false}
+  if(tab===9&&!full){if(window.FleetUI.active())window.FleetUI.leave();observer.hidden=true;glass.classList.remove('has3d');return false}
   if(document.hidden||!full&&!visible&&observer.dataset.ready)return true
   if(ms-previous<(reduced&&!hands.size?90:32))return true
   if(document.querySelector('dialog[open]')&&previous&&game===s)return true
