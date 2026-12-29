@@ -6,15 +6,23 @@ window.Hulls=(()=>{
  const fleets=[
   {shell:'#f3ebd7',plate:'#418196',keel:'#10253d',trim:'#efaf50',glass:'#157991',light:'#63fff1',drive:'#4ce3ff',core:'#e1ffff'},
   {shell:'#bd3444',plate:'#692239',keel:'#211529',trim:'#ff7445',glass:'#57192c',light:'#ff553e',drive:'#ff382d',core:'#ffca70'},
-  {shell:'#ba81ff',plate:'#743bb7',keel:'#23143d',trim:'#f1afff',glass:'#452276',light:'#dfa0ff',drive:'#ac6aff',core:'#ffedff'}
+  {shell:'#ba81ff',plate:'#743bb7',keel:'#23143d',trim:'#f1afff',glass:'#452276',light:'#dfa0ff',drive:'#ac6aff',core:'#ffedff'},
+  {shell:'#507de5',plate:'#23469c',keel:'#111a42',trim:'#73bbff',glass:'#304dbc',light:'#65a5ff',drive:'#3876ff',core:'#e2f5ff'},
+  {shell:'#e9ae42',plate:'#a04c1c',keel:'#402614',trim:'#fff9b5',glass:'#885920',light:'#efcb59',drive:'#ff9d24',core:'#ffffe4'},
+  {shell:'#ec81c1',plate:'#ae376e',keel:'#351338',trim:'#ffc7ee',glass:'#832a70',light:'#ec72bc',drive:'#fb4b9e',core:'#ffe8fc'},
+  {shell:'#83c15d',plate:'#32774c',keel:'#112f2b',trim:'#ceff86',glass:'#275944',light:'#94da72',drive:'#5cfa5f',core:'#f1ffbd'}
  ]
  const flanks=[-1,1]
+ const colors=['#ffbb8b','#ff715b','#ce9aff','#65a5ff','#efcb59','#ec72bc','#94da72']
+ const color=id=>window.Front?.colors?.[id]||colors[id]||colors[0]
  function draw(a,u,t,selected=false){
-  const {shell,plate,keel,trim,glass,light,drive,core}=fleets[u.faction||u.side]
+  const allied=!u.side&&u.ally
+  const flag=allied||u.faction||u.side
+  const {shell,plate,keel,trim,glass,light,drive,core}=fleets[allied?0:flag]||fleets[1]
   const yaw=u.yaw,C=cos(yaw)*.001,S=sin(yaw)*.001
   const phase=Number(u.id)*2.39996||0,thrust=min(1,max(0,(u.speed||0)/.34))
   const damage=min(1,max(0,(u.flash||0)*5))
-  const signal=selected?core:light
+  const signal=selected?core:allied?color(allied):light
   const p=(x,y,z)=>[u.x+x*C+z*S,(u.y||0)+y*.001,u.z+z*C-x*S]
   const panel=(x,y,z,w,h,d,c,turn=0,e=.18,slope=0)=>{
    a.box(p(x,y,z),[w*.001,h*.001,d*.001],damage>.72&&c===shell?'#ffdab3':c,[slope,yaw+turn,0],min(1,e+damage*.55))
@@ -261,12 +269,38 @@ window.Hulls=(()=>{
     break
    }
   }
-  if(u.faction===2&&u.kind<5){
-   // Prisme's raised diamond crest distinguishes its hulls from the Braises.
+  // The escort keeps Rive's ivory armour, with the donor's cap badge.
+  // Distinct silhouettes also identify factions when hues are hard to read.
+  if((flag>1||allied)&&u.kind<5){
    const y=u.kind===4?94:u.kind===0?28:44,r=u.kind===4?44:23
-   panel(0,y,-6,r,6,r,keel,PI/4)
-   panel(0,y+4,-6,r*.67,4,r*.67,light,PI/4,1)
-   beacon(0,y+7,-6,r*.47,core,.9)
+   const c=color(flag)
+   if(flag===2){
+    panel(0,y,-6,r,6,r,keel,PI/4)
+    panel(0,y+4,-6,r*.67,4,r*.67,c,PI/4,1)
+    beacon(0,y+7,-6,r*.47,core,.9)
+   }else if(flag===3){
+    // Marées, two raised swept foils.
+    for(const j of flanks){
+     panel(j*r*.54,y,-6,r*.33,8,1.8*r,c,j*.39,.95,-.23)
+     beacon(j*r*.8,y+5,9,r*.43,core)
+    }
+   }else if(flag===4){
+    hoop(0,y+4,-6,r*.97,3.8,c,1)
+    beacon(0,y+8,-6,r*.62,core)
+   }else if(flag===5){
+    // Three pearls wrap around the dorsal spine.
+    for(let i=0;i<3;i++){
+     const angle=i*2*PI/3
+     a.sphere(p(.62*r*cos(angle),y,-6+.62*r*sin(angle)),r*.00036,c,.96)
+    }
+    beacon(0,y+7,-6,r*.52,core)
+   }else if(flag===6){
+    for(const j of flanks){
+     panel(j*r*.53,y,-6,r*.53,6,r*1.72,c,-j*.69,.87,.29)
+     panel(j*r*.8,y+4,-11,r*.16,3,r*.97,core,-j*.69,.89,.29)
+    }
+   }else panel(0,y,-6,r*1.45,7,r*.46,c,0,1)
+   if(allied)a.glow(p(0,y+6,-6),r*.0036,c,.77)
   }
   if(damage>0){
    const r=[.082,.118,.098,.095,.189,.20,.11,.125,.12][u.kind]
@@ -282,5 +316,5 @@ window.Hulls=(()=>{
    }
   }
  }
- return {draw}
+ return {draw,color}
 })()

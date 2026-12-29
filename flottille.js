@@ -2,6 +2,7 @@
 // A single command strip on the observatory. Changing the lens never owns a timer.
 window.FleetUI=(()=>{
  const A=window.Armada,N=window.Navy,D=window.Front,F=window.Battlefield,{icon}=window.Cockpit
+ const G=window.Galaxy,C=window.Council
  const {max,min,hypot}=Math
  const clamp=(n,lo,hi)=>min(hi,max(lo,n))
  const root=document.querySelector('#telescope'),world=root.querySelector('.scope-world')
@@ -20,6 +21,7 @@ window.FleetUI=(()=>{
  const box=find('.war-box'),bars=find('.war-health'),help=find('.scope-help')
  help.insertAdjacentHTML('afterbegin','<b>Flottes · Atlas</b><p>Sélectionne Rive et construis un chantier. Chaque planète conquise te rapporte du métal et renforce tes machines de 6 %. Choisis Envoyer, puis une destination. Une deuxième escadre peut venir en renfort.</p><p>Clique sur une planète puis sur Zoom, ou rapproche-toi avec la molette ou deux doigts. Sélectionne un vaisseau, double-clique pour prendre sa classe ou trace un rectangle. Maj ajoute des unités ou des ordres. Clic sur le vide pour déplacer, sur le rouge pour tirer. Clic sur le chantier puis sur le terrain pour fixer le ralliement.</p><p>F · flotte entière &nbsp; A · assaut &nbsp; H · tenir &nbsp; B · bouclier &nbsp; V · frappe &nbsp; Espace · suspendre les flottes. Ctrl + 1 à 3 enregistre un groupe. Les cercles dorés rapportent du métal. Une icône dans la file annule la commande et rembourse son coût.</p>')
  help.insertAdjacentHTML('afterbegin','<b>Guerre de territoires</b><p>Les Braises rouges privilégient les chasseurs. Le Prisme violet construit des frégates et des corvettes. Leurs chantiers consomment le métal des systèmes qu’ils occupent. Touche une alerte pour suivre le combat.</p><p>Dans Défense, pose une batterie laser, un silo à missiles ou une Égide qui absorbe 45 % des dégâts dans son rayon. Quatre emplacements par orbite. Une flotte ennemie doit tenir huit secondes sans résistance pour reprendre la planète. Rive peut être pillée, mais reste ton port.</p><p>Automates règle la garnison minimale. Renforts envoie le surplus aux systèmes menacés. Recruter construit jusqu’à trois combattants de plus que la réserve et garde 110 métal. Patrouille organise une ronde locale ou une navette de deux bâtiments entre deux alliés. Tenir garde les vaisseaux choisis sur place.</p>')
+ help.insertAdjacentHTML('afterbegin','<b>Galaxie · 384 systèmes</b><p>Ouvre Galaxie et choisis Frontière. Une sonde explore huit systèmes reliés à ta carte. Touche leur amas puis Entrer. Pour attaquer depuis Rive, choisis Envoyer, Galaxie, puis Cibler ici dans un secteur exploré. Les indépendants peuvent être conquis directement.</p><p>Dans Diplomatie, utilise les flèches pour changer de faction. Un don rapporte 15 de confiance. À 30, signe un accord. Ouvre Commerce pour relier ton port à une colonie ou à un partenaire. Les flèches changent la destination. Des cargaisons différentes et des systèmes riches rapportent davantage. Chaque arrivée chez un partenaire vaut 5 de confiance.</p><p>À 65, propose une alliance. Tes alliés envoient des renforts si leurs garnisons le permettent. Les combats bloquent le commerce. Déclarer la guerre annule les accords et permet de conquérir les mondes de la faction.</p>')
  let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
  const badges=new Map(),hands=new Map()
  const active=()=>shown
@@ -30,13 +32,15 @@ window.FleetUI=(()=>{
   focus(0)
  }
  function focus(i){
-  if(b&&b===N.field(s,i)&&v)return
+  if(b&&b===N.field(s,i)&&v){
+   v.region=i>>3;v.galactic=false;v.panel='';return
+  }
   b=N.field(s,i);lastSound=b.serial;lastTap={};drag=null;hands.clear();box.hidden=true
-  v={index:i,x:0,z:0,zoom:1,clock:0,join:true,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
+  v={index:i,region:i>>3,galactic:false,panel:'',x:0,z:0,zoom:1,clock:0,join:true,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
  }
  function leave(){
   shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
-  if(v){v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
+  if(v){v.galactic=false;v.region=v.index>>3;v.panel='';v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
   root.classList.remove('in-atlas','near-orbit')
   delete root.dataset.system
  }
@@ -53,39 +57,58 @@ window.FleetUI=(()=>{
   if(!window.Orbit.active())root.scrollIntoView({block:'nearest'})
   save()
  }
+ function galaxy(){
+  aim=depth=0;center();v.galactic=true;v.ops='';v.panel='';v.place=0;v.mode='move';stamp=0
+ }
+ function visit(){
+  if(!G.known(s,v.region))return
+  v.galactic=false;v.panel='';aim=depth=0;center()
+  if(!v.sending&&v.region!==v.index>>3)focus(v.region*8)
+ }
  function pick(key,quick){
   const [type,str]=key.split('-')
   if(type==='dock'){window.Orbit.atlas(s);focus(0);aim=1;return true}
   if(!shown)return false
+  if(type==='region'){
+   if(!v.panel&&v.region===+str&&G.known(s,+str))visit()
+   else C.select(s,v,+str)
+   return true
+  }
   if(type==='convoy'){
    const f=[...n.flights,...n.hostiles].find(x=>x.id===+str)
    if(f){focus(f.to);aim=1}
    return true
   }
-  if(!['home','ship','node'].includes(type))return false
-  const i=type==='home'?0:+str+1
+  if(!['home','ship','node','star'].includes(type))return false
+  const i=type==='home'?0:type==='star'?+str:+str+1
+  if(!N.field(s,i))return true
   if(v.sending||quick&&i!==v.index&&b.owned&&v.selected.length){
+   const target=N.field(s,i)
+   if(!target.owned&&!G.hostile(s,target.faction)){feedback('Paix avec '+D.names[target.faction]+' · consulte Diplomatie');return true}
    if(!N.send(s,v.index,i,v.selected)){feedback('Vérifie la capacité, la destination et les unités de combat');return true}
    v.sending=false;focus(i);aim=0;save();tone(620)
   }else if(v.index===i)aim=1
   else {focus(i);aim=0}
-  return false
+  return type==='star'
  }
  function center(){v.x=0;v.z=0;v.zoom=1}
  function zoomBy(delta,p){
   if(!shown)return false
+  if(v.galactic){if(delta<0)visit();return true}
   if(aim>=1&&(delta<0||v.zoom>1)){zoom(Math.exp(-delta*1.6),p);return true}
-  if(aim<=0&&delta>0)return false
+  if(aim<=0&&delta>0){galaxy();return true}
+  if(v.sending)return true
   aim=clamp(aim-delta*1.65,0,1)
   if(aim>.85)aim=1
   if(aim<.15)aim=0
   v.sending=false
   return true
  }
- function scene(w,h,yaw,pitch,dt,reduced){
+ function scene(w,h,yaw,pitch,dt,reduced,hover){
+  if(v.galactic)v.hover=hover
   shown=true
   depth=reduced||Math.abs(aim-depth)<.004?aim:depth+(aim-depth)*(1-Math.exp(-dt*8))
-  if(!b.owned){v.ops='';v.place=0;v.sending=false}
+  if(!b.owned){v.ops='';v.place=0;if(v.sending){v.sending=false;v.region=v.index>>3}}
   if(b.war&&!v.engaged&&!v.selected.length)select(A.ships(b,0).map(u=>u.id))
   v.engaged=b.war
   v.clock=n.time
@@ -94,7 +117,7 @@ window.FleetUI=(()=>{
   const result=window.OrbitalMap.scene(s,w,h,yaw,pitch,v,depth,reduced?0:n.time,reduced)
   cam=result.cam
   root.classList.add('in-atlas');root.classList.toggle('near-orbit',!!cam)
-  root.dataset.system=v.index;root.dataset.zoom=cam?'orbit':depth===0?'atlas':'moving'
+  root.dataset.system=v.index;root.dataset.zoom=v.galactic?'galaxy':cam?'orbit':depth===0?'atlas':'moving'
   if(cam)drawBars()
   if(lastSound!==b.serial){
    if(cam){
@@ -107,6 +130,11 @@ window.FleetUI=(()=>{
  }
  function action(cmd){
   const [key,u]=cmd.split('-'),k=+u
+  if(cmd==='galaxy')galaxy()
+  if(cmd==='homeport'){focus(0);aim=0;v.sending=false}
+  if(cmd==='visit')visit()
+  if((cmd==='diplomacy'||cmd==='commerce')&&!v.galactic)galaxy()
+  if(v.galactic&&C.action(s,v,cmd)){tone(520);save();return}
   if(key==='watch'){
    if(!shown)window.Orbit.atlas(s)
    focus(k);v.sending=false;aim=1
@@ -134,12 +162,12 @@ window.FleetUI=(()=>{
   if(key==='build'&&N.build(s,v.index,k))feedback(A.stats[k].name+' en production')
   if(key==='cancel'&&N.cancel(s,v.index,k))feedback('Métal remboursé')
   if(cmd==='zoom'){aim=1;v.sending=false;center()}
-  if(cmd==='wide'){v.ops='';v.place=0;aim=0;center();v.sending=false}
+  if(cmd==='wide'){v.region=v.index>>3;v.galactic=false;v.panel='';v.ops='';v.place=0;aim=0;center();v.sending=false}
   if(cmd==='send'){
    if(!v.selected.length)select(A.ships(b,0).map(x=>x.id))
    v.sending=true;aim=0;center()
   }
-  if(key==='dest')pick(k?'ship-'+(k-1):'home')
+  if(key==='dest')pick(k>=8?'star-'+k:k?'ship-'+(k-1):'home')
   if(cmd==='defend'){enter(s,true);return}
   if(cmd==='all')select(A.ships(b,0).map(u=>u.id),true)
   if(cmd==='shape'){b.formation=(b.formation+1)%3;feedback('Formation · '+A.formations[b.formation])}
@@ -158,6 +186,8 @@ window.FleetUI=(()=>{
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
+   else if(v.galactic&&v.panel)action('galaxy')
+   else if(v.galactic)action('wide')
    else if(v.place)v.place=0
    else if(v.ops)action('normal')
    else if(v.mode!=='move')v.mode='move'
@@ -293,7 +323,7 @@ window.FleetUI=(()=>{
     badge=document.createElement('div');badge.dataset.vessel=u.id
     badge.innerHTML='<i></i>';badges.set(u.id,badge);bars.append(badge)
    }
-   badge.dataset.side=u.faction?1:u.side;badge.dataset.faction=u.faction||0;badge.dataset.kind=u.kind;seen.add(u.id)
+   badge.dataset.side=u.faction?1:u.side;badge.dataset.faction=u.faction||u.ally||0;badge.dataset.kind=u.kind;seen.add(u.id)
    const p=cam.project(u),r=clamp(p.ratio*A.stats[u.kind].r,9,47)
    badge.style.transform='translate('+p.x+'px,'+p.y+'px)'
    badge.classList.toggle('selected',v.selected.includes(u.id))
@@ -308,7 +338,7 @@ window.FleetUI=(()=>{
   const signals=conflicts.map(x=>['watch-'+x.index,'sector',N.name(x.index)+' · '+N.count(x,1),true])
   for(const f of n.hostiles)if(f.mission==='raid')signals.unshift(['watch-'+f.to,'sector',D.names[f.faction]+' ×'+f.ships.length+' → '+N.name(f.to)+' · '+Math.ceil(f.left)+' s',true])
   for(const f of n.flights)signals.push(['watch-'+f.to,f.aid?'sector':f.patrol?'route':'send',(f.aid?'Renforts ':f.patrol?'Patrouille ':'')+N.name(f.to)+' · '+Math.ceil(f.left)+' s'])
-  if(!shown||!signals.length&&!depth)signals.unshift(['watch-0','fleet',fields.reduce((c,x)=>c+N.count(x),0)+n.flights.reduce((c,x)=>c+x.ships.length,0)+' · '+(n.conquests+1)+'/8'])
+  if(!shown||!signals.length&&!depth)signals.unshift(['watch-0','fleet',fields.reduce((c,x)=>c+N.count(x),0)+n.flights.reduce((c,x)=>c+x.ships.length,0)+' · '+(n.conquests+1)+'/384'])
   if(n.paused&&!shown)signals.unshift(['pause','play','Reprendre'])
   const key=signals.map(x=>x.slice(0,2).join()+(x[3]?'!':'')).join()
   if(key!==feedKey){
@@ -324,15 +354,17 @@ window.FleetUI=(()=>{
   put(find('h2'),v.sending?'Destination':N.name(i)+(b.war?' · Combat':''))
   root.dataset.owner=b.owned?'ally':b.faction
   const owner=b.owned?'Alliance':D.names[b.faction]
-  put(find('#scope-scale'),cam?owner.toUpperCase():'ATLAS')
-  put(find('#scope-count'),(n.conquests+1)+'/8 systèmes · +'+(6*n.conquests)+' %')
+  put(find('#scope-scale'),cam?owner.toUpperCase():v.region?G.map(s).regions[v.region].name.toUpperCase():'ATLAS')
+  put(find('#scope-count'),(n.conquests+1)+'/384 systèmes · +'+(6*n.conquests)+' %')
   const rows=[[],[]]
   const add=(row,id,ico,tip,label='',off=false,lit=false,order=false)=>rows[row].push({id,ico,tip,label,off,lit,order})
   add(0,'pause',n.paused?'play':'pause','Pause des flottes · Espace',n.paused?'Reprendre':'',false,n.paused)
   const o=b.orders,count=D.defences(b).length,asset=A.byId(b,v.asset)
   const patrol=o.route<0?'Non':o.route===i?'Locale':N.name(o.route)
   let detail=''
-  if(v.ops&&b.owned){
+  if(v.galactic){
+   detail=C.rows(s,v,add,(selector,text)=>put(find(selector),text))
+  }else if(v.ops&&b.owned){
    add(0,'normal','back','Retour à la flotte','Flotte')
    add(0,'security','sector','Défenses orbitales','Défense',false,v.ops==='security')
    add(0,'policy','auto','Automatisation du système','Automates',false,v.ops!=='security')
@@ -371,13 +403,16 @@ window.FleetUI=(()=>{
    }
   }else if(v.sending){
    add(0,'wide','x','Annuler la destination','Annuler')
-   for(const dest of fields)if(i!==dest.index){
+   add(0,'galaxy','stars','Changer de secteur','Galaxie')
+   for(const dest of G.local(s,v.region))if(i!==dest.index){
     const j=dest.index,eta=N.duration(s,i,j)
-    add(1,'dest-'+j,dest.owned?'city':'sector',N.name(j)+' · '+N.count(dest,1)+' hostiles · '+eta+' s',N.name(j),N.free(s,j)<team.length)
+    const protectedPort=!dest.owned&&!G.hostile(s,dest.faction)
+    add(1,'dest-'+j,dest.owned?'city':'sector',N.name(j)+' · '+(protectedPort?'Accord diplomatique':N.count(dest,1)+' défenseurs · '+eta+' s'),N.name(j),protectedPort||N.free(s,j)<team.length)
    }
   }else{
    if(aim>0)add(0,'wide','atlas','Dézoomer sur l’Atlas','Atlas')
    else add(0,'zoom','focus','Zoomer dans cette orbite','Zoom')
+   add(0,'galaxy','stars','Explorer les 48 secteurs','Galaxie')
    if(b.owned){
     if(!yard)add(0,'yard','buy','Chantier orbital · construit et répare les vaisseaux',b.yard?'Montage · '+Math.ceil(b.yard)+' s':'Chantier · '+N.price,b.yard>0||money<N.price)
     add(0,'security','sector','Défenses et automatisation','Défense')
@@ -385,7 +420,9 @@ window.FleetUI=(()=>{
     if(!i&&D.liberated(s))add(0,'challenge','stars','Ouvrir la frontière aux flottes adverses','Invasion')
     if(!i&&yard&&!b.war&&s.mapRun?.mode==='fight')add(0,'defend','sector','Défendre Rive','Défendre')
    }
-   if(!cam&&i&&s.phase>=6){
+   if(!cam&&b.faction)add(0,'diplomacy','tree','Négocier avec '+owner,owner)
+   if(!cam&&G.partner(s,b))add(0,'commerce','cargo','Organiser les convois','Commerce')
+   if(!cam&&i&&i<8&&s.phase>=6){
     add(0,'ship-'+(i-1),'sail','Expédier une navette commerciale','Vol · '+fmt(launchPrice(s)),!!s.flight||s.a[3]<launchPrice(s),false,true)
     const j=i-1
     if(s.routes[j])add(0,'core-node-'+j,'tower','Améliorer la balise · '+fmt(P.nodePrice(s.core,j))+' ondes','Niv. '+s.core.nodes[j],s.core.nodes[j]>=6||s.core.radio<P.nodePrice(s.core,j),false,true)
@@ -417,10 +454,13 @@ window.FleetUI=(()=>{
   const rival=b.rival?D.names[b.rival]+' attaque '+owner:''
   const threat=b.raid?(b.breach?'Occupation dans '+Math.ceil(8-b.breach)+' s':D.names[b.raid]+' · '+foes+' hostiles · '+count+' défenses'):''
   const factory=b.factory&&!b.war?owner+' · '+foes+' en orbite · '+A.stats[b.factory.kind].name+' dans '+Math.ceil(b.factory.left)+' s':''
-  const info=detail||rival||threat||(!v.sending&&factory)||(v.sending?'Choisis un système · '+team.length+' en partance':v.yard?'Place le ralliement':v.mode==='pulse'?'Vise la frappe orbitale':v.mode==='sweep'?'Choisis le point d’assaut':stamp>performance.now()?notice:n.until>n.time?n.report:
+  const port=!b.owned&&!b.war&&b.faction&&!G.hostile(s,b.faction)?owner+' · '+G.statuses[n.galaxy.relations[b.faction].status]+' · '+foes+' en orbite':''
+  const info=detail||(stamp>performance.now()&&v.sending?notice:'')||rival||port||threat||(!v.sending&&factory)||(v.sending?'Choisis un système · '+team.length+' en partance':v.yard?'Place le ralliement':v.mode==='pulse'?'Vise la frappe orbitale':v.mode==='sweep'?'Choisis le point d’assaut':stamp>performance.now()?notice:n.until>n.time?n.report:
    b.war?(team.length+' sélectionnés · '+foes+' hostiles'+(b.waves.length?' · renforts '+Math.ceil(b.waves[0]-b.time)+' s':'')):
    !b.owned?(foes+' hostiles · '+N.incoming(s,i)+' en approche'):!yard&&!b.yard?'Construis un chantier pour produire et réparer':team.length===1?A.stats[team[0].kind].name+' · '+Math.ceil(team[0].hp)+' PV':team.length+' sélectionnés · '+all.length+'/'+A.cap+' en orbite')
-  deck.classList.toggle('directives',!!v.ops)
+  deck.classList.toggle('directives',!!v.ops||v.galactic)
+  deck.classList.toggle('strategic',v.galactic)
+  deck.style.setProperty('--party',v.galactic&&v.panel==='diplomacy'?D.colors[v.party]:'#83e9e8')
   put(deck.querySelector('strong'),'⬡ '+money+'  +'+N.income(s).toFixed(1)+'/s')
   put(deck.querySelector('small'),info)
   rows.forEach((r,j)=>r.forEach((x,k)=>{
@@ -430,5 +470,5 @@ window.FleetUI=(()=>{
   }))
  }
  function put(el,str){if(el.textContent!==str)el.textContent=str}
- return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,closeUp:()=>!!cam}
+ return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,region:()=>v?.region,closeUp:()=>!!cam}
 })()

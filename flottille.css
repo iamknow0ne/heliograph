@@ -113,3 +113,38 @@ body header [data-act=battle] .glyph{width:18px;height:18px}
  #telescope .nav-deck .nav-row [data-war=pause]{flex:0 0 32px}
  .nav-feed{max-width:70%;max-height:27%}
 }
+/* The strategic map keeps control of a small number of labels, even on touch. */
+#telescope[data-zoom=galaxy] .scope-pin:after{display:none}
+#telescope[data-zoom=galaxy] .scope-pin span{color:var(--pin);border-color:color-mix(in srgb,var(--pin) 48%,transparent);background:#071225dc}
+#telescope[data-zoom=galaxy] .scope-pin.marked span{background:#122c3df2;color:#fff4d2;border-color:#ffc876}
+#telescope[data-zoom=galaxy] .scope-pin.marked:before{display:none}
+#telescope .scope-pin.hostile[data-faction]:not(.engaged,.marked) span{color:color-mix(in srgb,var(--power,#ff9f87) 65%,white);border-color:var(--power)}
+#telescope .scope-pin.hostile[data-faction]:after{background:var(--power);box-shadow:0 0 7px var(--power)}
+.war-health>div[data-faction="3"]{--paint:#65a5ff}
+.war-health>div[data-faction="4"]{--paint:#efcb59}
+.war-health>div[data-faction="5"]{--paint:#ec72bc}
+.war-health>div[data-faction="6"]{--paint:#94da72}
+#telescope .nav-row :is([data-war=galaxy],[data-war=frontier],[data-war=diplomacy],[data-war=commerce]){color:#ade4ff;border-color:#416d99;background:linear-gradient(120deg,#132942,#122339)}
+#telescope .nav-row :is([data-war=survey],[data-war=charter],[data-war=deal-ally]){color:#ffdc95;border-color:#ab7b3b;background:linear-gradient(120deg,#493425,#342521)}
+#telescope .nav-row [data-war=hostilities]{color:#ffb19b;border-color:#975b52;background:#331e24}
+#telescope .strategic{border-top-color:color-mix(in srgb,var(--party) 47%,#122438)}
+#telescope .strategic .nav-row .chosen{color:var(--party);border-color:var(--party);background:#11323d}
+#telescope .strategic .nav-row:last-child button:has(span:empty){flex:0 0 42px;min-width:36px}
+#telescope .strategic .nav-row:last-child button:has(span:empty) .glyph{display:block}
+#telescope .nav-deck:has([data-war="route-0"]) .nav-row:last-child{max-height:92px;overflow:auto;overscroll-behavior:contain}
+@container(max-width:1050px){
+ #telescope .strategic{grid-template-columns:minmax(0,1fr)}
+ #telescope .strategic .nav-info{display:flex;justify-content:space-between}
+ #telescope .strategic .nav-row{justify-content:center}
+}
+@container(max-width:590px){
+ #telescope .nav-row :is([data-war=galaxy],[data-war=commerce],[data-war=diplomacy],[data-war=manifest],[data-war=homeport],[data-war=security],[data-war=yard],[data-war=send],[data-war=wide],[data-war=zoom]) .glyph{display:none}
+ #telescope .strategic .nav-row button{min-height:34px;padding-inline:5px}
+ #telescope .strategic .nav-row button:has(span:not(:empty)){flex:1 0 auto}
+ #telescope .nav-deck.directives.strategic .nav-row:last-child button:has(span:empty){min-width:32px;flex-basis:32px}
+ #telescope .nav-deck.directives.strategic .nav-row:last-child button:has(span:empty) .glyph{display:block}
+ #telescope[data-zoom=galaxy] .scope-top>div:first-child{max-width:57%}
+ #telescope[data-zoom=galaxy] .scope-top h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #telescope[data-zoom=galaxy] #scope-count{font-size:10px}
+ #telescope[data-zoom=galaxy] .scope-pin span{font-size:10px;padding-block:3px}
+}

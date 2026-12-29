@@ -4,6 +4,17 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## La galaxie et ses six puissances
+
+**Flotte → Galaxie → Frontière → Explorer** lance une sonde pour 35 métal. La spirale compte 48 secteurs de huit systèmes chacun, dont les huit mondes historiques de l’Atlas. La clé du phare détermine les bras, les liaisons, les orbites, les garnisons et les ressources des 376 autres mondes. Une partie en cours garde ses colonies, ses défenses et ses flottes. L’activité militaire et commerciale des autres secteurs démarre à leur découverte.
+
+- Les chevrons dorés indiquent les secteurs accessibles. Explore les voisins pour atteindre les confins. Sélectionne un amas, puis **Entrer**. Touche un système pour le sélectionner, puis une seconde fois pour plonger en orbite. **Rive** ramène à l’Atlas.
+- Pour une conquête lointaine, choisis tes vaisseaux puis **Envoyer → Galaxie**. Sélectionne un secteur connu, touche **Cibler ici** puis la cible. Les temps de trajet dépendent de la distance. Tu peux attaquer les indépendants et les factions en guerre. Les cargaisons suivent les lignes dorées. Les pointillés rouges signalent un blocus.
+- **Diplomatie** donne accès aux puissances rencontrées. Les Braises et le Prisme commencent en guerre. Les Marées, l’Auréole, la Nacre et la Canopée acceptent des pourparlers dès le premier contact. Pour 120 métal, la paix met fin aux attaques une fois les combats et les approches terminés. La déclaration de guerre exige confirmation et annule les accords.
+- Un don de 50 métal apporte 15 points de confiance. À 30, un accord commercial coûte 40 métal. À 65, une alliance coûte 100 métal. Les alliés accordent 50 % de fret en plus et réduisent le coût des sondes. En cas de raid, chacun peut détacher jusqu’à deux vaisseaux de ses garnisons toutes les 100 secondes si une place reste disponible.
+- **Commerce** ouvre une ligne pour 60 métal entre un port sous ton contrôle et une colonie ou un partenaire. Choisis le départ et fais défiler les destinations avec les flèches. Deux ressources différentes, la richesse des mondes et la distance déterminent le paiement. Chaque livraison à une faction rapporte 5 points de confiance. **Lignes** permet de suivre le prochain versement, de renforcer le convoi ou de fermer la ligne. Les blocus suspendent les trajets. Les convois reprennent dès que les deux ports sont sûrs et autorisés.
+- Le réseau commence avec trois lignes. Chaque alliance et chaque groupe de trois conquêtes ajoutent une ligne, avec un plafond de 24. Ces lignes de fret en métal sont distinctes des sept navettes industrielles de l’Atlas.
+
 ## Flottes et conquête de l’Atlas
 
 **Flotte** rapproche la caméra de Rive dans la carte principale. Quatre vaisseaux protègent la planète. Le compteur de flotte te ramène à tes unités depuis les autres échelles. Les navettes commerciales et les sept destinations de l’Atlas restent sur cette même carte.
@@ -152,6 +163,7 @@ Un ciel contient vingt mers de huit escales. Au terme du premier, tu peux change
 
 Site statique sans dépendance distante. Ouvrir `index.html` ou servir la racine du dépôt. Les effets audio sont synthétisés. Les polices Space Grotesk et IBM Plex Mono sont distribuées avec leurs licences.
 
+- `node tests/galaxy.cjs` vérifie la génération, les traités, les renforts, le fret, la conquête, les sauvegardes et les données de rendu sur les deux formats d’écran.
 - `universe.js`, `horizon.js` et `sectors.js` pilotent la simulation, les cités et la carte tactique.
 - `sky.js` et `horizon-view.js` gèrent les commandes. `cosmos.js` et `horizon-art.js` peignent les dix-huit scènes.
 - `instruments.js`, `expeditions.js` et `enigmas.js` exposent les expériences.

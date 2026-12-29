@@ -6,6 +6,8 @@ window.OrbitalMap=(()=>{
  const mix=(a,b,k)=>a+(b-a)*k
  const ease=k=>k*k*(3-2*k)
  function scene(s,w,h,yaw,pitch,v,depth,t,reduced){
+  if(v.galactic)return window.Spiral.scene(s,w,h,yaw,pitch,v,t,reduced)
+  const region=v.region||0,fields=region?window.Galaxy.local(s,region):s.navy.systems.map((_,i)=>N.field(s,i))
   const k=ease(Math.min(1,depth)),base=N.position(s,v.index)
   const camera=window.Battlefield.camera(w,h,v)
   const scale=.069*(camera.scale/.069)**k,factor=scale/.069
@@ -18,23 +20,44 @@ window.OrbitalMap=(()=>{
   const layers=[]
   const alpha=Math.max(0,1-k*1.52)
   if(alpha>0)layers.push({level:3,scale:factor,offset,alpha,paint:a=>{
+   if(region){
+    const G=window.Galaxy,worlds=G.map(s).worlds
+    for(const b of fields){
+     const id=b.index,p=N.position(s,id),color=b.owned?'#62fadd':window.Front.colors[b.faction]
+     a.glow(p,.42,color,.38)
+     if(id%8){
+      for(let j=2;j<19;j+=3)a.line(p.map(x=>x*j/20),p.map(x=>x*(j+1)/20),color,.28)
+     }
+     a.pick(p,.14,'star-'+id,b.name,G.goods[worlds[id].good]+' · '+(b.owned?'Colonie':window.Front.names[b.faction]))
+    }
+    const phase=fields[0].sunseed%200
+    for(let i=0;i<420;i++){
+     const angle=i*2.39996+phase,r=Math.sqrt(i)*.138
+     const p=[r*cos(angle),-.7*r*sin(angle)-.11+.073*sin(i),.69*r*sin(angle)+.23]
+     a.point(p,.003+.005*(i%9)/9,i%4?'#9db9fb':'#ffe6ad',.48)
+     if(i%13===0)a.glow(p,.25+.16*sin(angle),i%4?'#4472fb':'#d35790',.09)
+    }
+   }else{
    window.DeepSpaceModels(a,s,t,3)
    a.pick([0,0,0],.15,'home','Rive',N.count(N.field(s,0))+' vaisseaux')
-   for(const flight of [...s.navy.flights,...s.navy.hostiles])trail(a,s,flight)
-   for(const b of N.systems(s)){
+   }
+   for(const flight of [...s.navy.flights,...s.navy.hostiles,...(s.navy.galaxy?.routes||[])]){
+    if(flight.to>>3===region&&(flight.from<0||flight.from>>3===region))trail(a,s,flight)
+   }
+   for(const b of fields){
     const j=b.orders.route
-    if(!b.owned||j<0||j===b.index||!N.field(s,j).owned)continue
+    if(!b.owned||j<0||j===b.index||j>>3!==region||!N.field(s,j).owned)continue
     const p=N.position(s,b.index),q=N.position(s,j)
     const at=k=>p.map((x,h)=>mix(x,q[h],k))
     for(let i=0;i<36;i+=2)a.line(at(i/36),at((i+1)/36),'#52dbff',.56)
    }
-   if(v.sending)for(let i=0;i<8;i++){
+   if(v.sending)for(const {index:i} of fields){
     if(i===v.index)continue
     const p=N.position(s,i)
     a.ring(p,.174,.005,i&& !N.field(s,i).owned?'#ff8b67':'#67ffe5',[.48,t*.1,-.28],.83)
    }
   }})
-  for(const b of N.systems(s)){
+  for(const b of fields){
    const here=b.index===v.index
    if(!here&&k>.69)continue
    const off=N.position(s,b.index).map((x,j)=>factor*x+offset[j])
@@ -46,12 +69,16 @@ window.OrbitalMap=(()=>{
   return {layers,basis,cam:k===1?camera:null}
  }
  function trail(a,s,f){
-  const col=f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
+  const col=!f.ships?(f.blocked?'#b87c81':'#ffd170'):f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
   const p=f.from<0?(f.from===-1?[-2.08,.66,-.81]:[2.08,-.66,.81]):N.position(s,f.from),q=N.position(s,f.to)
   const at=t=>p.map((x,j)=>mix(x,q[j],t)+(j===1?.92:j===2?-.18:0)*t*(1-t))
   const k=1-f.left/f.span
   for(let i=0;i<36;i++)if(i<36*k||i%2===0)a.line(at(i/36),at((i+1)/36),col,i/36<k?.73:.45)
   const spot=at(k),yaw=Math.atan2(q[0]-p[0],q[2]-p[2])
+  if(!f.ships){
+   if(!f.blocked){scout(a,spot,yaw,.053,col);a.glow(spot,.18,col,.8)}
+   return
+  }
   for(let i=0;i<Math.min(5,f.ships.length);i++){
    const j=Math.ceil(i/2),x=(i%2?1:-1)*.059*j,z=-j*.063
    const pos=[spot[0]+x*cos(yaw)+z*sin(yaw),spot[1],spot[2]-x*sin(yaw)+z*cos(yaw)]
@@ -92,7 +119,7 @@ window.OrbitalMap=(()=>{
     a.pick(p,size,'dock','Chantier de Rive',units.length+' en orbite')
    }
   }else if(i>3){
-   for(const b of N.systems(s)){
+   for(const b of s.navy.systems.map((_,i)=>N.field(s,i))){
     if(!N.count(b)&&!b.war)continue
     const k=b.index*PI/4+t*.027,r=.36+.14*(b.index%2)
     scout(a,[r*cos(k),.13*sin(2*k),r*sin(k)],-k,.041,b.war?'#ff724a':'#6ffbd6')

@@ -4,8 +4,7 @@
 window.OrbitalArt=(()=>{
  const {cos,sin,PI,min,max}=Math,tau=2*PI
  const mint='#74ffe2',ice='#89dfff',red='#ff7768',gold='#ffd082',white='#fffae5'
- const violet='#ce8bff',neutral='#e2bc84'
- const owner=b=>b.owned?mint:b.faction===2?violet:b.faction===1?red:neutral
+ const owner=b=>b.owned?mint:window.Hulls.color(b.faction||0)
  // Sea colour, dust, geological seed, inclination, ring width, satellites.
  const worlds=[
   ['#135c96',ice,28,.32,0,1],          // Rive
@@ -32,13 +31,25 @@ window.OrbitalArt=(()=>{
  }
  const plane=(p,h=0)=>(r,k)=>[p[0]+r*cos(k),p[1]+h,p[2]+r*sin(k)]
  function planet(a,b,t,d){
-  const id=b.index||0,[sea,dust,seed,tilt,belt,moons]=worlds[id%8]
+  const id=b.index||0,far=id>=8
+  // Decode the orbital elements from a stable seed. No mutable PRNG during
+  // rendering, so a change of ownership never rearranges the moons.
+  const key=far?Math.imul((b.sunseed||id)>>>0,2654435761)>>>0:0
+  const type=far?key>>>29:id
+  const [sea,dust,geology,inclination,width,satellites]=worlds[type]
+  const seed=far?key:geology,tilt=far?((key>>>16&255)/255-.5)*1.78:inclination
+  const belt=far?((key&4) ? .09+(key>>>5&15)*.024 : 0):width
+  const moons=far?key>>>12&3:satellites
+  const node=far?(key>>>21&255)*tau/256:0,dx=cos(node),dz=sin(node)
   const close=smooth(d/.94),lit=smooth((d-.11)/.66)
   // Sink the globe before opening the disc. This keeps ships in front of
   // its illuminated limb as their small-scale markers resolve into hulls.
   const c=[-2.75*close,-1.48*smooth(d/.62),-1.15*close],r=1.09-.048*close
   const incline=sin(tilt),depth=cos(tilt)
-  const orbit=(R,k)=>[c[0]+R*cos(k),c[1]+R*sin(k)*incline,c[2]+R*sin(k)*depth]
+  const orbit=(R,k)=>{
+   const x=R*cos(k),z=R*sin(k)
+   return [c[0]+x*dx-z*depth*dz,c[1]+z*incline,c[2]+z*depth*dx+x*dz]
+  }
   a.planet(c,r,sea,seed)
   a.glow(c,3.8,dust,.43)
   if(belt){
@@ -52,7 +63,7 @@ window.OrbitalArt=(()=>{
   if(d<.1)return
   a.glow([2.31,-.85,.2],3.72,dust,.31*lit)
   for(let j=0;j<moons;j++){
-   const R=1.48+1.24*belt+.22*j,k=t*.1/(1+j*.41)+id*2.7+j*2.09
+   const R=1.48+1.24*belt+.22*j,k=t*(far ? .18/R**1.5 : .1/(1+j*.41))+(far?node:id*2.7)+j*2.09
    const q=orbit(R,k),radius=(j?.055:.096)*lit
    arc(a,orbit,R,0,tau,74,dust,lit*.13)
    a.sphere(q,radius,j?'#8f807d':'#8c9fad',.04)
@@ -63,7 +74,7 @@ window.OrbitalArt=(()=>{
    const q=orbit(R,i*2.399963+t*.19/(R*R))
    a.point(q,i%4?.012:.023,i%5?dust:white,lit*.55)
   }
-  if(id===6){
+  if(type===6){
    // The two suns of Averse pass behind the local orbit.
    for(const sign of [-1,1]){
     const k=t*.055,p=[1.57+.32*sign*cos(k),-2.3+.11*sign*sin(k),-2.41+.38*sign*sin(k)]
@@ -84,7 +95,7 @@ window.OrbitalArt=(()=>{
    for(let j=0;j<3;j++)a.point(at((t*.12+j/3)%1),.024,gold,.75*lit)
   }
   // Distinct belts of debris, well below the selectable plane.
-  const count=id===4?146:78
+  const count=type===4?146:78
   for(let i=0;i<count;i++){
    const k=i*2.39996323+id+t*.012
    const q=[2.19*cos(k)+sin(k*24)*.22,-.54-.25*sin(i*7.9),1.42*sin(k)+cos(k*9)*.26]
@@ -103,7 +114,8 @@ window.OrbitalArt=(()=>{
    arc(a,path,radius+.32,-t*.56,tau,28,gold,strength*.84,2)
   }
   for(const u of b.units){
-   const hue=u.side||u.faction?(u.faction===2?violet:red):mint,bright=u.flash>0?white:hue
+   const hue=u.ally&&!u.side?mint:u.faction?window.Hulls.color(u.faction):u.side?red:mint
+   const bright=u.flash>0?white:!u.side&&u.ally?window.Hulls.color(u.ally):hue
    const p=[u.x,u.y||0,u.z]
    if(u.kind>=6){
     const c=u.kind===8?ice:u.kind===7?gold:mint

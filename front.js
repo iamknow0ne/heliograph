@@ -3,8 +3,8 @@
 // and combat all survive a save, including a change of ownership mid-route.
 window.Front=(()=>{
  const A=window.Armada,N=window.Navy
- const names=['Indépendants','Braises','Prisme'],colors=['#ffbb8b','#ff715b','#ce9aff']
- const plans=[[],[0,0,1,0,2],[2,1,0,2,1]]
+ const names=['Indépendants','Braises','Prisme','Marées','Auréole','Nacre','Canopée'],colors=['#ffbb8b','#ff715b','#ce9aff','#65a5ff','#efcb59','#ec72bc','#94da72']
+ const plans=[[],[0,0,1,0,2],[2,1,0,2,1],[0,2,0,2,1],[1,1,2,0,1],[2,2,0,1,2],[0,1,0,0,1]]
  const defaults=()=>({reserve:2,support:false,recruit:false,route:-1})
  const defences=b=>b.units.filter(u=>u.kind>=6)
  const combat=b=>A.ships(b,0).filter(u=>u.kind!==3)
@@ -64,7 +64,7 @@ window.Front=(()=>{
   if(!id||b.owned||b.war)return
   b.ore=Math.min(210,b.ore+d*(id===1?1.86:2.08))
   const plan=plans[id],k=plan[b.serialBuilt%plan.length],st=A.stats[k]
-  if(!b.factory&&N.count(b,1)<9&&b.ore>=st.cost){
+  if(!b.factory&&b.ore>=st.cost&&b.units.length<9){
    b.ore-=st.cost
    b.factory={kind:k,left:st.time*3,time:st.time*3}
   }
@@ -83,12 +83,12 @@ window.Front=(()=>{
  }
  // Liberated saves can invite the surviving expeditionary fleets in from
  // beyond the map. A power needs to capture a real planet to produce again.
- const liberated=s=>s.navy.conquests===7&&!s.navy.hostiles.length&&N.systems(s).every(b=>b.owned&&!b.war)
+ const liberated=s=>s.navy.conquests>=7&&!s.navy.hostiles.some(f=>f.to<8)&&(!window.Galaxy||[1,2].every(i=>window.Galaxy.hostile(s,i)))&&N.systems(s).slice(0,8).every(b=>b.owned&&!b.war)
  function incursion(s){
   if(!liberated(s))return false
   const n=s.navy
   n.campaign=(n.campaign||0)+1
-  const target=N.systems(s).slice(1).sort((a,b)=>
+  const target=N.systems(s).slice(1,8).sort((a,b)=>
    (combat(a).length+defences(a).length)-(combat(b).length+defences(b).length))
   for(const id of [1,2]){
    const to=target[id-1].index,span=id===1?36:55
@@ -116,12 +116,12 @@ window.Front=(()=>{
    .12*N.duration(s,b.index,x.index)-(x.former===id?4:0)
   const sort=(a,c)=>weak(a)-weak(c)
   let target
-  if(n.time>=n.raidAt){
+  if(n.time>=n.raidAt&&(!window.Galaxy||window.Galaxy.hostile(s,id))){
    const vulnerable=targets.filter(x=>x.owned&&n.time>=x.truce&&(x.index||A.base(x)||n.conquests>0))
    target=vulnerable.filter(x=>x.index).sort(sort)[0]||vulnerable[0]
   }
   if(!target)target=targets.filter(x=>!x.owned&&!x.faction&&(x.index!==1||n.time>165)).sort(sort)[0]
-  if(!target)target=targets.filter(x=>!x.owned&&x.faction!==id&&n.time>=x.truce).sort(sort)[0]
+  if(!target)target=targets.filter(x=>!x.owned&&x.faction!==id&&n.time>=x.truce&&(!window.Galaxy||!window.Galaxy.allied(s,id)||!window.Galaxy.allied(s,x.faction))).sort(sort)[0]
   if(!target)return
   const strength=target.owned?Math.min(7,3+Math.floor(n.conquests/2)+Math.min(2,Math.floor(ai.sorties/3))):6
   const fleet=flot.slice(0,Math.min(strength,flot.length-2))
@@ -142,6 +142,11 @@ window.Front=(()=>{
   // Never inject third parties into a sector encounter or a duel.
   if(b.war)return false
   if(b.faction===f.faction&&!b.owned){dock(b,f,1);return true}
+  if(window.Galaxy&&(b.owned&&!window.Galaxy.hostile(s,f.faction)||!b.owned&&window.Galaxy.allied(s,f.faction)&&window.Galaxy.allied(s,b.faction))){
+   const port=N.systems(s).find(x=>x.faction===f.faction&&!x.war)
+   if(port){f.from=f.to;f.to=port.index;f.left=f.span=N.duration(s,f.from,f.to);f.mission='retour';return false}
+   return true
+  }
   if(b.owned&&f.mission!=='raid'){
    // Ownership changed en route. Warn the new owner before committing.
    f.mission='raid';f.left=f.span=18
@@ -197,7 +202,7 @@ window.Front=(()=>{
   if(key==='reserve'){
    if(!Number.isInteger(value)||value<1||value>6)return false
   }else if(key==='route'){
-   if(!Number.isInteger(value)||value< -1||value>7||value>=0&&!N.field(s,value).owned)return false
+   if(!Number.isInteger(value)||value< -1||value>=0&&!N.field(s,value)?.owned)return false
    for(const system of N.systems(s))for(const u of A.ships(system,0)){
     if(u.patrol===i+1){delete u.patrol;delete u.stop}
     if(system===b&&u.watch){delete u.watch;u.goal=null;u.job='guard'}
@@ -263,7 +268,11 @@ window.Front=(()=>{
   })
   if(n.time<n.planAt)return
   n.planAt=n.time+1
-  for(const id of [1,2])strategy(s,worlds,id)
+  for(let id=1;id<n.factions.length;id++){
+   if(n.galaxy&&!n.galaxy.relations[id].met)continue
+   window.Galaxy?.escort(s,worlds,id)
+   strategy(s,worlds,id)
+  }
   help(s,worlds)
   for(const b of worlds){
    if(!b.owned)continue

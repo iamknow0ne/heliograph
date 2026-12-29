@@ -265,6 +265,10 @@ window.Orbit=(()=>{
    const x=w*(1+dot(camera.right,l.p)*camera.focal[0]/d)/2,y=h*(1-dot(camera.up,l.p)*camera.focal[1]/d)/2
    points.push({...l,x,y,r:l.radius*h*camera.focal[1]/(2*d)})
   }
+  if(points[0]?.key.startsWith('region-')){
+   const priority=p=>p.key===hover?0:p.key==='region-'+window.FleetUI.region()?1:2
+   points.sort((a,b)=>priority(a)-priority(b))
+  }
   const used=[],seen=new Set()
   const minEdge=w>540?56:42
   for(const pt of points){
@@ -276,13 +280,16 @@ window.Orbit=(()=>{
     b=document.createElement('button');b.dataset.pick=key;b.className='scope-pin'
     b.innerHTML='<i></i><span></span>';pins.set(key,b);el('.scope-pins').append(b)
    }
-   const drone=key.startsWith('unit-'),active=selected===key||hover===key||drone&&units.includes(+key.slice(5))
+   const regional=key.startsWith('region-'),chosen=regional&&+key.slice(7)===window.FleetUI.region()
+   const drone=key.startsWith('unit-'),active=chosen||selected===key||hover===key||drone&&units.includes(+key.slice(5))
    const highlighted=units.length&&posts.includes(key)
-   const show=active||highlighted||tags&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
-   const system=key==='home'?0:key.startsWith('ship-')?1+Number(key.slice(5)):-1
+   const show=active||highlighted||tags&&(!regional||key==='region-0'||window.Galaxy.surveyable(game,+key.slice(7)))&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
+   const system=key==='home'?0:key.startsWith('star-')?+key.slice(5):key.startsWith('ship-')?1+Number(key.slice(5)):-1
    const fleet=level===3&&system>=0?window.Navy.field(game,system):null
    const convoy=key.startsWith('convoy-')?game.navy.hostiles.find(q=>q.id===+key.slice(7)):null
    b.dataset.faction=convoy?.faction||fleet?.faction||0
+   if(regional)b.style.setProperty('--pin',window.Galaxy.color(game,+key.slice(7)))
+   if(fleet)b.style.setProperty('--power',window.Front.colors[fleet.faction])
    b.classList.toggle('friendly',!!fleet?.owned)
    b.classList.toggle('hostile',!!convoy||!!fleet&&!fleet.owned)
    b.classList.toggle('engaged',!!fleet?.war)
@@ -393,7 +400,7 @@ window.Orbit=(()=>{
    if(n!==level){level=n;reset()}
    if(!ground&&z===3){
     const ui=window.FleetUI
-    const {basis,layers}=ui.scene(w,h,yaw,pitch,dt,reduced)
+    const {basis,layers}=ui.scene(w,h,yaw,pitch,dt,reduced,hover)
     const labels=draw(basis,reduced?0:s.navy.time,layers)
     project(labels,basis,w,h);controls(s);ui.hud()
     observer.dataset.level=3;observer.dataset.ready='true';observer.dataset.ground='no'

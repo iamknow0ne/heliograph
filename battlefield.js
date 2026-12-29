@@ -119,7 +119,8 @@ window.Battlefield=(()=>{
   const targets=new Set()
   for(const u of b.units){
    const selected=v.selected.includes(u.id)||v.yard&&u.kind===5
-   const st=A.stats[u.kind],color=u.side||u.faction?(u.faction===2?'#ce8bff':red):teal
+   const st=A.stats[u.kind],color=u.ally&&!u.side?teal:u.faction?window.Hulls.color(u.faction):u.side?red:teal
+   if(!u.side&&u.ally)circle(a,u,st.r*1.11,window.Hulls.color(u.ally),.84,.39,PI*.13)
    if((u.id===v.hover||v.asset===u.id)&&(u.kind===6||u.kind===7))circle(a,u,st.range,teal,.29,1,0,true)
    if(selected||u.id===v.hover)circle(a,u,st.r*1.32,color,.92)
    if(selected&&v.selected.length===1)circle(a,u,st.range,teal,.31,1,0,true)
