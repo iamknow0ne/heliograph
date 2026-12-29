@@ -84,15 +84,17 @@ window.Orbit=(()=>{
   back?.focus({preventScroll:true})
  }
  function failure(e){
-  failed=true;if(full)close()
+  failed=true;if(window.FleetUI?.active())window.FleetUI.exit();if(full)close()
   observer.hidden=true;glass.classList.remove('has3d')
   const b=document.querySelector('[data-act=orbit]');b.disabled=true;b.title='WebGL 2 indisponible'
+  document.querySelector('header [data-act=battle]').disabled=true
   observer.dataset.error=e?.message||b.title
   if(e)console.error(e)
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failure()})
  canvas.addEventListener('webglcontextrestored',()=>{
   failed=false;draw=null;document.querySelector('[data-act=orbit]').disabled=false
+  document.querySelector('header [data-act=battle]').disabled=false
   delete observer.dataset.error
  })
  function zoom(delta){
@@ -101,6 +103,7 @@ window.Orbit=(()=>{
  }
  function order(cmd){
   const [type,str]=cmd.split('-'),k=+str
+  if(type==='battle'){window.FleetUI.enter(game);return}
   if(type==='panel'){if(full)close();interact('tab-'+k);return}
   if(type==='land'){landView(game,k);return}
   if(type==='lift'){go(1);return}
@@ -146,7 +149,7 @@ window.Orbit=(()=>{
   if(cmd.startsWith('go'))go(+cmd.slice(2))
  })
  window.addEventListener('keydown',e=>{
-  if(observer.hidden||document.querySelector('dialog[open]'))return
+  if(window.FleetUI.active()||observer.hidden||document.querySelector('dialog[open]'))return
   if(e.key==='Escape'){
    if(!el('.scope-help').hidden)el('.scope-help').hidden=true
    else if(full)close()
@@ -361,6 +364,7 @@ window.Orbit=(()=>{
    if(canvas.width!==Math.round(w*factor)||canvas.height!==Math.round(h*factor)){
     canvas.width=Math.round(w*factor);canvas.height=Math.round(h*factor)
    }
+   if(window.FleetUI.active()){window.FleetUI.frame(draw,w,h,ms,reduced);return true}
    if(drag?.key==='fire'&&!drag.quick&&!units.length&&ms-drag.time>320){
     drag.fired=true;selected='fire';order('capture')
    }

@@ -32,6 +32,25 @@ function tone(hz=430){
  o.connect(gain);gain.connect(ac.destination);o.start();o.stop(t+.17)
  }catch{}
 }
+// Impacts use short, filtered noise bursts. The existing sound switch controls both views.
+let combatNoise,lastBlast=-1
+window.FleetSound=heavy=>{
+ if(!s.sound||!ac||ac.state!=='running')return
+ const t=ac.currentTime
+ if(t-lastBlast<(heavy?.06:.16))return
+ lastBlast=t
+ if(!combatNoise){
+  combatNoise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
+  const data=combatNoise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ }
+ const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain()
+ src.buffer=combatNoise;filter.type=heavy?'lowpass':'bandpass'
+ const d=heavy?.64:.13
+ filter.frequency.setValueAtTime(heavy?1250:3200,t);filter.frequency.exponentialRampToValueAtTime(heavy?65:340,t+d)
+ gain.gain.setValueAtTime(heavy?.3:.065,t);gain.gain.exponentialRampToValueAtTime(.0001,t+d)
+ src.connect(filter);filter.connect(gain);gain.connect(ac.destination);src.start(t);src.stop(t+d)
+}
 const btn=(a,t,c='',off=false,extra='')=>'<button data-act="'+a+'" class="'+c+'" '+(off?'disabled':'')+' '+extra+'>'+t+'</button>';
 const row=(x,y)=>'<div class="row"><span>'+x+'</span><b>'+y+'</b></div>';
 const opt=(a,name,desc,right='',off=false)=>btn(a,row('<strong>'+name+'</strong>',right)+'<small>'+desc+'</small>','wide',off);
@@ -233,6 +252,7 @@ function play(i){
 }
 function interact(action){
  const [a,val]=action.split('-'),i=Number(val);
+ if(a==='battle'){held=false;window.FleetUI.enter(s);return}
  if(a==='orbit'){held=false;window.Orbit.open(s);return}
  if(a==='fire'){hit();return}
  if(a==='close'){if(!s.pending)closePage();return}
@@ -350,5 +370,6 @@ matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
 if(X.on(s)&&s.lastTab!==9)tab=12;
 else if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
 else if(s.phase>=3)tab=10;
+document.querySelector('header [data-act=battle]').insertAdjacentHTML('afterbegin',window.Cockpit.icon('fleet'))
 window.Cockpit.bind();render();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

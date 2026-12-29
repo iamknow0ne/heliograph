@@ -1,0 +1,123 @@
+/* Tactical layer reuses the observatory canvas, including in portrait. */
+#telescope:not(.at-war) :is(.war-head,.war-map,.war-deck),#telescope.at-war .scope-base,#telescope.at-war .scope-world>:not(canvas,.war-map){display:none}
+#telescope.at-war{grid-template-rows:auto minmax(0,1fr) auto;--gold:#ffda8e;--cyan:#84eed5;--red:#ff9179;--rim:rgba(134,191,208,.26)}
+#telescope.at-war .scope-world:after{background:linear-gradient(180deg,#0715235c,transparent 11% 89%,#03071487)}
+body header [data-act=battle]{display:flex;align-items:center;gap:7px;color:var(--m);border-color:#477167;background:#0d2627;padding-inline:11px}
+body header [data-act=battle] .glyph{width:18px;height:18px}
+.sc button.sc-launch{font-size:16px;width:100%;margin-bottom:10px;text-align:left;background:linear-gradient(115deg,#154643,#122634);border-color:#539b8a;color:#a6fbea}
+.sc button.sc-launch small{color:#d6e5e9}
+.war-head,.war-deck{display:flex;align-items:center;justify-content:space-between;padding:12px clamp(12px,2vw,38px);gap:14px;min-width:0;background:linear-gradient(95deg,#0e222f,#08121e 47%,#101d2d);border-bottom:1px solid var(--rim)}
+.war-head small,.war-deck small,.war-result small{font:11px Plex,monospace;color:#93acbf;letter-spacing:.11em}
+.war-title,.war-window,.war-stats,.war-build,.war-queue,.war-actions,.war-row{display:flex;align-items:center;gap:6px;min-width:0}
+.war-title{gap:12px;flex:0 1 43%}
+#telescope .war-title .glyph{color:var(--cyan);width:29px;height:29px}
+.war-title strong{font:700 clamp(16px,1.52vw,25px)/1.2 SG}
+.war-stats{margin-left:auto;justify-content:flex-end;gap:clamp(7px,1.5vw,25px);font:13px Plex;white-space:nowrap;flex-shrink:0}
+#war-money{color:var(--gold)}
+#war-count{color:var(--cyan)}
+#war-foe{color:var(--red)}
+#telescope .war-window button{min-height:39px}
+#telescope .war-window [data-war=pause]{color:#a7eddc;border-color:#528577;background:#11332f;padding-inline:13px;font-weight:bold}
+#telescope .war-window [data-war=pause]:not([data-status=run]){background:linear-gradient(110deg,#ffdf9f,#f4a959);color:#281c13}
+.war-map{position:absolute;inset:0;z-index:3;cursor:crosshair;outline:none;touch-action:none;overflow:hidden}
+.war-map>*{position:absolute}
+.war-health{inset:0;pointer-events:none}
+.war-health>div{position:absolute;top:0;left:0;width:0;height:0;--paint:var(--cyan)}
+.war-health>div[data-side="1"]{--paint:var(--red)}
+.war-health>div.selected{--paint:#fbde91}
+.war-health>div:before,.war-health>div i{content:'';position:absolute;left:calc(-1 * var(--r));top:calc(-5px - var(--r));width:calc(2 * var(--r));height:3px;border-radius:4px;background:#050914c9;box-shadow:0 0 0 1px #050a1196}
+.war-health>div i{background:var(--paint);box-shadow:0 0 6px color-mix(in srgb,var(--paint) 60%,transparent);width:calc(2 * var(--r) * var(--health))}
+.war-health>div[data-kind="5"]:after,.war-health>div[data-kind="4"]:after{content:"CHANTIER";position:absolute;top:calc(-20px - var(--r));left:0;transform:translateX(-50%);font:10px Plex;letter-spacing:.09em;color:var(--paint);text-shadow:1px 1px 4px #000}
+.war-health>div[data-kind="4"]:after{content:"GARDIEN"}
+.war-zoom{display:grid;right:13px;top:50%;transform:translateY(-50%);gap:6px}
+.war-banner,.war-tip{left:50%;pointer-events:none;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;text-shadow:0 2px 6px #000;color:#ffe4ae}
+.war-banner{font:700 19px SG;letter-spacing:.05em;top:12px}
+.war-tip{bottom:8px;font:13px SG;color:#def2f2;padding:4px 11px;background:#050b18b5;border-radius:5px}
+.war-box{border:1px solid #87fff0;background:#70ffda1c;pointer-events:none}
+.war-help,.war-result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:21px;width:min(510px,94%);max-height:94%;overflow:auto;touch-action:pan-y;color:#e3ecf3;background:linear-gradient(130deg,#142c40f7,#08121ff7);border:1px solid #55738a;box-shadow:0 20px 70px #0009;border-radius:13px;cursor:default}
+.war-help p,.war-result p{font-size:14px;color:#c1d4df;margin:10px 0}
+.war-result{text-align:center;width:min(385px,94%)}
+.war-result strong{display:block;color:var(--gold);font:700 32px SG;margin:5px 0}
+.war-result>div{display:flex;gap:8px;justify-content:center}
+.war-deck{border-top:1px solid var(--rim);border-bottom:0;gap:15px;min-height:106px}
+.war-selection{min-width:120px;flex:0 1 178px}
+.war-selection strong{font-size:17px}
+.war-vitals{height:4px;border-radius:3px;background:#21334a;margin-top:8px;overflow:hidden}
+.war-vitals i{display:block;background:var(--cyan);height:100%}
+.war-actions{flex:1}
+#telescope .war-actions button{flex-direction:column;flex:1;gap:5px;padding:8px 4px;min-width:45px;font-size:12px;min-height:61px}
+#telescope .war-actions .glyph{height:21px;width:21px}
+#telescope .war-actions button.armed,#telescope .war-actions button.armed:hover{color:#ffebbe;background:#563b1d;border-color:#dbab68}
+#telescope .war-actions button[data-war=pulse]{color:var(--red)}
+#telescope .war-actions button[data-war=shield]{color:#82d8ff}
+.war-yard{border-left:1px solid var(--rim);padding-left:16px;flex:1.13}
+.war-row{height:23px;margin-bottom:4px;justify-content:space-between}
+#telescope .war-queue button{min-width:23px;min-height:23px;padding:0;background:linear-gradient(to right,#27715e var(--ready,0),#142835 var(--ready,0));border-radius:4px}
+#telescope .war-queue svg{width:18px;height:18px}
+#telescope .war-build button{min-width:0;flex:1;padding:6px 3px;gap:5px;font:12px SG;min-height:48px}
+.war-build button span{text-align:left}
+.war-build b{display:block;font:12px Plex;color:var(--gold)}
+.war-build svg{color:#95e4db}
+#telescope .war-deck button:disabled{opacity:.52}
+@media(min-width:991px) and (max-width:1180px){
+ .war-build svg{width:20px;height:20px}
+ .war-deck{gap:10px}
+ .war-yard{padding-left:10px}
+ .war-selection{flex-basis:118px}
+ .war-selection strong{font-size:15px}
+ #telescope .war-build button{font-size:11px}
+ .war-stats{gap:10px}
+}
+@media(max-width:990px){
+ .war-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px}
+ .war-title{gap:7px}
+ .war-stats{grid-column:span 2;grid-row:2;margin:0;justify-content:space-between;padding-top:6px;border-top:1px solid var(--rim);font-size:12px}
+ .war-deck{display:grid;grid-template-columns:1fr;padding:6px 10px 10px;gap:6px}
+ .war-selection{display:flex;align-items:center;gap:10px}
+ .war-selection strong{font:13px SG}
+ .war-vitals{flex:1;margin:0}
+ .war-yard{padding:0;border:0}
+ .war-row{position:absolute;bottom:calc(100% + 6px);right:10px;margin:0}
+ .war-row small{display:none}
+ .war-deck{position:relative}
+ #telescope .war-actions button{font-size:11px;gap:3px;min-height:42px;padding:5px 1px}
+ #telescope .war-actions .glyph{width:17px;height:17px}
+}
+@media(max-width:680px){
+ #telescope .war-title .glyph{display:none}
+ .war-title>div{max-width:calc(48vw - 56px)}
+ .war-title strong,.war-title small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ .war-title small{font-size:9px}
+ .war-title strong{font-size:14px}
+ .war-head{padding:7px 9px}
+ .war-head .war-window{gap:4px}
+ #telescope .war-window button,#telescope .war-zoom button{min-height:32px;min-width:32px}
+ .war-zoom{right:5px;gap:4px}
+ #telescope .war-build button{flex-direction:column;gap:2px;font-size:11px;min-height:53px;padding:4px 2px}
+ .war-build svg{width:20px;height:20px}
+ .war-build button span{text-align:center}
+ .war-build b{font-size:10px}
+ .war-actions,.war-build{gap:3px}
+ .war-tip{bottom:5px;font-size:11px;max-width:78%}
+ .war-banner{font-size:15px;top:6px}
+ .war-help{padding:13px}
+}
+@media(max-width:490px){
+ body header [data-act=battle]{padding:6px}
+ body header [data-act=battle] span{display:none}
+ #telescope .war-window [data-war=pause]{padding:6px}
+ .war-window [data-war=pause] span{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .war-head{display:flex;padding:5px 10px}
+ .war-title{flex-basis:33%}
+ .war-stats{display:none}
+ .war-title small,.war-selection,.war-row{display:none}
+ .war-deck{display:flex;padding:5px 10px;min-height:50px}
+ .war-build span{font-size:0}
+ #telescope .war-actions button,#telescope .war-build button{min-height:38px;min-width:28px}
+ #telescope .war-actions button span{display:none}
+ .war-zoom{right:4px}
+ .war-banner{font-size:13px;top:4px}
+ .war-tip{font-size:11px;bottom:0}
+}

@@ -301,14 +301,14 @@ window.Prism=function(canvas){
  }
  const rod=cylinder(7),plate=cylinder(28)
  const points=batch(null,gl.POINTS),lines=batch(null,gl.LINES)
- let scale,alpha,height,labels=[],level
+ let scale,alpha,height,labels=[],level,offset
  function mesh(type,p,size,color,rot,emit=0,tube=0,seed=0,basis){
   const [rx,ry,rz]=rot||[0,0,0],x=cos(rx),y=cos(ry),z=cos(rz),u=sin(rx),v=sin(ry),w=sin(rz)
   const [a,b,c]=basis||[[y*z,y*w,-v],[z*v*u-w*x,w*v*u+z*x,y*u],[z*v*x+w*u,w*v*x-z*u,y*x]]
-  type.add(...mul(p,scale),...mul(a,size[0]*scale),...mul(b,size[1]*scale),...mul(c,size[2]*scale),...rgb(color),emit,tube,seed,alpha)
+  type.add(p[0]*scale+offset[0],p[1]*scale+offset[1],p[2]*scale+offset[2],...mul(a,size[0]*scale),...mul(b,size[1]*scale),...mul(c,size[2]*scale),...rgb(color),emit,tube,seed,alpha)
  }
  function particle(p,r,c,o,k){
-  points.add(p[0]*scale,p[1]*scale,p[2]*scale,r*scale*height,...rgb(c),alpha*o,k)
+  points.add(p[0]*scale+offset[0],p[1]*scale+offset[1],p[2]*scale+offset[2],r*scale*height,...rgb(c),alpha*o,k)
  }
  const api={
   sun:(p,r)=>mesh(planet,p,[r,r,r],'#ffe9b2',null,1,0,-1),
@@ -330,7 +330,7 @@ window.Prism=function(canvas){
   glow:(p,r,c,o=1)=>particle(p,r,c,o,2),
   line(a,b,c,o=1){
    const v=rgb(c)
-   for(const p of [a,b])lines.add(p[0]*scale,p[1]*scale,p[2]*scale,1,...v,o*alpha,0)
+   for(const p of [a,b])lines.add(p[0]*scale+offset[0],p[1]*scale+offset[1],p[2]*scale+offset[2],1,...v,o*alpha,0)
   },
   pick:(p,radius,key,name,detail)=>labels.push({p:mul(p,scale),radius:radius*scale,key,name,detail,level}),
   label:(p,name,detail)=>labels.push({p:mul(p,scale),name,detail,level})
@@ -353,6 +353,7 @@ window.Prism=function(canvas){
   height=canvas.height*basis.focal[1];labels=[]
   for(const layer of layers){
    ;({scale,alpha,level}=layer)
+   offset=layer.offset||[0,0,0]
    layer.paint(api)
   }
   gl.viewport(0,0,canvas.width,canvas.height)

@@ -126,7 +126,41 @@
   if(!m.rescues)m.food+=2;
   remember(s,name+' · '+story+' +15 indices et +1 éclat.')
  }
+ function victory(s,m,n){
+   const loot=n.gift;
+   if(n.type!=='boss'){
+    if(loot===1)m.hp=Math.min(hull(m),m.hp+4);
+    else m.food+=loot===2?4:2;
+   }
+   finish(s,m,n,'Victoire · '+n.name+'. '+gift(n))
+ }
+ function deploy(s){
+  const m=s.mapRun
+  if(s.phase<9||s.pending||m?.mode!=='fight'||!m.fight)return
+  const n=chart(m).nodes[m.target]
+  return m.fight.rts??=window.Armada.create({seed:m.seed+m.target+m.cleared*97,stage:m.cleared,
+   name:n.name,boss:n.type==='boss',wing:m.wing||[],favor:m.favor,aid:m.aid,boost:m.fight.boost,integrity:m.fight.hp/n.hp})
+ }
+ function settle(s,b){
+  const m=s.mapRun
+  if(!m||m.mode!=='fight'||m.fight?.rts!==b||!window.Armada.ended(b))return false
+  const n=chart(m).nodes[m.target]
+  if(b.state==='won'){
+   const yard=window.Armada.base(b)
+   m.hp=Math.max(1,m.hp-Math.ceil((1-yard.hp/yard.max)*4))
+   m.wing=window.Armada.ships(b,0).map(u=>({kind:u.kind,hp:u.hp/u.max}))
+   victory(s,m,n)
+  }else{
+   const total=window.Armada.ships(b,1).reduce((a,u)=>a+u.hp,0)
+   const ratio=total/(b.kills*96+total)
+   m.fight.hp=Math.max(1,Math.ceil(m.fight.hp*ratio))
+   delete m.fight.rts;m.rescues++;m.mode='rescue';m.hp=0;m.wing=[]
+   m.notice='Le chantier est perdu. Les renforts peuvent reprendre le combat.'
+  }
+  return true
+ }
  function reply(s,m,n,a){
+  if(m.fight.rts)return false
   const f=m.fight;
   if(a==='reinforce'){
    if(m.food<4||f.boost)return false;
@@ -145,12 +179,7 @@
   const damage=beam?lance(m)+bonus:blocks?(hit?1:0):Math.max(0,3+bonus-armor);
   f.hp-=damage;
   if(f.hp<=0){
-   const loot=n.gift;
-   if(n.type!=='boss'){
-    if(loot===1)m.hp=Math.min(hull(m),m.hp+4);
-    else m.food+=loot===2?4:2;
-   }
-   finish(s,m,n,'Victoire · '+n.name+'. '+gift(n));return true
+   victory(s,m,n);return true
   }
   const lost=Math.max(0,hit-(blocks?guard(m):0));
   const leak=blocks?0:Math.min(drain,f.energy+(beam?-3:1));
@@ -188,6 +217,10 @@
    // No reload or resource is necessary. A defeated group retains all damage dealt.
    m.hp=hull(m);m.fight.energy=4;m.aid++;m.mode='fight';
    m.notice='Les renforts ont rejoint ton arche. Dégâts de tir et de lance +'+m.aid+'.';return true
+  }
+  if(m.mode==='fight'&&a==='handoff'&&m.fight.rts){
+   delete m.fight.rts
+   return true
   }
   if(m.mode==='fight')return reply(s,m,n,a);
   let result='';
@@ -283,7 +316,12 @@
     (f.boost?'<small>Escorte en vol · +2 aux tirs et aux lances</small>':button('reinforce','Escorte · −4 rations','Énergie pleine, tirs et lances +2 pour ce combat. Aucun tour consommé.',m.food<4,'sc-reserve'))
  }
  function encounter(m,n){
-  if(m.mode==='fight')return battle(m,n);
+  if(m.mode==='fight'){
+   if(!window.Armada)return battle(m,n)
+   const active=m.fight.rts
+   const lead='<button class="sc-launch" data-act="battle">'+(active?'Reprendre la bataille 3D':'Déployer la flotte en 3D')+'<small>'+n.name+' · '+(active?'Bataille suspendue, pilote en attente':'Construire, manœuvrer et attaquer en temps réel')+'</small></button>'
+   return lead+(active?'<p>La flotte attend tes ordres. Les tirs par tours restent suspendus.</p>'+button('handoff','Revenir au tour par tour','Abandonne cette manœuvre et restaure le combat au moment du déploiement.'):battle(m,n))
+  }
   if(m.mode==='rescue')return '<h3>Signal de détresse</h3><p>Un remorqueur approche. Ta route reste ouverte et la coque adverse ne se régénère pas.</p>'+button('recover','Recevoir les renforts','Réparation et énergie complètes · +1 aux dégâts de tir et de lance. Secours gratuit et illimité.',false,'sc-boss');
   let intro='',options='';
   if(m.mode==='guild'){
@@ -323,6 +361,7 @@
  }
  // Use only visible information and the same actions available to the player.
  function delegate(s){
+  if(s.mapRun?.fight?.rts)return false
   const m=init(s),layout=chart(m),n=layout.nodes[m.target]
   let a
   if(m.mode==='map'){
@@ -339,5 +378,5 @@
   else if(m.mode==='guild')a='g'+n.allies.slice().sort((i,j)=>m.favor[i]-m.favor[j])[0]
   return a?act(s,a):false
  }
- window.Sectors={init,act,view,refill,clears:clearCount,delegate}
+ window.Sectors={init,act,view,deploy,settle,refill,clears:clearCount,delegate}
 })();

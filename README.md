@@ -4,6 +4,18 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## Flottes en temps réel
+
+**Flotte** ouvre un exercice dès le début du jeu. Pendant un combat du parcours **Secteurs**, ce même bouton ou **Déployer la flotte en 3D** engage ton escadre dans la campagne. Prépare tes ordres puis lance la bataille avec **▶**. Protège le chantier et élimine les forces rouges avant leurs renforts.
+
+- Clique sur un appareil, double-clique pour prendre sa classe ou trace un rectangle. **F** sélectionne toute la flotte. **Maj** ajoute à la sélection. **Ctrl + 1, 2, 3** mémorise les groupes pour cette session de commandement.
+- Clique ou touche le terrain pour te déplacer sur le plan orbital. Vise un ennemi pour concentrer le feu. Le clic droit donne aussi des ordres. Maintiens **Maj** pour les enchaîner. **A** lance un assaut, **H** tient la position. **Espace** suspend le temps et laisse les ordres disponibles.
+- Occupe les deux relais dorés pour accélérer la collecte du métal. Construis des intercepteurs rapides, des frégates blindées à l’avant, des corvettes lance-missiles ou des secouristes. Clique sur la file pour annuler et récupérer le métal. Sélectionne le chantier puis le terrain pour déplacer le point de ralliement.
+- **B** protège la flotte pendant cinq secondes. **V** puis un clic déclenche une frappe orbitale après un court délai. Évite les zones rouges du gardien. Utilise la molette ou pince l’écran pour zoomer, le bouton central ou deux doigts pour déplacer la caméra.
+- Quitter la vue suspend la bataille et le pilote de secteur attend ton retour. Les survivants sont en partie réparés avant le prochain combat. Le métal et la file de construction restent locaux à chaque rencontre. Les exercices n’affectent pas la campagne.
+
+Tests du moteur et de la campagne avec `node tests/armada.cjs`. La vérification navigateur joue aussi une bataille dans la version publiée et essaie les commandes tactiles.
+
 ## Lignées et observatoire
 
 Chaque cycle combine une origine, un environnement et un talent marqué par famille. Ces variations sont déterministes pour une même graine et conservées dans la sauvegarde. Les anciennes parties reçoivent les points de leurs chapitres déjà franchis.

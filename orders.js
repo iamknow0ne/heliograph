@@ -64,7 +64,8 @@ window.Orders=(()=>{
   }else if(kind==='sector'){
    if(i===s.mapRun.cleared%8){
     detail='Flotte · '+s.mapRun.hp+' coque · '+s.mapRun.food+' rations'
-    action('advance','send','Confier la prochaine manœuvre au pilote','Manœuvre')
+    if(s.mapRun.mode==='fight')action('battle','fleet','Prendre le commandement','Combat 3D')
+    else action('advance','send','Confier la prochaine manœuvre au pilote','Manœuvre')
     action('core-rule-10','auto','Pilote automatique des secteurs','',false,c.flags[10])
    }else detail='Secteur actif · '+(s.mapRun.cleared%8+1)
    action('panel-8','sector','Ouvrir la carte tactique')
@@ -89,7 +90,7 @@ window.Orders=(()=>{
     if(p>=3)action('core-balance','flux','Équilibrer la puissance des quartiers')
    }else if(level===2){name='Ceinture';detail='Sélectionne une planète pour bâtir.';buy(4)}
    else if(level===3){name='Atlas';detail='Choisis la destination d’un vol.';action('panel-4','atlas','Ouvrir la flotte')}
-   else if(level===4){name='La galaxie';detail='Choisis le secteur actif.';action('advance','send','Prochaine manœuvre de la flotte','Manœuvre')}
+   else if(level===4){name='La galaxie';detail='Choisis le secteur actif.';if(s.mapRun.mode==='fight')action('battle','fleet','Prendre le commandement','Combat 3D');else action('panel-8','sector','Carte des secteurs','Secteurs')}
    else if(level===5){
     name='Colonies';detail=c.generations<3?'Lance trois générations à la fabrique.':'Sélectionne un service à renforcer.'
     if(P.free(s))action('core-launch-0','send','Lancer une génération','Lancer',c.stock[2]<P.limit(c))
