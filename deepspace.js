@@ -210,14 +210,14 @@ window.DeepSpaceModels=(()=>{
  function sector(api,s,t,map,accent){
   const hubs=map.hubs,phase=s.phase
   const openCount=s.routes.filter(Boolean).length
-  beacon(api,origin,.102,gold)
+  if(!s.navy)beacon(api,origin,.102,gold)
   habitat(api,origin,.196,[.49,.08,-.32],t*.17,7,openCount,accent)
   api.ring(origin,.173,.005,gold,[.49,.08,-.32],.71)
   const relays=[]
   for(let i=0;i<7;i++){
    const {pos:p,curve,orbit}=hubs[i],col=routeColors[i],n=s.routes[i],rank=s.core.nodes[i]
    const inFlight=s.flight?.id===i,open=n||inFlight
-   outpost(api,p,orbit,i,rank,open,col,t)
+   if(!s.navy)outpost(api,p,orbit,i,rank,open,col,t)
    if(n){
     // Keep the clickable relay detached from the destination in screen space.
     const q=hubs[i].relay
@@ -545,6 +545,7 @@ window.DeepSpaceModels=(()=>{
   cache.set(key,map)
   return map
  }
+ window.AtlasHubs=s=>cell(s.core.key,3).hubs
  return function DeepSpaceModels(api,s,t,level){
   const map=cell(s.core.key,level),accent=accents[s.genes?.path]||mint
   for(const g of map.clouds)api.glow(g[0],g[1],g[2],g[3])

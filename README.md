@@ -4,17 +4,19 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
-## Flottes en temps réel
+## Flottes et conquête de l’Atlas
 
-**Flotte** ouvre un exercice dès le début du jeu. Pendant un combat du parcours **Secteurs**, ce même bouton ou **Déployer la flotte en 3D** engage ton escadre dans la campagne. Prépare tes ordres puis lance la bataille avec **▶**. Protège le chantier et élimine les forces rouges avant leurs renforts.
+**Flotte** rapproche la caméra de Rive dans la carte principale. Quatre vaisseaux protègent la planète. Le compteur de flotte te ramène à tes unités depuis les autres échelles. Les navettes commerciales et les sept destinations de l’Atlas restent sur cette même carte.
 
-- Clique sur un appareil, double-clique pour prendre sa classe ou trace un rectangle. **F** sélectionne toute la flotte. **Maj** ajoute à la sélection. **Ctrl + 1, 2, 3** mémorise les groupes pour cette session de commandement.
-- Clique ou touche le terrain pour te déplacer sur le plan orbital. Vise un ennemi pour concentrer le feu. Le clic droit donne aussi des ordres. Maintiens **Maj** pour les enchaîner. **A** lance un assaut, **H** tient la position. **Espace** suspend le temps et laisse les ordres disponibles.
-- Occupe les deux relais dorés pour accélérer la collecte du métal. Construis des intercepteurs rapides, des frégates blindées à l’avant, des corvettes lance-missiles ou des secouristes. Clique sur la file pour annuler et récupérer le métal. Sélectionne le chantier puis le terrain pour déplacer le point de ralliement.
-- **B** protège la flotte pendant cinq secondes. **V** puis un clic déclenche une frappe orbitale après un court délai. Évite les zones rouges du gardien. Utilise la molette ou pince l’écran pour zoomer, le bouton central ou deux doigts pour déplacer la caméra.
-- Quitter la vue suspend la bataille et le pilote de secteur attend ton retour. Les survivants sont en partie réparés avant le prochain combat. Le métal et la file de construction restent locaux à chaque rencontre. Les exercices n’affectent pas la campagne.
+- Construis un **Chantier** pour 110 unités de métal. Après cinq secondes, il peut produire des intercepteurs, des frégates à blindage frontal, des corvettes lance-missiles ou des secouristes. Il répare la garnison entre les combats. Touche une unité dans la file pour la rembourser.
+- Sélectionne tes vaisseaux, choisis **Envoyer** puis clique sur une planète ou sur son nom. Commence par **Ivoire**. Une orbite peut accueillir 14 unités, renforts en vol et file du chantier compris. Les balises accélèrent les trajets. Une seconde escadre peut renforcer la première.
+- Les convois se déplacent même si tu observes une autre planète. Touche le trajet, le signal de combat ou le nom du système puis **Zoom** pour suivre l’arrivée. En orbite, la molette ou le pincement rapproche la caméra. **Atlas** la ramène à la vue d’ensemble.
+- Dessine un rectangle, clique sur un appareil ou double-clique pour prendre sa classe. **F** sélectionne la flotte locale. **Maj** ajoute des unités ou enchaîne les ordres. **Ctrl + 1, 2, 3** mémorise un groupe dans cette orbite. Clic ou clic droit sur le vide pour déplacer et sur un ennemi pour tirer. Sélectionne le chantier puis le terrain pour fixer le ralliement.
+- **A** lance un assaut, **H** tient la position, **B** active le bouclier et **V** prépare une frappe à cibler. Les relais dorés fournissent du métal supplémentaire. **Espace** suspend les flottes, la construction et le trafic militaire pendant que tu donnes tes ordres. Les machines continuent leur activité.
+- La victoire donne 70 unités de métal, +0,82 métal/s et +6 % de production de base par système. Les survivants restent sur place. Construis un autre chantier puis progresse vers Orée. Les dégâts infligés aux défenseurs persistent si un assaut échoue.
+- Dans **Secteurs**, le déploiement engage la défense de Rive avec le chantier et la flotte locale. Prépare tes ordres puis reprends le temps avec **▶**. Les combats au tour par tour restent disponibles. Les flottes sont sauvegardées dans la partie en cours et attendent ton retour lorsque le jeu est fermé.
 
-Tests du moteur et de la campagne avec `node tests/armada.cjs`. La vérification navigateur joue aussi une bataille dans la version publiée et essaie les commandes tactiles.
+Tests avec `node tests/navy.cjs` et `node tests/armada.cjs`. La vérification navigateur joue la version publiée, de la construction à la conquête, et vérifie aussi la sélection tactile.
 
 ## Lignées et observatoire
 

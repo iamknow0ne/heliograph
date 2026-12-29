@@ -219,6 +219,7 @@
    m.notice='Les renforts ont rejoint ton arche. Dégâts de tir et de lance +'+m.aid+'.';return true
   }
   if(m.mode==='fight'&&a==='handoff'&&m.fight.rts){
+   window.Navy?.withdraw(s)
    delete m.fight.rts
    return true
   }
@@ -319,8 +320,8 @@
   if(m.mode==='fight'){
    if(!window.Armada)return battle(m,n)
    const active=m.fight.rts
-   const lead='<button class="sc-launch" data-act="battle">'+(active?'Reprendre la bataille 3D':'Déployer la flotte en 3D')+'<small>'+n.name+' · '+(active?'Bataille suspendue, pilote en attente':'Construire, manœuvrer et attaquer en temps réel')+'</small></button>'
-   return lead+(active?'<p>La flotte attend tes ordres. Les tirs par tours restent suspendus.</p>'+button('handoff','Revenir au tour par tour','Abandonne cette manœuvre et restaure le combat au moment du déploiement.'):battle(m,n))
+   const lead='<button class="sc-launch" data-act="defend">'+(active?'Voir la défense de Rive':'Déployer la flotte en 3D')+'<small>'+n.name+' · '+(active?'Défense de Rive · suivre la flotte':'Construire, manœuvrer et attaquer en temps réel')+'</small></button>'
+   return lead+(active?'<p>Le combat se déroule en orbite de Rive. Le pilote de secteur attend son issue.</p>'+button('handoff','Revenir au tour par tour','Rappelle les survivants et reprend la rencontre initiale. Les pertes de vaisseaux sont définitives.'):battle(m,n))
   }
   if(m.mode==='rescue')return '<h3>Signal de détresse</h3><p>Un remorqueur approche. Ta route reste ouverte et la coque adverse ne se régénère pas.</p>'+button('recover','Recevoir les renforts','Réparation et énergie complètes · +1 aux dégâts de tir et de lance. Secours gratuit et illimité.',false,'sc-boss');
   let intro='',options='';

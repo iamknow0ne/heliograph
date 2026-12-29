@@ -367,8 +367,8 @@ window.Prism=function(canvas){
    const v=rgb(c)
    for(const p of [a,b])lines.add(p[0]*scale+offset[0],p[1]*scale+offset[1],p[2]*scale+offset[2],1,...v,o*alpha,0)
   },
-  pick:(p,radius,key,name,detail)=>labels.push({p:mul(p,scale),radius:radius*scale,key,name,detail,level}),
-  label:(p,name,detail)=>labels.push({p:mul(p,scale),name,detail,level})
+  pick:(p,radius,key,name,detail)=>labels.push({p:p.map((x,j)=>x*scale+offset[j]),radius:radius*scale,key,name,detail,level}),
+  label:(p,name,detail)=>labels.push({p:p.map((x,j)=>x*scale+offset[j]),name,detail,level})
  }
  // The background stars are immutable. Their size and scintillation are
  // evaluated in the vertex shader, so no CPU copies are needed per frame.

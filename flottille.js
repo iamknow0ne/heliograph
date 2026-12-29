@@ -1,122 +1,161 @@
 'use strict';
+// A single command strip on the observatory. Changing the lens never owns a timer.
 window.FleetUI=(()=>{
- const A=window.Armada,F=window.Battlefield,{icon}=window.Cockpit
+ const A=window.Armada,N=window.Navy,F=window.Battlefield,{icon}=window.Cockpit
  const {max,min,hypot}=Math
  const clamp=(n,lo,hi)=>min(hi,max(lo,n))
  const root=document.querySelector('#telescope'),world=root.querySelector('.scope-world')
- const top=document.createElement('div'),deck=document.createElement('div'),map=document.createElement('div')
- top.className='war-head';deck.className='war-deck';map.className='war-map';map.tabIndex=0
- map.setAttribute('aria-label','Champ de bataille. Glisse pour sélectionner et touche pour donner un ordre.')
+ const deck=document.createElement('div'),map=document.createElement('div'),feed=document.createElement('div')
+ deck.className='nav-deck';map.className='war-map';feed.className='nav-feed';map.tabIndex=0
+ map.setAttribute('aria-label','Sélection et ordres en orbite')
  const find=q=>root.querySelector(q),btn=(cmd,sym,hint,text='')=>'<button data-war="'+cmd+'" title="'+hint+'" aria-label="'+hint+'">'+icon(sym)+(text?'<span>'+text+'</span>':'')+'</button>'
  const shipIcon=i=>'<svg width="30" height="30" viewBox="0 0 32 32" fill="#204555" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="'+[
   'M16 2 22 17 29 24 28 28 19 24 16 28 13 24 4 28 3 24 10 17Z M16 9v11',
   'M16 2 22 9 22 25 16 29 10 25 10 9Z M6 9 10 15 10 23 3 27Z M26 9 22 15 22 23 29 27Z M13 16h6m-6 4h6',
   'M16 5 21 16 21 25 11 25 11 16Z M6 3l3 5v17H3V8Z M26 3l3 5v17h-6V8Z M16 24v6',
   'M16 2 27 9 27 23 16 30 5 23 5 9Z M14 9h4v5h5v4h-5v5h-4v-5H9v-4h5Z'][i]+'"/></svg>'
- top.innerHTML='<div class="war-title">'+icon('fleet')+'<div><small></small><strong></strong></div></div><div class="war-stats"><span id="war-money"></span><span id="war-count"></span><span id="war-foe"></span></div><div class="war-window">'+btn('help','help','Aide tactique')+btn('pause','play','Lancer le combat','Engager')+btn('exit','x','Retour à la carte')+'</div>'
- const modes=[['all','fleet','Sélectionner la flotte · F','Flotte'],['sweep','route','Avancer en engageant les ennemis · A','Assaut'],['hold','pause','Tenir la position · H','Tenir'],['shape','flux','Changer de formation','Chevron'],['shield','sector','Réduire les dégâts pendant 5 s · B','Bouclier'],['pulse','focus','Viser une frappe orbitale · V','Frappe']]
- deck.innerHTML='<div class="war-selection"><small>COMMANDE</small><strong></strong><div class="war-vitals"><i></i></div></div><div class="war-actions">'+modes.map(m=>btn(...m)).join('')+'</div><div class="war-yard"><div class="war-row"><small>CHANTIER</small><div class="war-queue"></div></div><div class="war-build">'+A.stats.slice(0,4).map((u,i)=>'<button data-war="build-'+i+'" aria-label="Construire · '+u.name+'" title="'+u.role+' · '+u.time+' s">'+shipIcon(i)+'<span>'+u.name+'<b>⬡ '+u.cost+'</b></span></button>').join('')+'</div></div>'
- map.innerHTML='<div class="war-health"></div><div class="war-box" hidden></div><div class="war-zoom">'+btn('plus','more','Zoom avant')+btn('center','aim','Recentrer la vue')+btn('minus','less','Zoom arrière')+'</div><div class="war-banner" role="status"></div><div class="war-tip"></div><div class="war-result" hidden><small></small><strong></strong><p></p><div>'+btn('again','spin','Nouvel exercice','Rejouer')+btn('done','go','Terminer','Continuer')+'</div></div><div class="war-help" hidden><b>Défends ton chantier et élimine les forces rouges.</b><p>Sélectionne des vaisseaux par clic ou rectangle. Maj ajoute à la sélection. Double-clic pour sélectionner une classe. F sélectionne la flotte. Ctrl + 1 à 3 mémorise un groupe, 1 à 3 le rappelle.</p><p>Clic ou toucher sur le vide pour déplacer la sélection, sur un ennemi pour concentrer le feu. Le clic droit donne aussi un ordre. Maj enchaîne les destinations. Clique sur le chantier puis sur le terrain pour fixer le ralliement.</p><p>Occupe les cercles dorés pour accélérer la production de métal. Touche un vaisseau du chantier pour le commander, ou une icône dans la file pour annuler. Les renforts ennemis cessent si tu élimines toute leur flotte.</p><p>A · assaut en mouvement　 H · tenir　 B · bouclier　 V · frappe puis cible　 Espace · pause tactique. Glisse avec deux doigts ou le bouton central pour déplacer la caméra. Pince ou utilise la molette pour zoomer.</p>'+btn('help','back','Retour','Retour')+'</div>'
- root.prepend(top);root.append(deck);world.append(map)
- const q=cmd=>find('[data-war="'+cmd+'"]'),box=find('.war-box'),bars=find('.war-health'),help=find('.war-help'),result=find('.war-result')
- const put=(n,text)=>{if(n.textContent!==text)n.textContent=text}
- let b=null,s=null,v=null,cam=null,last=0,stamp=0,hoverTime=0,notice='',drag=null,queueKey='',lastTap={},lastSound=0,leaveFull=false
- const hands=new Map(),badges=new Map()
- const active=()=>!!b
- function feedback(message){notice=message;stamp=performance.now()+1650}
- const picked=()=>A.ships(b,0).filter(u=>v.selected.includes(u.id))
- function select(ids){
-  v.selected=Array.from(new Set(ids)).filter(id=>A.byId(b,id)?.side===0)
-  v.yard=false;v.mode='move'
+
+ map.innerHTML='<div class="war-health"></div><div class="war-box" hidden></div>'
+ world.append(map,feed);root.append(deck)
+ const box=find('.war-box'),bars=find('.war-health'),help=find('.scope-help')
+ help.insertAdjacentHTML('afterbegin','<b>Flottes · Atlas</b><p>Sélectionne Rive et construis un chantier. Chaque planète conquise te rapporte du métal et renforce tes machines de 6 %. Choisis Envoyer, puis une destination. Une deuxième escadre peut venir en renfort.</p><p>Clique sur une planète puis sur Zoom, ou rapproche-toi avec la molette ou deux doigts. Sélectionne un vaisseau, double-clique pour prendre sa classe ou trace un rectangle. Maj ajoute des unités ou des ordres. Clic sur le vide pour déplacer, sur le rouge pour tirer. Clic sur le chantier puis sur le terrain pour fixer le ralliement.</p><p>F · flotte entière &nbsp; A · assaut &nbsp; H · tenir &nbsp; B · bouclier &nbsp; V · frappe &nbsp; Espace · suspendre les flottes. Ctrl + 1 à 3 enregistre un groupe. Les cercles dorés rapportent du métal. Une icône dans la file annule la commande et rembourse son coût.</p>')
+ let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
+ const badges=new Map(),hands=new Map()
+ const active=()=>shown
+ function feedback(text){stamp=performance.now()+2400;notice=text}
+ function sync(state){
+  if(s===state)return
+  s=state;n=N.init(s);depth=aim=0;layout=feedKey='';stamp=0
+  focus(0)
  }
- function center(){v.x=0;v.z=0;v.zoom=1}
- function mount(battle){
-  b=battle;last=0;stamp=0;lastTap={};drag=null;hands.clear();box.hidden=true
-  help.hidden=true;result.hidden=true;lastSound=b.serial;queueKey='';find('.war-queue').innerHTML=''
-  if(b.state==='run')b.state='paused'
-  v={x:0,z:0,zoom:1,clock:0,selected:[],mode:'move',groups:[[],[],[]],yard:false,hover:-1}
-  delete root.dataset.battle
-  select(A.ships(b,0).map(u=>u.id))
-  put(find('.war-title small'),b.drill?'SIMULATION  /  EXERCICE '+(s.drillNumber||1):'SECTEUR '+(b.stage+1)+'  /  '+(b.boss?'GARDIEN':'CONTACT'))
-  put(find('.war-title strong'),b.name)
-  cam=null;map.focus({preventScroll:true});hud()
+ function focus(i){
+  if(b&&b===N.field(s,i)&&v)return
+  b=N.field(s,i);lastSound=b.serial;lastTap={};drag=null;hands.clear();box.hidden=true
+  v={index:i,x:0,z:0,zoom:1,clock:0,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
  }
- function practice(){
-  s.drillNumber=(s.drillNumber||0)+1
-  const n=s.drillNumber-1
-  s.drill=A.create({drill:true,seed:s.core.key+79*n,name:['Le brise-lames','Les anneaux','La sentinelle'][n%3],stage:[0,3,5][n%3],boss:n%3===2})
-  mount(s.drill)
+ function leave(){
+  shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
+  if(v){v.sending=false;v.x=v.z=0;v.zoom=1}
+  root.classList.remove('in-atlas','near-orbit')
+  delete root.dataset.system
  }
- function enter(state){
-  if(b||state.pending||root.dataset.error)return
-  s=state
-  leaveFull=!window.Orbit.active()
-  const real=state.phase>=9&&state.mapRun?.mode==='fight'
-  if(leaveFull)window.Orbit.open(state)
-  root.classList.add('at-war')
-  if(real)mount(window.Sectors.deploy(s))
-  else if(s.drill&&!A.ended(s.drill))mount(s.drill)
-  else practice()
+ function enter(state,sector=false){
+  if(state.pending||root.dataset.error)return
+  sync(state)
+  let i=0
+  if(sector){
+   if(!N.deploy(s))feedback('Construis un chantier à Rive pour déployer la défense')
+   else {n.paused=true;feedback('Défense de Rive · prépare tes ordres puis appuie sur ▶')}
+  }else i=N.systems(s).find(x=>x.war)?.index??n.flights[0]?.to??0
+  window.Orbit.atlas(s);focus(i)
+  aim=1;v.sending=false
+  if(!window.Orbit.active())root.scrollIntoView({block:'nearest'})
   save()
  }
- function exit(){
-  if(!b)return
-  if(b.state==='run')b.state='paused'
-  const campaign=!b.drill
-  b=null;cam=null;drag=null;hands.clear();root.classList.remove('at-war')
-  if(leaveFull||campaign)window.Orbit.close()
-  if(campaign)interact('tab-8')
-  else {render(true);save()}
+ function pick(key,quick){
+  const [type,str]=key.split('-')
+  if(type==='dock'){window.Orbit.atlas(s);focus(0);aim=1;return true}
+  if(!shown)return false
+  if(type==='convoy'){
+   const f=n.flights.find(x=>x.id===+str)
+   if(f){focus(f.to);aim=1}
+   return true
+  }
+  if(!['home','ship','node'].includes(type))return false
+  const i=type==='home'?0:+str+1
+  if(v.sending||quick&&i!==v.index&&b.owned&&v.selected.length){
+   if(!N.send(s,v.index,i,v.selected)){feedback('Vérifie la capacité, la destination et les unités de combat');return true}
+   v.sending=false;focus(i);aim=0;save();tone(620)
+  }else if(v.index===i)aim=1
+  else {focus(i);aim=0}
+  return false
  }
- function pause(){
-  if(b?.state==='run'){A.toggle(b);save();hud()}
-  hands.clear();drag=null;box.hidden=true
+ function center(){v.x=0;v.z=0;v.zoom=1}
+ function zoomBy(delta,p){
+  if(!shown)return false
+  if(aim>=1&&(delta<0||v.zoom>1)){zoom(Math.exp(-delta*1.6),p);return true}
+  if(aim<=0&&delta>0)return false
+  aim=clamp(aim-delta*1.65,0,1)
+  if(aim>.85)aim=1
+  if(aim<.15)aim=0
+  v.sending=false
+  return true
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
- window.addEventListener('blur',pause)
+ function scene(w,h,yaw,pitch,dt,reduced){
+  shown=true
+  depth=reduced||Math.abs(aim-depth)<.004?aim:depth+(aim-depth)*(1-Math.exp(-dt*8))
+  if(b.war&&!v.engaged&&!v.selected.length)select(A.ships(b,0).map(u=>u.id))
+  v.engaged=b.war
+  v.clock=n.time
+  if(N.field(s,v.index)!==b)focus(v.index)
+  const result=window.OrbitalMap.scene(s,w,h,yaw,pitch,v,depth,reduced?0:n.time,reduced)
+  cam=result.cam
+  root.classList.add('in-atlas');root.classList.toggle('near-orbit',!!cam)
+  root.dataset.system=v.index;root.dataset.zoom=cam?'orbit':depth===0?'atlas':'moving'
+  if(cam)drawBars()
+  if(lastSound!==b.serial){
+   if(cam){
+    const boom=b.events.some(e=>e.id>lastSound&&e.kind==='boom')
+    if(boom||b.events.some(e=>e.id>lastSound&&['pulse','beam','hit'].includes(e.kind)))window.FleetSound?.(boom)
+   }
+   lastSound=b.serial
+  }
+  return result
+ }
  function action(cmd){
-  if(!b)return
-  if(cmd==='exit'||cmd==='done'){exit();return}
-  if(cmd==='again'&&b.drill&&A.ended(b)){practice();save();return}
-  if(cmd==='help'){pause();help.hidden=!help.hidden;return}
-  if(!help.hidden)return
-  if(cmd==='center')center()
-  if(cmd==='plus'||cmd==='minus')zoom(cmd==='plus'?1.24:1/1.24)
-  if(A.ended(b))return
-  const i=Number(cmd.split('-')[1])
-  if(cmd==='pause'){A.toggle(b);last=0}
-  if(cmd.startsWith('build-')&&A.build(b,i))feedback(A.stats[i].name+' · construction lancée')
-  if(cmd.startsWith('cancel-')&&A.cancel(b,i))feedback('Commande remboursée')
+  const [key,u]=cmd.split('-'),k=+u
+  if(key==='watch'){
+   if(!shown)window.Orbit.atlas(s)
+   focus(k);v.sending=false;aim=1
+  }
+  if(cmd==='pause')n.paused=!n.paused
+  if(cmd==='yard'&&N.yard(s,v.index))feedback('Assemblage en orbite · 5 s')
+  if(key==='build'&&N.build(s,v.index,k))feedback(A.stats[k].name+' en production')
+  if(key==='cancel'&&N.cancel(s,v.index,k))feedback('Métal remboursé')
+  if(cmd==='zoom'){aim=1;v.sending=false;center()}
+  if(cmd==='wide'){aim=0;center();v.sending=false}
+  if(cmd==='send'){
+   if(!v.selected.length)select(A.ships(b,0).map(x=>x.id))
+   v.sending=true;aim=0;center()
+  }
+  if(key==='dest')pick(k?'ship-'+(k-1):'home')
+  if(cmd==='defend'){enter(s,true);return}
   if(cmd==='all')select(A.ships(b,0).map(u=>u.id))
-  if(cmd==='shape'){b.formation=(b.formation+1)%3;feedback('Prochain déplacement · '+A.formations[b.formation])}
+  if(cmd==='shape'){b.formation=(b.formation+1)%3;feedback('Formation · '+A.formations[b.formation])}
   if(cmd==='hold'){A.command(b,v.selected,'hold');v.mode='move';feedback('Position maintenue')}
   if(cmd==='sweep'){v.mode=v.mode==='sweep'?'move':'sweep';if(v.mode==='sweep')feedback('Choisis la destination de l’assaut')}
-  if(cmd==='shield'&&A.ability(b,'shield'))feedback('Boucliers renforcés · 5 s')
-  if(cmd==='pulse'&&b.state==='run'&&b.pulseCD<=0){v.mode=v.mode==='pulse'?'move':'pulse';if(v.mode==='pulse')feedback('Désigne la zone de frappe')}
-  tone(480);hud();save()
+  if(cmd==='shield'&&b.war&&A.ability(b,'shield'))feedback('Boucliers renforcés · 5 s')
+  if(cmd==='pulse'&&b.war&&b.pulseCD<=0){v.mode=v.mode==='pulse'?'move':'pulse';if(v.mode==='pulse')feedback('Désigne la zone de frappe')}
+  tone(480);save()
  }
  root.addEventListener('click',e=>{
-  const btn=e.target.closest('button[data-war]')
-  if(b&&btn&&!btn.disabled)action(btn.dataset.war)
+  const button=e.target.closest('button[data-war]')
+  if(button&&!button.disabled)action(button.dataset.war)
  })
  window.addEventListener('keydown',e=>{
-  if(!b||e.metaKey||e.altKey||e.repeat)return
+  if(!shown||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
    else if(v.mode!=='move')v.mode='move'
-   else exit()
+   else if(aim||v.sending)action('wide')
+   else return
   }else if(/^[123]$/.test(k)){
    const index=+k-1
    if(e.ctrlKey){v.groups[index]=v.selected.slice();feedback('Groupe '+k+' enregistré')}
    else select(v.groups[index])
   }else if(!e.ctrlKey){
-   const cmd=({' ':'pause',f:'all',a:'sweep',h:'hold',b:'shield',v:'pulse','+':'plus','-':'minus','?':'help'})[k]
+   const cmd=({' ':'pause',f:'all',a:'sweep',h:'hold',b:'shield',v:'pulse'})[k]
    if(!cmd)return
    action(cmd)
   }else return
   e.preventDefault();e.stopImmediatePropagation()
  },true)
+ const picked=()=>A.ships(b,0).filter(u=>v.selected.includes(u.id))
+ function select(ids){
+  v.selected=Array.from(new Set(ids)).filter(id=>A.byId(b,id)?.side===0)
+  v.yard=false;v.mode='move'
+ }
  function zoom(ratio,anchor){
   v.zoom=clamp(v.zoom*ratio,.8,4.5)
   if(v.zoom<=1){v.x=0;v.z=0}
@@ -167,15 +206,15 @@ window.FleetUI=(()=>{
    }
    v.mode='move'
   }
-  tone(u?.side?285:650);save();hud()
+  tone(u?.side?285:650);save()
  }
  map.oncontextmenu=e=>e.preventDefault()
  map.addEventListener('wheel',e=>{
   if(!cam||!help.hidden)return
-  e.preventDefault();zoom(Math.exp(-clamp(e.deltaY*.0017,-.38,.38)),local(e))
+  e.preventDefault();zoomBy(clamp(e.deltaY*.0017,-.38,.38),local(e))
  },{passive:false})
  map.onpointerdown=e=>{
-  if(!cam||e.target.closest('button,.war-help,.war-result')||!help.hidden)return
+  if(!cam)return;help.hidden=true
   map.setPointerCapture(e.pointerId)
   const p=local(e)
   hands.set(e.pointerId,p)
@@ -191,7 +230,7 @@ window.FleetUI=(()=>{
   if(hands.size===2){
    const other=Array.from(hands.values()).find(q=>q!==p)
    const d=q=>max(12,hypot(other.x-q.x,other.y-q.y))
-   zoom(d(p)/d(last),{x:(p.x+other.x)/2,y:(p.y+other.y)/2});pan((p.x-last.x)/2,(p.y-last.y)/2);return
+   zoomBy(-Math.log(d(p)/d(last))/1.6,{x:(p.x+other.x)/2,y:(p.y+other.y)/2});pan((p.x-last.x)/2,(p.y-last.y)/2);return
   }
   if(!drag)return
   const u=drag.start
@@ -215,53 +254,6 @@ window.FleetUI=(()=>{
   }
  }
  map.onpointercancel=map.onlostpointercapture=e=>{hands.delete(e.pointerId);drag=null;box.hidden=true}
- function hud(){
-  if(!b)return
-  const all=A.ships(b,0),foes=A.ships(b,1),team=picked(),yard=A.base(b)
-  const done=A.ended(b),running=b.state==='run'
-  const live=running?'Pause':b.state==='ready'?'Engager':'Reprendre'
-  const pause=q('pause')
-  if(pause.dataset.status!==b.state){
-   pause.dataset.status=b.state
-   pause.innerHTML=icon(running?'pause':'play')+'<span>'+live+'</span>'
-   pause.setAttribute('aria-label',live+' · Espace')
-   pause.title=live+' · Espace';pause.disabled=done
-  }
-  put(find('#war-money'),'⬡ '+Math.floor(b.credits)+'  +'+A.income(b).toFixed(1)+'/s')
-  put(find('#war-count'),all.length+'/'+A.cap+' alliés')
-  put(find('#war-foe'),foes.length+' hostiles')
-  put(find('.war-selection strong'),v.yard?'Chantier':team.length===1?A.stats[team[0].kind].name:team.length+' sélectionnés')
-  put(find('.war-selection small'),v.yard?'RALLIEMENT':team.some(u=>u.target)?'CIBLE VERROUILLÉE':'GROUPE ACTIF')
-  const hp=v.yard&&yard?[yard]:team
-  const sum=k=>hp.reduce((n,u)=>n+u[k],0)
-  find('.war-vitals i').style.width=100*sum('hp')/max(1,sum('max'))+'%'
-  put(q('shape').lastElementChild,A.formations[b.formation])
-  for(const key of ['shield','pulse']){
-   const cd=b[key+'CD']
-   q(key).disabled=!running||cd>0
-   put(q(key).lastElementChild,cd>0?Math.ceil(cd)+' s':key==='shield'?'Bouclier':'Frappe')
-  }
-  for(const k of ['hold','sweep','shape'])q(k).disabled=done||!team.length
-  for(const k of ['pulse','sweep'])q(k).classList.toggle('armed',v.mode===k)
-  for(let i=0;i<4;i++)q('build-'+i).disabled=done||b.credits<A.stats[i].cost||b.queue.length>=6||!A.room(b)
-  const sig=b.queue.map(x=>x.kind).join('-')
-  if(queueKey!==sig){
-   queueKey=sig
-   find('.war-queue').innerHTML=b.queue.map((u,i)=>'<button data-war="cancel-'+i+'" aria-label="Annuler · '+A.stats[u.kind].name+'" title="Annuler · '+A.stats[u.kind].name+'">'+shipIcon(u.kind)+'</button>').join('')
-  }
-  if(b.queue.length)q('cancel-0').style.setProperty('--ready',(100-100*b.queue[0].left/A.stats[b.queue[0].kind].time)+'%')
-  const eta=b.waves.length?Math.ceil(b.waves[0]-b.time):0
-  put(find('.war-yard small'),b.queue.length?'FILE · '+Math.ceil(b.queue[0].left)+' s':'CHANTIER')
-  put(find('.war-tip'),stamp>performance.now()?notice:b.state==='ready'?'Prépare ta flotte puis appuie sur ▶ pour engager.':b.state==='paused'?'Pause tactique · les ordres restent disponibles':v.mode==='pulse'?'Désigne la zone de frappe':eta?'Renforts hostiles dans '+eta+' s':'Élimine les derniers hostiles')
-  put(find('.war-banner'),done?'':b.state==='run'?'':b.state==='ready'?'Défends le chantier':'Pause tactique')
-  result.hidden=!done||b.time-b.finished<.77
-  if(!result.hidden){
-   put(result.querySelector('small'),b.drill?'EXERCICE TERMINÉ':b.name)
-   put(result.querySelector('strong'),b.state==='won'?'Victoire':'Chantier détruit')
-   put(result.querySelector('p'),b.kills+' hostiles détruits · '+b.lost+' pertes · '+b.built+' construits'+(!b.drill?' · '+(b.state==='won'?all.length+' survivants embarqués':'Secours disponible dans Secteurs'):''))
-   q('again').hidden=!b.drill
-  }
- }
  function drawBars(){
   const seen=new Set()
   for(const u of b.units){
@@ -279,26 +271,84 @@ window.FleetUI=(()=>{
   }
   for(const [id,badge] of badges)if(!seen.has(id)){badge.remove();badges.delete(id)}
  }
- function frame(draw,w,h,ms,reduced){
-  const dt=last?min(.25,(ms-last)/1000):0;last=ms
-  v.clock+=dt
-  const before=b.state
-  A.update(b,dt)
-  if(before!==b.state&&A.ended(b)){
-   if(!b.drill)window.Sectors.settle(s,b)
-   save();render(true)
+ function hud(){
+  const fields=N.systems(s),conflicts=fields.filter(x=>x.war)
+  // Live events remain accessible from every lens, including the lighthouse.
+  const signals=conflicts.map(x=>['watch-'+x.index,'sector',N.name(x.index)+' · '+N.count(x,1),true])
+  for(const f of n.flights)signals.push(['watch-'+f.to,'send',N.name(f.to)+' · '+Math.ceil(f.left)+' s'])
+  if(!shown||!signals.length&&!depth)signals.unshift(['watch-0','fleet',fields.reduce((c,x)=>c+N.count(x),0)+n.flights.reduce((c,x)=>c+x.ships.length,0)+' · '+(n.conquests+1)+'/8'])
+  if(n.paused&&!shown)signals.unshift(['pause','play','Reprendre'])
+  const key=signals.map(x=>x[0]).join()
+  if(key!==feedKey){
+   feedKey=key;feed.innerHTML=signals.map(([cmd,ico,text,hot])=>btn(cmd,ico,hot?'Suivre le combat':'Suivre la flotte',text)).join('')
+   signals.forEach((f,i)=>feed.children[i].classList.toggle('hostile',!!f[3]))
   }
-  v.selected=v.selected.filter(i=>!!A.byId(b,i))
-  cam=F.camera(w,h,v)
-  draw(cam,reduced?0:b.time,[{level:0,scale:cam.scale,offset:cam.offset,alpha:1,paint:a=>F.paint(a,b,v,reduced)}])
-  drawBars();hud()
-  if(lastSound!==b.serial){
-   const burst=b.events.find(e=>e.id>lastSound&&e.kind==='boom')
-   const shot=b.events.some(e=>e.id>lastSound&&['pulse','beam','hit'].includes(e.kind))
-   if(burst||shot)window.FleetSound?.(!!burst)
-   lastSound=b.serial
+  signals.forEach((f,i)=>put(feed.children[i].lastElementChild,f[2]))
+  if(!shown)return
+  v.selected=v.selected.filter(id=>A.byId(b,id)?.side===0)
+  const i=b.index,team=picked(),all=A.ships(b,0),foes=N.count(b,1),yard=A.base(b)
+  const money=Math.floor(n.metal),free=N.free(s,i)
+  root.dataset.battle=n.paused?'paused':b.war?'run':'peace'
+  put(find('h2'),v.sending?'Destination':N.name(i)+(b.war?' · Combat':''))
+  put(find('#scope-scale'),cam?'LOCALE':'ATLAS')
+  put(find('#scope-count'),(n.conquests+1)+'/8 systèmes · +'+(6*n.conquests)+' %')
+  const rows=[[],[]]
+  const add=(row,id,ico,tip,label='',off=false,lit=false,order=false)=>rows[row].push({id,ico,tip,label,off,lit,order})
+  add(0,'pause',n.paused?'play':'pause','Pause des flottes · Espace',n.paused?'Reprendre':'',false,n.paused)
+  if(v.sending){
+   add(0,'wide','x','Annuler la destination','Annuler')
+   for(const dest of fields)if(i!==dest.index){
+    const j=dest.index,eta=N.duration(s,i,j)
+    add(1,'dest-'+j,dest.owned?'city':'sector',N.name(j)+' · '+N.count(dest,1)+' hostiles · '+eta+' s',N.name(j),N.free(s,j)<team.length)
+   }
+  }else{
+   if(aim>0)add(0,'wide','atlas','Dézoomer sur l’Atlas','Atlas')
+   else add(0,'zoom','focus','Zoomer dans cette orbite','Zoom')
+   if(b.owned){
+    if(!yard)add(0,'yard','buy','Chantier orbital · construit et répare les vaisseaux',b.yard?'Montage · '+Math.ceil(b.yard)+' s':'Chantier · '+N.price,b.yard>0||money<N.price)
+    if(all.length)add(0,'send','send','Envoyer les unités choisies vers un autre système','Envoyer · '+(team.length||all.length))
+    if(!i&&yard&&!b.war&&s.mapRun?.mode==='fight')add(0,'defend','sector','Défendre Rive','Défendre')
+   }
+   if(!cam&&i&&s.phase>=6){
+    add(0,'ship-'+(i-1),'sail','Expédier une navette commerciale','Vol · '+fmt(launchPrice(s)),!!s.flight||s.a[3]<launchPrice(s),false,true)
+    const j=i-1
+    if(s.routes[j])add(0,'core-node-'+j,'tower','Améliorer la balise · '+fmt(P.nodePrice(s.core,j))+' ondes','Niv. '+s.core.nodes[j],s.core.nodes[j]>=6||s.core.radio<P.nodePrice(s.core,j),false,true)
+   }
+   if(cam&&all.length){
+    add(1,'all','fleet','Sélectionner la flotte · F','×'+all.length)
+    add(1,'sweep','route','Avancer et combattre · A','Assaut',!team.length,v.mode==='sweep')
+    add(1,'hold','pause','Tenir la position · H','Tenir',!team.length)
+    add(1,'shape','flux','Changer de formation',A.formations[b.formation])
+    if(b.war){
+     add(1,'shield','sector','Boucliers · B',b.shieldCD?Math.ceil(b.shieldCD)+' s':'Bouclier',b.shieldCD>0,b.shield>0)
+     add(1,'pulse','focus','Frappe orbitale · V',b.pulseCD?Math.ceil(b.pulseCD)+' s':'Frappe',b.pulseCD>0,v.mode==='pulse')
+    }
+   }
+   if(yard){
+    for(let k=0;k<4;k++){
+     const st=A.stats[k]
+     add(1,'build-'+k,k,st.name+' · '+st.role+' · '+st.time+' s',String(st.cost),free<1||b.queue.length>=6||st.cost>money)
+    }
+    b.queue.forEach((q,j)=>add(1,'cancel-'+j,q.kind,'Annuler · '+A.stats[q.kind].name,j?'':' '+Math.ceil(q.left)+' s'))
+   }
+   if(!b.owned&&!all.length&&!n.flights.some(f=>f.to===i))add(1,'watch-0','back','Retour à Rive','Mobiliser à Rive')
   }
-  root.dataset.battle=b.state
+  const sig=rows.map(r=>r.map(x=>x.id+':'+x.ico).join()).join('|')
+  if(sig!==layout){
+   layout=sig
+   deck.innerHTML='<div class="nav-info"><strong></strong><small></small></div>'+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(x.ico))+'<span></span></button>').join('')+'</div>').join('')
+  }
+  const info=v.sending?'Choisis un système · '+team.length+' en partance':v.yard?'Place le ralliement':v.mode==='pulse'?'Vise la frappe orbitale':v.mode==='sweep'?'Choisis le point d’assaut':stamp>performance.now()?notice:n.until>n.time?n.report:
+   b.war?(team.length+' sélectionnés · '+foes+' hostiles'+(b.waves.length?' · renforts '+Math.ceil(b.waves[0]-b.time)+' s':'')):
+   !b.owned?(foes+' hostiles · '+N.incoming(s,i)+' en approche'):!yard&&!b.yard?'Construis un chantier pour produire et réparer':team.length===1?A.stats[team[0].kind].name+' · '+Math.ceil(team[0].hp)+' PV':team.length+' sélectionnés · '+all.length+'/'+A.cap+' en orbite'
+  put(deck.querySelector('strong'),'⬡ '+money+'  +'+N.income(s).toFixed(1)+'/s')
+  put(deck.querySelector('small'),info)
+  rows.forEach((r,j)=>r.forEach((x,k)=>{
+   const button=deck.children[j+1].children[k]
+   button.title=x.tip;button.setAttribute('aria-label',x.tip);button.disabled=!!x.off
+   button.classList.toggle('chosen',!!x.lit);put(button.lastElementChild,x.label)
+  }))
  }
- return {enter,active,exit,frame}
+ function put(el,str){if(el.textContent!==str)el.textContent=str}
+ return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,closeUp:()=>!!cam}
 })()

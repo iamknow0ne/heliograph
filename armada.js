@@ -216,18 +216,18 @@ window.Armada=(()=>{
   b.time+=dt;b.pulseCD=Math.max(0,b.pulseCD-dt);b.shield=Math.max(0,b.shield-dt);b.shieldCD=Math.max(0,b.shieldCD-dt)
   b.events=b.events.filter(e=>b.time-e.start<2.4)
   if(ended(b))return
-  for(const r of b.relays){
+  if(b.war!==false)for(const r of b.relays){
    let count=0
    for(const u of b.units)if(dist(u,r)<.294)count+=u.side?-1:1
    r.value=clamp(r.value+dt*.38*clamp(count,-2,2),0,1)
   }
-  b.credits=Math.min(999,b.credits+income(b)*dt)
+  if(b.index==null)b.credits=Math.min(999,b.credits+income(b)*dt)
   if(b.queue.length&&(b.queue[0].left-=dt)<=0){
    const {kind}=b.queue.shift(),u=spawn(b,0,kind,-1.57,b.built%2?.28:-.28)
    b.built++;fx(b,'launch',u,0,.15)
    command(b,[u.id],'sweep',b.rally)
   }
-  if(b.waves.length&&b.time>=b.waves[0]){
+  if(b.war!==false&&b.waves.length&&b.time>=b.waves[0]){
    b.waves.shift();b.wave++
    for(const k of [-1,1]){
     const u=spawn(b,1,k<0?0:b.wave%2?2:1,1.78,k*(.58+rng(b)*.39))
@@ -238,8 +238,10 @@ window.Armada=(()=>{
   for(const u of b.units)if(u.hp>0)pilot(b,u,teams[u.side],teams[1-u.side],dt)
   projectiles(b,dt);separate(b.units)
   b.units=b.units.filter(u=>u.hp>0)
-  if(!base(b)||!ships(b,1).length){
-   b.state=base(b)?'won':'lost';b.finished=b.time;b.shots=[];b.zones=[]
+  if(b.war===false)return
+  const alive=b.invasion?ships(b,0).some(u=>u.kind!==3):!!base(b)
+  if(!alive||!ships(b,1).length){
+   b.state=alive?'won':'lost';b.finished=b.time;b.shots=[];b.zones=[]
   }
  }
  function update(b,seconds){
@@ -247,5 +249,5 @@ window.Armada=(()=>{
   b.carry+=clamp(seconds,0,.25)
   while(b.carry+1e-10>=step){tick(b,step);b.carry-=step}
  }
- return {create,build,cancel,room,toggle,update,command,ability,byId,ships,stats,formations,cap,ended,base,income,bound}
+ return {spawn,fx,create,build,cancel,room,toggle,update,command,ability,byId,ships,stats,formations,cap,ended,base,income,bound}
 })()

@@ -252,7 +252,11 @@ function play(i){
 }
 function interact(action){
  const [a,val]=action.split('-'),i=Number(val);
- if(a==='battle'){held=false;window.FleetUI.enter(s);return}
+ if(a==='battle'||a==='defend'){
+  held=false
+  if(tab===9)interact('tab-0')
+  window.FleetUI.enter(s,a==='defend');return
+ }
  if(a==='orbit'){held=false;window.Orbit.open(s);return}
  if(a==='fire'){hit();return}
  if(a==='close'){if(!s.pending)closePage();return}
@@ -352,7 +356,13 @@ window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){held=false;save()}});
 function frame(ms){
  const now=Date.now(),dt=Math.max(0,(now-last)/1000);last=now;
- simulate(s,dt);if(held&&!modal.open)hit();
+ simulate(s,dt)
+ // Foreground simulation belongs to the universe, even when another lens is visible.
+ if(!document.hidden&&!modal.open&&!s.pending){
+  window.Navy.tick(s,Math.min(dt,.5))
+  if(s.navy.refresh){delete s.navy.refresh;render(true);save()}
+ }
+ if(held&&!modal.open)hit();
  if(ms-refreshed>115){render();refreshed=ms}
  if(now-saved>5000)save();
  pulse=Math.max(0,pulse-dt*1.65);

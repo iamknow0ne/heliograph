@@ -134,7 +134,7 @@ function tenderBoost(s,k){
  return 1+[0,.24,.39,.48][n]
 }
 function efficiency(s){
- return tenderBoost(s,1)*Gene.raw(s)*(s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
+ return (1+.06*(s.navy?.conquests||0))*tenderBoost(s,1)*Gene.raw(s)*(s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
  *(relic(s,2)&&kept(s)>=60?2.4:1)*(relic(s,3)?1.2**s.counts.filter(n=>n>=5).length:1)
  *(relic(s,7)&&s.since>=12?2:1)*(tech(s,7)?1+Math.log10(1+s.city)*.28:1)
  *(s.routes[0]?1.65:1)*(tech(s,10)?1+routes(s)*.35:1)*(1+sum(s.played)*.025)

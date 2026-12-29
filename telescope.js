@@ -40,27 +40,30 @@ window.Orbit=(()=>{
  }
  function reset(){selected='';hover='';units=[];drag=null}
  function go(next,snap=false){
+  if(window.FleetUI?.active())window.FleetUI.leave()
+  if(z===3&&maximum<3)snap=true
   if(ground){ground=false;center()}
-  target=clamp(next,-.34,maximum+.24);tracking=target>=maximum
+  target=next===3?3:clamp(next,-.34,maximum+.24);tracking=target>=maximum&&next!==3
+  if(next===3)snap=true
   if(snap||Math.abs(target-z)>5)z=target
   reset()
  }
  function links(n){
   maximum=n
-  const indices=Array.from(new Set([0,1,2,3,4,5,6,n])).filter(i=>i<=n)
+  const indices=Array.from(new Set([0,1,2,3,4,5,6,n])).filter(i=>i<=n||i===3)
   const syms=['tower','city','atlas','route','stars','fleet','tree']
   el('.scope-links').innerHTML=indices.map(k=>'<button data-lens="go'+k+'" title="'+title(k)+'" aria-label="'+title(k)+'">'+icon(syms[k]||'stars')+'<span>'+(k===n&&n>6?'Frontière':title(k))+'</span></button>').join('')
  }
  function center(){yaw=ground?.26:.38;pitch=ground?1.02:.32;groundZoom=1;reset()}
  function sync(s){
   if(game===s)return
-  game=s;ground=false;links(limit(s));center();go(maximum,true)
+  window.FleetUI.leave();window.FleetUI.sync(s);game=s;ground=false;links(limit(s));center();go(maximum,true)
   if(s.phase<3)go(0,true)
  }
  function landView(s,i){
   if(s.phase<3||i===1&&s.phase<15)return
   if(i!==s.horizon.site)interact('site-'+i)
-  z=target=1;ground=true;tracking=false;center();points=[]
+  window.FleetUI.leave();z=target=1;ground=true;tracking=false;center();points=[]
  }
  function panel(s,i){
   sync(s)
@@ -84,7 +87,7 @@ window.Orbit=(()=>{
   back?.focus({preventScroll:true})
  }
  function failure(e){
-  failed=true;if(window.FleetUI?.active())window.FleetUI.exit();if(full)close()
+  failed=true;window.FleetUI?.leave();if(full)close()
   observer.hidden=true;glass.classList.remove('has3d')
   const b=document.querySelector('[data-act=orbit]');b.disabled=true;b.title='WebGL 2 indisponible'
   document.querySelector('header [data-act=battle]').disabled=true
@@ -97,13 +100,20 @@ window.Orbit=(()=>{
   document.querySelector('header [data-act=battle]').disabled=false
   delete observer.dataset.error
  })
+ function atlas(state){
+  sync(state);if(failed)return
+  if(!window.FleetUI.active())go(3,true)
+  rotating=false
+ }
  function zoom(delta){
+  if(window.FleetUI.zoomBy(delta))return
+  if(z===3&&maximum<=3&&delta>0)return
   if(ground)groundZoom=clamp(groundZoom*1.6**(-delta*3),.65,1.56)
   else go(target+delta)
  }
  function order(cmd){
   const [type,str]=cmd.split('-'),k=+str
-  if(type==='battle'){window.FleetUI.enter(game);return}
+  if(type==='battle'){window.FleetUI.enter(game,true);return}
   if(type==='panel'){if(full)close();interact('tab-'+k);return}
   if(type==='land'){landView(game,k);return}
   if(type==='lift'){go(1);return}
@@ -117,6 +127,7 @@ window.Orbit=(()=>{
   if(type==='core'&&str==='launch'&&game.core.generations===3)go(limit(game),true)
  }
  function select(key,multiple=false,quick=false){
+  if(window.FleetUI.pick(key,quick))return
   if(!key){reset();return}
   if(key.startsWith('unit-')){
    const i=+key.slice(5)
@@ -145,11 +156,11 @@ window.Orbit=(()=>{
   if(cmd==='help')el('.scope-help').hidden=!el('.scope-help').hidden
   if(cmd==='tags')tags=!tags
   if(cmd==='rotate')rotating=!rotating
-  if(cmd==='home'){center();z=target=Math.round(z)}
+  if(cmd==='home'){window.FleetUI.center();center();z=target=Math.round(z)}
   if(cmd.startsWith('go'))go(+cmd.slice(2))
  })
  window.addEventListener('keydown',e=>{
-  if(window.FleetUI.active()||observer.hidden||document.querySelector('dialog[open]'))return
+  if(observer.hidden||document.querySelector('dialog[open]'))return
   if(e.key==='Escape'){
    if(!el('.scope-help').hidden)el('.scope-help').hidden=true
    else if(full)close()
@@ -267,8 +278,13 @@ window.Orbit=(()=>{
    }
    const drone=key.startsWith('unit-'),active=selected===key||hover===key||drone&&units.includes(+key.slice(5))
    const highlighted=units.length&&posts.includes(key)
-   const show=active||highlighted||tags&&!ground&&!drone&&key!=='fire'&&!key.startsWith('node-')
-   const text=highlighted?perks[posts.indexOf(key)]:pt.name
+   const show=active||highlighted||tags&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
+   const system=key==='home'?0:key.startsWith('ship-')?1+Number(key.slice(5)):-1
+   const fleet=level===3&&system>=0?window.Navy.field(game,system):null
+   b.classList.toggle('friendly',!!fleet?.owned)
+   b.classList.toggle('hostile',!!fleet&&!fleet.owned)
+   b.classList.toggle('engaged',!!fleet?.war)
+   const text=fleet?pt.name+' · '+(fleet.war?'⚔ ':fleet.owned?'':'')+window.Navy.count(fleet,fleet.owned?0:1):highlighted?perks[posts.indexOf(key)]:pt.name
    b.hidden=x<0||x>w||y<0||y>h
    b.title=pt.name+' · '+pt.detail;b.setAttribute('aria-label',b.title)
    b.classList.toggle('marked',!!active);b.classList.toggle('available',!!highlighted)
@@ -364,15 +380,23 @@ window.Orbit=(()=>{
    if(canvas.width!==Math.round(w*factor)||canvas.height!==Math.round(h*factor)){
     canvas.width=Math.round(w*factor);canvas.height=Math.round(h*factor)
    }
-   if(window.FleetUI.active()){window.FleetUI.frame(draw,w,h,ms,reduced);return true}
+
    if(drag?.key==='fire'&&!drag.quick&&!units.length&&ms-drag.time>320){
     drag.fired=true;selected='fire';order('capture')
    }
    if(rotating&&!hands.size)yaw+=dt*.067
    const delta=target-z
    z=Math.abs(delta)<.002||reduced?target:z+Math.sign(delta)*Math.min(Math.abs(delta)*(1-Math.exp(-7*dt)),Math.max(2.5,Math.abs(delta)*2)*dt)
-   const n=clamp(Math.round(z),0,maximum)
+   const n=z===3?3:clamp(Math.round(z),0,maximum)
    if(n!==level){level=n;reset()}
+   if(!ground&&z===3){
+    const ui=window.FleetUI
+    const {basis,layers}=ui.scene(w,h,yaw,pitch,dt,reduced)
+    const labels=draw(basis,reduced?0:s.navy.time,layers)
+    project(labels,basis,w,h);controls(s);ui.hud()
+    observer.dataset.level=3;observer.dataset.ready='true';observer.dataset.ground='no'
+    return true
+   }
    const f=(ground?2.96*groundZoom:2.84)*Math.min(1,w/h)
    const basis={right:[cos(yaw),0,-sin(yaw)],up:[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)],eye:[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)],focal:[f*h/w,f]}
    const t=reduced?0:s.time,layers=[]
@@ -384,12 +408,13 @@ window.Orbit=(()=>{
     layers.push({level:i,scale:12**(diff>0?diff*.64:diff),alpha,paint:a=>{
      if(!i)window.Habitat.station(a,s,t,api=>paint(api,s,t,i),units)
      else paint(a,s,t,i)
+     if(i!==3)window.OrbitalMap.overview(a,s,reduced?0:s.navy.time,i)
     }})
    }
-   project(draw(basis,t,layers),basis,w,h);controls(s)
+   project(draw(basis,t,layers),basis,w,h);controls(s);window.FleetUI.hud()
    observer.dataset.level=level;observer.dataset.ready='true';observer.dataset.ground=ground?'yes':'no'
    return true
   }catch(e){failure(e);return false}
  }
- return {open,close,active,frame,limit,panel}
+ return {open,close,active,frame,limit,panel,atlas}
 })()

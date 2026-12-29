@@ -72,9 +72,9 @@ window.Battlefield=(()=>{
    }
   }
  }
- function paint(a,b,v,reduced){
+ function paint(a,b,v,reduced,local=false){
   const t=b.time
-  backdrop(a,b,reduced?0:t)
+  if(!local)backdrop(a,b,reduced?0:t)
   if(!reduced)for(let i=b.events.length-1;i>=0;i--){
    const e=b.events[i],age=t-e.start
    if(age>.65)break
