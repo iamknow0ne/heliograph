@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage','phare','recit'].map(x=>require('node:fs').readFileSync(__dirname+'/'+x+'.js','utf8')).join('\n')
+const model=['universe','sectors','horizon','voyage','phare','lignee','recit'].map(x=>require('node:fs').readFileSync(__dirname+'/'+x+'.js','utf8')).join('\n')
 function verify(){
  const pilot=require('./tests/pilot.cjs')
  const winner=begin({wins:1,endings:[1]},73)

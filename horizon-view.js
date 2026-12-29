@@ -50,7 +50,7 @@ function workView(){
   v+='<article><h3>Conseil · '+price+' indices par vote</h3><small>La maison élue produit ×2,1. La précédente dans le cercle passe à 65 %.</small><div class="houses">'+houses.map((n,i)=>btn('vote-'+i,n+'<small>−35 % '+names[5+(i+2)%3]+'s</small>',i===h.law?'on':'')).join('')+'</div></article>'
  }
  if(p>=13){
-  v+='<article><h3>Failles · '+h.echoes+' refermées</h3><small>Consomme définitivement '+echoPrice(s)+' machines d’une même famille pour obtenir '+fmt(Math.ceil(orderSize[p]*(h.chosen[4]===0?.3:.15)))+' de chaque ressource du refuge. Rachète des machines dans Machines.</small><div class="houses">'+machines.slice(0,Math.min(p-1,6)).map(([n],i)=>btn('echo-'+i,n+' <span id="scrap'+i+'"></span>')).join('')+'</div></article>'
+  v+='<article><h3>Failles · '+h.echoes+' refermées</h3><small>Consomme définitivement '+echoPrice(s)+' machines d’une même famille pour obtenir '+fmt((Gene.has(s,11)?2:1)*Math.ceil(orderSize[p]*(h.chosen[4]===0?.3:.15)))+' de chaque ressource du refuge. Rachète des machines dans Machines.</small><div class="houses">'+machines.slice(0,Math.min(p-1,6)).map(([n],i)=>btn('echo-'+i,n+' <span id="scrap'+i+'"></span>')).join('')+'</div></article>'
  }
  return v
 }

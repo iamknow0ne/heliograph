@@ -83,9 +83,9 @@ function begin(old={},seed=Math.floor(Math.random()*4294967296)){
 }
 function rngMarket(seed){return (seed%60)}
 const relic=(s,i)=>s.relic.includes(i),tech=(s,i)=>s.tech.includes(i);
-const group=s=>tech(s,2)?7:10;
+const group=s=>(tech(s,2)?7:10)-(Gene.has(s,8)?2:0);
 function priceOf(s,i,n=s.counts[i]){
- return Math.ceil(machines[i][1]*1.18**n*(relic(s,0)?.75:1));
+ return Math.ceil(machines[i][1]*1.18**n*Gene.price(s,i,n)*(relic(s,0)?.75:1));
 }
 function quantity(s,i,bulk=1,limit=s.a[0]){
  if(i<0||i>s.phase)return [0,0]
@@ -101,7 +101,7 @@ function buyUnit(s,i,bulk=1,budget=s.a[0]){
  if(s.pending||i>s.phase||i<0||!Number.isInteger(i))return 0;
  const [n,cost]=quantity(s,i,bulk,Math.min(s.a[0],budget));
  if(!n)return 0;
- s.a[0]-=cost;s.counts[i]+=n;
+ s.a[0]-=cost;if(n>=2&&Gene.path(s,1))s.a[0]+=cost*.2;s.counts[i]+=n;
  if(!i&&!s.flags.includes('sail'))secret(s,'sail','La voile continue même quand tu retires ta main.');
  return n
 }
@@ -109,7 +109,7 @@ function secret(s,k,t){if(!s.flags.includes(k)){s.flags.push(k);remember(s,t)}}
 function routes(s){return s.routes.filter(Boolean).length}
 const kept=s=>100-sum(s.split);
 function efficiency(s){
- return (s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
+ return Gene.raw(s)*(s.phase>=3?window.Phare.bonus(s):1)*(1+Math.min(3,(s.voyage?.stars||0)*.05))*(1+.25*s.rank[0])*(s.endings.includes(1)?1.35:1)*(s.glow>0?3:1)
  *(relic(s,2)&&kept(s)>=60?2.4:1)*(relic(s,3)?1.2**s.counts.filter(n=>n>=5).length:1)
  *(relic(s,7)&&s.since>=12?2:1)*(tech(s,7)?1+Math.log10(1+s.city)*.28:1)
  *(s.routes[0]?1.65:1)*(tech(s,10)?1+routes(s)*.35:1)*(1+sum(s.played)*.025)
@@ -118,7 +118,7 @@ function efficiency(s){
 function machineRate(s,i){const n=s.counts[i];return machines[i][2]*2**Math.floor(n/group(s))*(relic(s,13)&&n>=10?3:1)}
 function gross(s){return s.counts.reduce((x,n,i)=>x+n*machineRate(s,i),0)*efficiency(s)}
 function impulse(s){
- return (1+gross(s)*.115)*(1+.4*s.rank[1])*(tech(s,0)?2:1)*(relic(s,1)?3:1)*
+ return Gene.impulseFactor(s)*(1+gross(s)*.115)*(1+.4*s.rank[1])*(tech(s,0)?2:1)*(relic(s,1)?3:1)*
  (s.heat>=50?(relic(s,10)?5:1.55):1)*(s.pulseMode==='call'?2:1);
 }
 function credit(s,n){s.a[0]+=n;s.total+=n;while(s.read<messages.length&&s.total>=messages[s.read][0])remember(s,messages[s.read++][1])}
@@ -129,7 +129,7 @@ function fire(s){
   s.heat=clamp(s.heat+(tech(s,6)?4:8),0,100);
   if(s.heat>=100){s.vent=relic(s,5)?1:4;secret(s,'heat','Du givre sur le verre. Un tir juste avant la surchauffe porte plus loin.')}
  }
- return v
+ Gene.capture(s);return v
 }
 function allocate(s,i,n){
  if(s.phase<i+2||i<0||i>2)return;
@@ -146,17 +146,17 @@ function flows(s){
  const depth=(1+s.depth)**1.25;
  const feed=raw?Math.pow(2.23,stage-2)*clamp((raw/machines[stage][2])**.255,0,6)*mult*depth:0;
  const [listen,trade,forge]=s.split;
- const reads=feed*(listen/25)*(tech(s,1)?2:1)*(s.routes[2]?2:1)*(s.endings.includes(0)?1.4:1)*(relic(s,6)&&listen>=30?2:1);
+ const reads=Gene.read(s)*feed*(listen/25)*(tech(s,1)?2:1)*(s.routes[2]?2:1)*(s.endings.includes(0)?1.4:1)*(relic(s,6)&&listen>=30?2:1);
  const demand=[[1.35,1,.48],[1.3,1.8,.95],[1.2,1.5,2.4]][mkt(s)][s.price];
- const income=(1+s.core.power[0]*.05)*feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
+ const income=Gene.trade(s)*(1+s.core.power[0]*.05)*feed*(trade/25)*.66*demand*(tech(s,3)?1.7:1)*(s.routes[1]?2:1)*(s.price===0&&relic(s,9)?2:1);
  const burn=feed*(forge/25)*.34;
- const efficiencyForge=(tech(s,5)?2:1)*(s.routes[3]?2:1);
+ const efficiencyForge=Gene.forge(s)*(tech(s,5)?2:1)*(s.routes[3]?2:1);
  const replica=swarm(s);
  return {raw,net:raw*kept(s)/100,reads,income,burn,plates:burn*efficiencyForge,replica}
 }
 function research(s,i){
- const l=labs[i];if(!l||s.pending||tech(s,i)||s.phase<l[1]||s.a[1]<l[2])return false;
- s.a[1]-=l[2];s.tech.push(i);remember(s,l[0]+' achevé. '+l[3]);return true
+ const l=labs[i];if(!l||s.pending||tech(s,i)||s.phase<l[1]||s.a[1]<Gene.labCost(s,i))return false;
+ s.a[1]-=Gene.labCost(s,i);s.tech.push(i);Gene.research(s,i);remember(s,l[0]+' achevé. '+l[3]);return true
 }
 function needs(s){
  let arr=chapters[s.phase].slice(3);
@@ -232,15 +232,15 @@ function invest(s,i){
  const cost=s.rank[i]+1;if(s.pending!=='lab'||s.shards<cost||cost>12||!memory[i])return;
  s.shards-=cost;s.rank[i]++;if(i===4)s.reroll++;if(i===2)s.counts[0]=s.rank[2]
 }
-function launchPrice(s){return Math.ceil(22*(1+sum(s.routes)*.35))}
+function launchPrice(s){return Math.ceil((Gene.climate(s,4)?.75:1)*22*(1+sum(s.routes)*.35))}
 function dispatch(s,id){
  if(s.flight||s.phase<6||s.pending||!destinations[id]||s.a[3]<launchPrice(s))return false;
  s.a[3]-=launchPrice(s);
- s.flight={id,left:14+id*2,amount:Math.ceil((6+sum(s.routes)*2)*(relic(s,11)?3:1)*(tech(s,9)?2:1)*(s.routes[4]?2:1))};
+ s.flight={id,left:(14+id*2)*(Gene.has(s,17)?.5:1),amount:Math.ceil((6+sum(s.routes)*2)*(relic(s,11)?3:1)*(tech(s,9)?2:1)*(s.routes[4]?2:1))};
  return true
 }
 function arrive(s){
- const {id,amount}=s.flight;s.routes[id]++;s.a[4]+=amount;s.flight=null;
+ const {id,amount}=s.flight;s.routes[id]++;s.a[4]+=amount*(Gene.origin(s,5)&&sum(s.routes)%2===0?2:1);s.flight=null;
  remember(s,'Une lumière sur '+destinations[id][0]+'. '+amount+' mondes reliés.')
 }
 function swarm(s){
@@ -249,7 +249,7 @@ function swarm(s){
  const risk=[2,4,7][Math.floor(s.time/50)%3];
  const safety=guard*(tech(s,12)?2:1)+(s.routes[6]?2:0);
  const loss=Math.max(0,risk-safety);
- return (Math.min(scout,build*1.25)*.009*(s.routes[5]?1.65:1)-loss*.005)*s.a[4];
+ return (Math.min(scout,build*1.25)*.009*(s.routes[5]?1.65:1)-loss*.005*(Gene.has(s,25)?1-.09*routes(s):1))*s.a[4];
 }
 function simulate(s,dt){
  if(dt<=0||s.pending||!Number.isFinite(dt))return;
@@ -260,7 +260,7 @@ function simulate(s,dt){
   if(step<1e-8){s.time+=1e-7;dt-=1e-7;if(s.flight?.left<1e-8)arrive(s);continue}
   const f=flows(s);
   s.since+=step;s.time+=step;
-  s.heat=Math.max(0,s.heat-step*(s.vent>0?100/(relic(s,5)?1:4):16));
+  s.heat=Math.max(0,s.heat-step*(s.vent>0?100/(relic(s,5)?1:4):Gene.origin(s,6)?24:16));
   s.vent=Math.max(0,s.vent-step);s.glow=Math.max(0,s.glow-step);
   credit(s,f.net*step);s.a[1]+=f.reads*step;s.a[2]+=f.income*step;
   s.city+=f.income*step*[1.8,1,.35][s.price];

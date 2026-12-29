@@ -9,9 +9,9 @@ window.Phare=(()=>{
  const provinces=['Rive','Cap d’Inès','Les Jardins']
  const fields=['Fonderies','Écoles','Observatoires']
  const price=(c,i)=>Math.ceil(12*1.52**c.far.levels[i])
- const networkRates=c=>{
+ const networkRates=(c,s)=>{
   const a=c.far
-  return a.workers.map((x,i)=>(x+(a.special===i?2:0))*(1+a.levels[(i+2)%3]*.28)*(a.boost===i?1.7:1))
+  return a.workers.map((x,i)=>(s&&s.since>=8&&Gene.pair(s,8)?2:1)*(x+(a.special===i?2:0))*(1+a.levels[(i+2)%3]*.28)*(a.boost===i?1.7:1))
  }
  const targetCost=c=>c.far.sites.map((_,i)=>Math.ceil(35*(1+(c.far.epoch%8)*.16)*(1+(c.far.favored===i?.6:0))))
  function connect(c){
@@ -47,7 +47,7 @@ window.Phare=(()=>{
   [19,'Colonies','Relier les colonies dès que les trois services sont prêts.'],
   [19,'Plans','Améliorer automatiquement le poste de la fabrique qui a le moins de plans.']
  ]
- const unlocked=(s,k)=>policies[k][0]===19?stage(s)===6:policies[k][0]===18?free(s):s.phase>=policies[k][0]
+ const unlocked=(s,k)=>((k===1||k===2)&&s.phase>=1&&Gene.has(s,16)||k===11&&s.phase>=4&&Gene.has(s,18))?true:policies[k][0]===19?stage(s)===6:policies[k][0]===18?free(s):s.phase>=policies[k][0]
  function init(s,legacy=false){
   if(s.core)return
   const key=s.voyage?.seed??s.seed
@@ -77,7 +77,7 @@ window.Phare=(()=>{
  const radioRate=s=>(.52+routes(s)*.17+links(s.core)*.22)*(1+s.core.teams[2]*.12)
  const beds=s=>6+sectorCount(s)*3
  const awake=c=>Math.floor(c.wake)-sum(c.teams)
- const medicine=s=>.14*(1+.14*s.core.teams[1]+.045*s.core.power[1]+.04*sum(s.core.nodes))
+ const medicine=s=>(Gene.has(s,24)?.28:.14)*(1+.14*s.core.teams[1]+.045*s.core.power[1]+.04*sum(s.core.nodes))
  const maxSync=s=>Math.max(0,s.phase-12)
  function setDials(s){
   const c=s.core,k=(c.key%997+c.sync*31+s.phase*7)%997
@@ -111,7 +111,7 @@ window.Phare=(()=>{
  function production(s){
   const c=s.core,b=c.units.map((n,i)=>n*(1+.32*c.plans[i])*(i===c.allocation?1.6:1)*2**Math.floor(n/5))
   const input=(1+Math.min(3,Math.log10(1+s.a[0])/65)+Math.min(2,s.depth*.05)+Math.min(2,Math.sqrt(s.voyage.stars)*.08))*amp(c)
-  return [b[0]*input,b[1]*.6*amp(c),b[2]*.24*amp(c)]
+  return [b[0]*input,b[1]*.6*amp(c)*(Gene.has(s,11)?1.5:1),b[2]*.24*amp(c)*(Gene.has(s,13)?2:1)*(s.expansion?.pulse&&Gene.pair(s,6)?2:1)]
  }
  function purchase(s,i){
   const c=s.core,fee=cost(c,i),source=i===2?1:0
@@ -128,6 +128,8 @@ window.Phare=(()=>{
   if(c.generations===1||c.generations%10===0)s.voyage.pearls+=1+Number(c.design===2)
   if(c.generations===3)c.far.workers=[1,1,1]
   else if(c.generations>3)c.far.workers[c.design]++
+  if(Gene.pair(s,7)){c.blueprints++;Gene.improve(s)}
+  if(c.generations>=3&&Gene.has(s,27))c.far.workers[(c.design+1)%3]++
   if(c.generations===3)remember(s,'Alma · Les colonies savent maintenant fabriquer leurs propres relais. Poursuis le programme de Rive dans Expansion.')
   if(c.design===0)c.stock[0]=10
   if(c.design===1)c.units[1]=1
@@ -239,7 +241,13 @@ window.Phare=(()=>{
   for(let i=s.phase;i>=0;i--){
    if(s.counts[i]>=Math.max(24,group(s)*3)&&i<s.phase)continue
    if(s.counts[i]>=40&&s.phase<17)continue
-   if(buyUnit(s,i,group(s)-s.counts[i]%group(s),ceiling))return true
+   const before=s.a[0]
+   if(buyUnit(s,i,group(s)-s.counts[i]%group(s),ceiling)){
+    if(Gene.has(s,12))for(let j=0;j<i;j++){
+     if(buyUnit(s,j,group(s)-s.counts[j]%group(s),ceiling-(before-s.a[0])))break
+    }
+    return true
+   }
   }
   return false
  }
@@ -249,7 +257,7 @@ window.Phare=(()=>{
    case 0: return s.heat<50&&s.since>=.85&&fire(s)>0
    case 1:{
     const max=s.a[1]-(s.tech.length?needs(s)[1]:0)
-    const i=labs.map((_,i)=>i).filter(i=>!tech(s,i)&&labs[i][1]<=s.phase&&labs[i][2]<=max).sort((a,b)=>labs[a][2]-labs[b][2])[0]
+    const i=labs.map((_,i)=>i).filter(i=>!tech(s,i)&&labs[i][1]<=s.phase&&Gene.labCost(s,i)<=max).sort((a,b)=>labs[a][2]-labs[b][2])[0]
     return i!=null&&research(s,i)
    }
    case 2:return (tech(s,4)||second%2===0)&&spend(s)
@@ -346,7 +354,7 @@ window.Phare=(()=>{
     const beacons=Math.min(a[1]/2,r[2]*dt)
     a[1]-=beacons*2;a[2]=Math.min(1e24,a[2]+beacons)
     if(c.generations>=3){
-     const f=c.far,rates=networkRates(c)
+     const f=c.far,rates=networkRates(c,s)
      for(let i=0;i<3;i++)f.sites[i]=Math.min(1e20,f.sites[i]+rates[i]*dt)
     }
    }
@@ -354,11 +362,13 @@ window.Phare=(()=>{
   c.clock+=dt
   if(c.clock+1e-8<1)return
   c.clock=Math.max(0,c.clock-1)
+  Gene.tick(s)
   window.Expansion?.tick(s)
   if(c.paused||s.pending)return
   for(let i=0;i<c.flags.length;i++){
    if(!c.flags[i]||!unlocked(s,i))continue
-   if(pilot(s,i,Math.floor(s.time+.00001))){
+   const runs=Gene.uses(s,2)||i===10&&Gene.has(s,20)?2:1
+   for(let j=0;j<runs&&!s.pending;j++)if(pilot(s,i,Math.floor(s.time+.00001))){
     c.count[i]++
     if(![0,2,11].includes(i))c.revision++
     if(c.history[0]!==i){c.history.unshift(i);c.history.length=Math.min(4,c.history.length)}

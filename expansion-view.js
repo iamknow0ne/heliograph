@@ -33,7 +33,7 @@ function expansionHUD(){
 function expansionView(){
  const x=s.expansion,e=X.era(x),a=window.Annales[e],story=X.order(x),res=X.resources(x)
  const nav=['Ateliers',X.specialties[e][0].split(' ')[0],'Études','Automates','Règles']
- let z='<div class="exNav">'+btn('tab-10','← Phare')+nav.map((v,i)=>btn('xpage-'+i,v,exPage===i?'on':'')).join('')+'</div>'
+ let z='<div class="exNav">'+btn('tab-10','← Phare')+btn('tab-13','Lignées · '+Gene.points(s))+nav.map((v,i)=>btn('xpage-'+i,v,exPage===i?'on':'')).join('')+'</div>'
  if(s.core.paused)z+=btn('core-pause','Automates suspendus · Reprendre','gold')
  if(exPage===0&&X.chapter(x)===0&&x.rank===0)z+='<details><summary>Transmission · '+a.title+'</summary><p>'+a.intro+'</p></details>'
  if(X.cleared(x)===3){

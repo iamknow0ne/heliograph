@@ -48,6 +48,7 @@ jobs:
           async function create(b,touch=false){
            const p=await b.newPage({viewport:touch?{width:390,height:844}:{width:1280,height:720},deviceScaleFactor:touch?2:1,isMobile:touch,hasTouch:touch,locale:'fr-FR'})
            p.setDefaultTimeout(16000)
+           p.on('console',msg=>{if(msg.type()==='error')console.error(msg.text())})
            p.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
            p.on('response',r=>{if(r.status()>=400)errors.push(r.url())})
            await p.goto(url,{waitUntil:'load'})
@@ -55,7 +56,7 @@ jobs:
            return p
           }
           ;(async()=>{
-           const b=await chromium.launch()
+           const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})
            try{
            require('node:fs').mkdirSync('stills',{recursive:true})
            const p=await create(b)
@@ -115,9 +116,36 @@ jobs:
             },[n,t])
            }
            await stage(2,0);await shot(1)
-           await stage(4,3);await act('game-3');await shot(2);await act('close')
+           await stage(4,3);await act('game-3');await act('close')
            for(const i of [1,2,4,5]){await act('game-'+i);await p.locator('#game > *').first().waitFor({state:'attached'});await act('close')}
-           await stage(5,10);await shot(3)
+           await stage(5,13)
+           for(const i of [0,1,3]){
+            await act('gene-view-'+i)
+            await act('gene-buy-'+i)
+           }
+           await act('gene-path-0');await act('gene-major-0')
+           assert(await p.evaluate(()=>s.genes.path===0&&Gene.points(s)===1))
+           await act('gene-protocol')
+           await p.reload()
+           assert(await p.evaluate(()=>s.genes.path===0&&!s.genes.protocol))
+           await act('tab-13')
+           await act('gene-view-3')
+           await shot(3)
+           await act('gene-pairs');await act('gene-record');await act('gene-reset');await act('gene-confirm')
+           assert(await p.evaluate(()=>s.genes.path===-1&&Gene.points(s)===4))
+           const lens=async n=>{
+            await p.locator('[data-lens=go'+n+']').click()
+            await p.waitForFunction(n=>document.querySelector('#telescope').dataset.level===String(n),n)
+            await p.waitForTimeout(720)
+            assert(await p.evaluate(()=>!document.querySelector('#telescope').dataset.error))
+           }
+           await act('orbit')
+           await p.waitForSelector('#telescope[data-ready=true]')
+           await lens(1);await lens(0);await shot(2)
+           await p.mouse.move(456,325);await p.mouse.down();await p.mouse.move(556,325);await p.mouse.up()
+           await p.mouse.wheel(0,200);await p.keyboard.press('Escape')
+           assert(await p.evaluate(()=>!window.Orbit.active()))
+           await act('tab-10')
            await act('core-power-1');await act('core-balance')
            await act('log');await p.locator('.recit summary').first().click()
            assert((await p.locator('.recit').innerText()).includes('Alma'))
@@ -227,7 +255,10 @@ jobs:
             X.act(s,'enable');simulate(s,40);exPage=0;tab=12;render(true)
            })
            assert(await p.evaluate(()=>X.era(s.expansion)===2&&s.voyage.steps===0))
-           await shot(4)
+           await act('orbit')
+           await lens(4);await shot(4);await lens(3);await lens(5);await lens(6);await lens(8)
+           await p.locator('[data-lens=close]').click()
+           console.log('Research, respec, live WebGL zoom and cycles passed')
            console.log('Expansion, industrial automation, conditional rules and reload passed')
            console.log('Act II, sectors, industry, clock and ending passed')
            const m=await create(b,true)
@@ -285,6 +316,17 @@ jobs:
             assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on Expansion '+page)
            }
            await m.locator('.exNav [data-act=tab-10]').tap()
+           await m.locator('nav [data-act=tab-13]').tap()
+           for(const cmd of ['family-2','view-14','buy-14','pairs','origins','record']){
+            await m.locator('[data-act=gene-'+cmd+']').first().tap()
+            assert(!await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),'Overflow on '+cmd)
+           }
+           await m.locator('[data-act=orbit]').tap()
+           await m.waitForSelector('#telescope[data-ready=true]')
+           await m.locator('[data-lens=go1]').tap()
+           await m.waitForFunction(()=>document.querySelector('#telescope').dataset.level==='1')
+           await m.locator('[data-lens=tags]').tap()
+           await m.locator('[data-lens=close]').tap()
            const moves=['cell-0','buy0','d0','dig8','hint','q0','p0']
            for(let k=0;k<moves.length;k++){
             await m.evaluate(k=>{

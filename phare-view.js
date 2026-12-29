@@ -101,7 +101,7 @@ function refreshControl(){
   d('meter',fmt(c.bank)+' s en réserve')
   for(let i=0;i<3;i++)on('pulse-'+i,c.bank>=20)
  }else if(k===6){
-  const a=c.far,r=P.networkRates(c),cost=P.targetCost(c)
+  const a=c.far,r=P.networkRates(c,s),cost=P.targetCost(c)
   d('meter',fmt(a.epoch)+' liaisons')
   a.sites.forEach((v,i)=>{
    d('far'+i,fmt(v)+' / '+fmt(cost[i])+' · +'+fmt(r[i])+'/s')

@@ -1,8 +1,25 @@
-# HELIOGRAPH · Expansion
+# HELIOGRAPH · Lignées
 
 [Ouvrir le jeu](https://iamknow0ne.github.io/heliograph/) · [Salle d’arcade](https://games.hostin.tech/) · [Édition classique](https://iamknow0ne.github.io/heliograph/classic.html)
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
+
+## Lignées et observatoire
+
+Chaque cycle combine une origine, un environnement et un talent marqué par famille. Ces variations sont déterministes pour une même graine et conservées dans la sauvegarde. Les anciennes parties reçoivent les points de leurs chapitres déjà franchis.
+
+**Lignées** apparaît au premier signal. Répartis jusqu’à 18 points entre 28 talents. Dans chaque famille, les deux derniers talents s’excluent. Le menu **Synergies** montre les dix associations et le coût complet des prérequis. À partir du chapitre 4, trois talents dans une même famille ouvrent sa spécialisation.
+
+- **Couronne** accumule les impulsions du capteur et produit par poussées.
+- **Réemploi** favorise les achats groupés et récupère les excédents des chantiers actifs.
+- **Anticipation** accélère les automates et la réaffectation des priorités industrielles.
+- **Symbiose** favorise la proximité des serres et des forges, puis les usines équilibrées.
+
+La spécialisation a sa propre commande de pause. Les effets passifs sont conservés. Une réinitialisation est disponible dès le premier achat dans **Bilan**, puis une autre par changement d’ère dans la première galaxie.
+
+**◈ 3D** ouvre une vue temps réel sur toute la progression. Glisse pour tourner, pince ou utilise la molette pour changer d’échelle. Les touches + et −, les flèches et Échap sont aussi disponibles. Sélectionne un repère pour lire sa télémétrie. La frontière avance d’un filament tous les cinq chapitres industriels. Les distances sont illustratives, les grands ensembles sont regroupés et seuls les deux niveaux proches de la caméra sont calculés en détail. WebGL 2 est nécessaire pour l’observatoire. Le jeu reste accessible sans accélération graphique.
+
+Pour vérifier les combinaisons et les données de rendu, lance `node tests/lignee.cjs`. Le parcours navigateur de la galerie vérifie aussi la navigation tactile et WebGL.
 
 ## Piloter le phare
 

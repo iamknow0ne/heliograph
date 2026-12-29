@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage','phare','recit','annales','expansion','expansion-view'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
+const model=['universe','sectors','horizon','voyage','phare','lignee','recit','annales','expansion','expansion-view'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
 const ui=`
 let s
 const btn=(a,t)=>'<button data-act="'+a+'">'+t+'</button>',row=(a,b)=>a+b,opt=(a,b,c)=>btn(a,b+c),fmt=String

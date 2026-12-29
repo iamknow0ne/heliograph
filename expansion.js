@@ -98,7 +98,7 @@ window.Expansion=(()=>{
  const done=(x,j)=>x.orders[j].every((v,i)=>x.delivered[j][i]>=v-1e-6)
  const cleared=x=>x.rank
  const progress=(x,j)=>sum(x.delivered[j])/sum(x.orders[j])
- const price=(x,i)=>Math.ceil(6*scale(x.lvl[i])*(i<2?1:.8))
+ const price=(x,i)=>x.freeLevels&&x.lvl[i]%3===2?0:Math.ceil(6*scale(x.lvl[i])*(i<2?1:.8))
  const tier=x=>.06*Math.sqrt(x.research[0])
  const designs=[
   ['Contrepoids','La ligne prioritaire gagne 90 % au lieu de 55 %. Les autres perdent 9 %.'],
@@ -129,10 +129,11 @@ window.Expansion=(()=>{
   const x=s.expansion,c=s.core
   const base=(1+Math.min(.24,.032*Math.log2(1+c.far.epoch))+.025*Math.min(6,Math.log2(1+c.generations/3))+.008*Math.min(12,s.depth))
    *(1+tier(x))*(x.pulse>0?(x.inherit===2?2.2:1.6):1)
-  const m=multipliers(x),discount=.9**x.laws[2]*Math.max(.76,1-.02*x.research[1])*(x.mod[2]?.91:1)
+  const m=multipliers(x),discount=(Gene.has(s,13)?.76:1)*.9**x.laws[2]*Math.max(.76,1-.02*x.research[1])*(x.mod[2]?.91:1)
   if(has(x,1))for(let i=0;i<4;i++)m[i]*=i<2?.91:1.24
   if(has(x,2))for(let i=0;i<4;i++)m[i]*=i<2?1.26:.91
   if(has(x,5)&&x.lvl.every(n=>n===x.lvl[0]))for(let i=0;i<4;i++)m[i]*=1.18
+  Gene.industry(s,m)
   const gross=x.lvl.map((n,i)=>scale(n)*base*m[i]*(x.mod[i<2?0:1]?1.12:1)*(i===x.focus?(has(x,0)?1.9:1.55):has(x,0)?.91:1)*(i<2?1+.2*x.laws[0]:1+.18*x.laws[1]))
   // Leave raw materials available for construction even if the corresponding
   // foundry has been overbuilt. Only the incoming flux is transformed.
@@ -208,12 +209,17 @@ window.Expansion=(()=>{
  function spend(x,i){
   const cost=1+Math.floor(x.research[i]/3)
   if(x.points<cost||x.research[i]>=12)return false
-  x.points-=cost;x.research[i]++;return true
+  x.points-=cost;x.research[i]++
+  if(x.hotCopy){
+   const k=x.lvl.indexOf(Math.min(...x.lvl))
+   if(x.lvl[k]<cap(x))x.lvl[k]++
+  }
+  return true
  }
  function ignite(s){
   const c=s.core,x=s.expansion
   if(c.bank<impulseCost(x)||x.pulse>0)return false
-  c.bank-=impulseCost(x);x.pulse=14+x.research[2]*2+(has(x,4)?16:0);return true
+  c.bank-=impulseCost(x);x.pulse=14+(Gene.has(s,6)?10:0)+x.research[2]*2+(has(x,4)?16:0);return true
  }
  function allocate(a,i){
   const donor=a.map((_,k)=>k).filter(k=>k!==i).sort((j,k)=>a[k]-a[j])[0]
@@ -238,7 +244,7 @@ window.Expansion=(()=>{
  }
  const conditions=['Ligne en retard','Niveau maximal','Stock pour 2 achats','Chantier livré','Réserve ≥ 80 s','Stock suffisant','Chaleur ≥ 65 %','Moins de 3 crédits','Toutes les lignes au maximum']
  const effects=['Donner la priorité','Améliorer la ligne','Livrer au chantier','Décharger le phare','Basculer le pont','Investir en recherche','Régler la spécialité','Ajuster le budget','Régler la doctrine']
- const programOpen=x=>Math.min(6,1+Math.floor(x.n/3))
+ const programOpen=x=>Math.min(6,1+Math.floor(x.n/3))+(x.extraRules?2:0)
  function execute(s,p,k){
   const x=s.expansion,i=p.sensor,j=p.dest
   if(!p.enabled)return false
@@ -345,7 +351,7 @@ window.Expansion=(()=>{
    const ids=[0,1,2,3].sort((a,b)=>x.lvl[a]-x.lvl[b]||Number(b===k)-Number(a===k))
    for(const i of ids)if(x.bin[i]>=[3,1.75,1][x.budget]*price(x,i)&&upgrade(x,i))x.counts[0]++
   }
-  if(can(2)&&x.focus!==k&&x.clock%8===0){x.focus=k;x.counts[2]++}
+  if(can(2)&&x.focus!==k&&(Gene.uses(s,2)||x.clock%8===0)){x.focus=k;x.counts[2]++}
   if(can(3)&&x.clock%5===0&&manage(x,k))x.counts[3]++
   if(can(4)&&ignite(s))x.counts[4]++
   if(can(1)){
@@ -354,7 +360,7 @@ window.Expansion=(()=>{
    if(x.orderMode===2)q.sort((a,b)=>sum(x.orders[a])-sum(x.orders[b]))
    for(const j of q)if(ship(x,j,can(0)))x.counts[1]++
   }
-  for(const p of x.programs)execute(s,p,k)
+  for(const p of x.programs.slice(0,programOpen(x)))execute(s,p,k)
   if(cleared(x)!==3||!can(6))return
   const last=chapter(x)===4
   if(last&&(!can(7)||(x.n%40===39&&!can(8))))return

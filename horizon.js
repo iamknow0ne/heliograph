@@ -66,7 +66,7 @@ function extend(s,old){
   }
  }
  if(s.phase>=9)window.Sectors.init(s);
- window.Phare.init(s,old===undefined);window.Phare.enter(s);window.Expansion?.init(s);
+ window.Phare.init(s,old===undefined);window.Expansion?.init(s);Gene.init(s);window.Phare.enter(s);
  return s
 }
 // Each row describes the visible stages of one construction project.
@@ -101,7 +101,7 @@ function install(s,i){
 }
 function settlement(s,a){
  const h=s.horizon,used=a.filter(k=>k!==0&&k!==6).length;
- const power=4+2*tech(s,18)+2*s.endings.includes(3)+(3+Number(tech(s,22))+Number(h.chosen[1]===1))*a.filter(k=>k===1).length;
+ const power=4+(Gene.has(s,24)?sum(s.core.teams):0)+2*tech(s,18)+2*s.endings.includes(3)+(3+Number(tech(s,22))+Number(h.chosen[1]===1))*a.filter(k=>k===1).length;
  const draw=a.reduce((n,k)=>n+(k===5?2:(k>=2&&k<=4)?1:0),0);
  const efficiency=Math.min(1,power/Math.max(1,draw));
  const rates=[0,0,0],boost=[];
@@ -110,7 +110,7 @@ function settlement(s,a){
   const near=neighbors[i].map(j=>a[j]);
   const reactors=near.filter(x=>x===1||x===6).length;
   const twins=near.filter(x=>x===k).length;
-  boost[i]=(1+reactors*.7+twins*(tech(s,21)?.65:.25))*(near.includes(5)?2:1);
+  boost[i]=(twins&&Gene.has(s,23)?1.5:1)*(1+reactors*.7+twins*(tech(s,21)?.65:.25))*(near.includes(5)?2:1);
   rates[k-2]+=boost[i]*.09*efficiency
  }
  return {used,power,draw,efficiency,rates,boost}
@@ -125,7 +125,7 @@ function supply(s){
   if(s.phase===10)v*=i===0?2:i===1?.7:1;
   if(s.phase===11)v*=mkt(s)===i?2.4:.75;
   if(h.law>=0)v*=h.law===i?2.1:h.law===(i+1)%3?.65:1;
-  return v*window.Phare.local(s,i)
+  return v*Gene.local(s,i)*window.Phare.local(s,i)
  });
  // Existing stock can sustain a temporary deficit. Limit consumption over each actual simulation step.
  return rates
@@ -150,7 +150,7 @@ function sectorCount(s){return s.phase>=9?window.Sectors.clears(s):0}
 const requiredSectors=s=>s.phase>=9?Math.min(8,s.phase-8):0;
 function fees(s,i){
  const h=s.horizon;
- const tariff=(h.chosen[7]===0?.8:1)*orderSize[s.phase]*(1-.05*Math.min(8,sectorCount(s)))*(tech(s,19)?.85:1)*(1+s.abyss*.08);
+ const tariff=(Gene.has(s,10)?.85:1)*(h.chosen[7]===0?.8:1)*orderSize[s.phase]*(1-.05*Math.min(8,sectorCount(s)))*(tech(s,19)?.85:1)*(1+s.abyss*.08);
  const fee=[0,0,0];
  fee[i]=Math.ceil(tariff*(i===h.lastHouse?1+.35*h.streak:1));
  if(s.phase>=5)fee[(i+1)%3]=Math.ceil(tariff*.22);
@@ -160,7 +160,8 @@ function canPay(s,cost){const a=stores(s);return cost.every((v,i)=>a[i]>=v)}
 function deliver(s,i){
  const h=s.horizon,cost=fees(s,i);
  if(s.pending||s.phase<3||h.deliveries>=projects[s.phase].length||i<0||i>Math.min(s.phase-3,2)||!canPay(s,cost))return false;
- cost.forEach((v,j)=>deposit(s,j,-v));
+ cost.forEach((v,j)=>deposit(s,j,-v*(Gene.pair(s,4)?.75:1)));
+ if(s.phase>=9&&Gene.origin(s,7)&&sectorCount(s)>=2)window.Sectors.refill(s,1);
  const task=projects[s.phase][h.deliveries++];
  h.streak=h.lastHouse===i?Math.min(4,h.streak+1):1;h.lastHouse=i;h.support[i]++;
  if(s.phase>=9&&tech(s,20))window.Sectors.refill(s,1);
@@ -177,7 +178,7 @@ function echo(s,i){
  const h=s.horizon,n=echoPrice(s);
  if(s.phase<13||i>=s.phase-1||i<0||s.counts[i]<n)return false;
  s.counts[i]-=n;h.echoes++;
- for(let k=0;k<3;k++)deposit(s,k,Math.ceil(orderSize[s.phase]*(h.chosen[4]===0?.3:.15)));
+ for(let k=0;k<3;k++)deposit(s,k,(Gene.has(s,11)?2:1)*Math.ceil(orderSize[s.phase]*(h.chosen[4]===0?.3:.15)));
  remember(s,n+' machines démontées pour recaler les horloges. La faille est refermée.');return true
 }
 function objectives(s){

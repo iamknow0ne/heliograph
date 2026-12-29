@@ -53,7 +53,7 @@ function panel(){
  if(tab===9)return '<div id="pane">'+bridge(s)+'</div>';
  let desk='';
  if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
- if(p)desk+='<nav>'+(X.on(s)?btn('tab-12','Expansion →','exlink'):'')+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
+ if(p)desk+='<nav>'+btn('tab-13','Lignées'+(Gene.points(s)?' ✦ '+Gene.points(s):''),tab===13?'on':'dna-link')+(X.on(s)?btn('tab-12','Expansion →','exlink'):'')+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
  const [name,level]=tabs[i]
  const label=i===10?stationName[P.stage(s)]:i===11?'Automates'+(activeRules(s)?' · '+activeRules(s):''):name
  return p>=level?btn('tab-'+i,label+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):''
@@ -62,7 +62,8 @@ function panel(){
  if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
  if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
- if(tab===10)v=mainRoom();
+ if(tab===13)v=window.geneView(s);
+ else if(tab===10)v=mainRoom();
  else if(tab===11)v=controlRoom();
  else if(tab===6)v=workView();
  else if(tab===7)v=buildView();
@@ -81,7 +82,7 @@ function panel(){
   if(p>=14)v+=timetable();
  }else if(tab===2){
   v='<div class="row"><b id="lab"></b><small>'+s.tech.length+' études achevées</small></div>';
-  labs.forEach(([a,l,c,d],i)=>{if(l<=p&&!tech(s,i))v+=opt('tech-'+i,a,d,fmt(c)+' ∿')});
+  labs.forEach(([a,l,c,d],i)=>{if(l<=p&&!tech(s,i))v+=opt('tech-'+i,a,d,fmt(Gene.labCost(s,i))+' ∿')});
   if(!v.includes('data-act'))v+='<p>Tout est déchiffré pour le moment.</p>'
  }else if(tab===3){
   v='<small>Chaque étoile gagnée au-delà de ton meilleur score du cycle renforce le flux. Première réussite de chaque expérience du cycle · +'+(s.endings.includes(2)?2:1)+' éclat'+(s.endings.includes(2)?'s':'')+'.</small>';
@@ -112,7 +113,7 @@ function panel(){
 }
 function render(force=false){
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=tab===13?['arbre',p,Gene.earned(s),s.genes.respec,s.core.paused].join('|'):tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
@@ -136,6 +137,7 @@ function render(force=false){
  txt('tip',p?R.goal(s):s.taps>=2?'Maintenir ou appuyer sur Espace':'');
  if(p>=3)txt('fire','Impulsion · +'+fmt(impulse(s))+' ϟ')
  else txt('fire','Capter')
+ if(tab===13)window.geneRefresh(s)
  if(tab===10||tab===11)refreshControl()
  if(p){
   $('#heat i').style.width=s.heat+'%';$('#heat small').textContent=s.vent>0?'Refroidissement · '+Math.ceil(s.vent)+' s':'Chaleur '+Math.round(s.heat)+' %'+(s.heat>=50?' · amplification':'')
@@ -165,7 +167,7 @@ function render(force=false){
   txt('feed2','Consomme '+fmt(f.burn)+' crédits/s · '+fmt(f.plates*(s.rankForge?2:1)*(f.burn&&s.a[2]<.01?Math.min(1,f.income/f.burn):1))+' plaques/s'+(s.a[2]<.01&&f.income<f.burn?' · manque de crédits':''));
   txt('market',weather[mkt(s)]+' · '+Math.ceil(40-(s.time+s.market)%40)+' s');txt('city',fmt(s.city)+' foyers éclairés')
  }
- if(tab===2){txt('lab',qty(s.a[1],1));labs.forEach((l,i)=>{let b=control('tech-'+i);if(b)b.disabled=s.a[1]<l[2]})}
+ if(tab===2){txt('lab',qty(s.a[1],1));labs.forEach((l,i)=>{let b=control('tech-'+i);if(b)b.disabled=s.a[1]<Gene.labCost(s,i)})}
  if(tab===3)trials.forEach((a,i)=>{let b=control('game-'+i);if(b){b.disabled=!gameReady(s,i);txt('trial'+i,b.disabled?Math.ceil(s.cooldown[i]-s.time)+' s':'★'.repeat(s.played[i])+' →')}})
  if(tab===4){
   txt('flight',s.flight?'Vers '+destinations[s.flight.id][0]+' · '+Math.ceil(s.flight.left)+' s':'Départ · '+qty(launchPrice(s),3));
@@ -190,6 +192,7 @@ function checkpoint(){
  let t=chapters[s.phase][0],v='<p>'+chapters[s.phase][2]+'</p>';
  const learned=P.policies.filter(rule=>rule[0]===s.phase).map(rule=>rule[1])
  if(learned.length&&['voice','city','draft','fate'].includes(p))v+='<p class="unlock">Automates disponibles · '+learned.join(' · ')+'</p>';
+ if(p==='voice')v+='<p class="unlock">'+Gene.origins[s.genes.origin].name+' · '+Gene.climates[s.genes.climate].name+'</p><p>'+Gene.origins[s.genes.origin].desc+' '+Gene.climates[s.genes.climate].desc+' Ouvre Lignées pour investir tes deux premiers points de recherche.</p>';
  if(p==='voice')v+=offer(['Répondre au battement','Impulsions ×2 pour cette vie.'],['Garder le silence','Machines +50 % pour cette vie.']);
  if(p==='city')v+=offer(['Détourner le courant du port','Forge ×2 pour cette vie.'],['Éclairer les quais','Double les foyers déjà éclairés et conserve cinq éclats de mémoire.']);
  if(p==='draft'){
@@ -230,6 +233,7 @@ function play(i){
 }
 function interact(action){
  const [a,val]=action.split('-'),i=Number(val);
+ if(a==='orbit'){held=false;window.Orbit.open(s);return}
  if(a==='fire'){hit();return}
  if(a==='close'){if(!s.pending)closePage();return}
  if(a==='settings'){settings();return}
@@ -243,6 +247,15 @@ function interact(action){
  if(a==='reborn'){show('Renaître ?','<p>Tu abandonnes cette installation et ses schémas. La prochaine vie conserve tes records, tes améliorations et reçoit '+payout(s)+' éclats.</p>'+btn('reset','Quitter ce cycle','gold'));return}
  let force=true;
  switch(a){
+  case 'gene':{
+   const cmd=action.slice(5)
+   if(cmd==='reset'){
+    show('Réinitialiser les recherches ?', '<p>Tous les points seront restitués. Tu perdras ta spécialisation et tes synergies. Les automates qui dépendent de ces recherches seront désactivés. Tes bâtiments et tes stocks sont conservés.</p>'+btn('gene-confirm','Dépenser une réinitialisation','gold'));return
+   }
+   if(!window.geneNavigate(s,cmd)&&!Gene.act(s,cmd))return
+   if(cmd==='confirm'||val==='major')window.geneNavigate(s,'map')
+   break
+  }
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
   case 'tab':if(i===12&&!X.on(s))return;tab=i;deck='map';room=0;exPage=0;break;
@@ -309,7 +322,7 @@ id('fire').addEventListener('pointerdown',e=>{if(e.button!==0)return;held=true;e
 for(const event of ['pointerup','lostpointercapture','pointercancel'])id('fire').addEventListener(event,()=>held=false);
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!s.pending)closePage()});
 window.addEventListener('keydown',e=>{
- if(tab===12||tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
+ if(window.Orbit.active()||tab===12||tab===9||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input'))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat){held=true;hit()}}
  if(!e.repeat&&/^[1-9]$/.test(e.key)&&Number(e.key)<=s.phase+1&&(s.phase||s.total>=6))interact('buy-'+(+e.key-1))
 });
@@ -323,7 +336,8 @@ function frame(ms){
  if(ms-refreshed>115){render();refreshed=ms}
  if(now-saved>5000)save();
  pulse=Math.max(0,pulse-dt*1.65);
- if(ms-frameAt>(reduce?220:32)){
+ if(window.Orbit.active())window.Orbit.frame(s,ms);
+ else if(ms-frameAt>(reduce?220:32)){
   frameAt=ms;
   const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio,2);
   if(w&&h){

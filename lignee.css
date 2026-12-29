@@ -1,0 +1,75 @@
+.dna{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.dna-row,.dna-combo{display:flex;align-items:center;justify-content:space-between;gap:6px 12px}
+.dna-row>small{text-align:right}
+.dna-budget,.dna-state,.dna-schools small,.dna-sub{font:12px/1.35 Plex,monospace}
+.dna-budget{text-align:right;color:var(--m)}
+.dna-tabs,.dna-schools{display:grid;gap:5px}
+.dna-tabs{grid-template-columns:1fr 1.4fr 1fr .85fr;border-bottom:1px solid var(--line);margin-top:-6px}
+.dna-tabs button,.dna-schools button{min-width:0;padding:8px 0;color:#b9c9d1;font-size:14px}
+.dna-tabs button{border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:none}
+.dna-tabs .dna-act{color:var(--m);border-color:var(--m)}
+.dna-schools{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dna-schools button{display:grid;justify-items:center;align-content:center;gap:3px;background:#0b141c;border-color:var(--line)}
+.dna-schools svg,.dna-schools .dna-act,.dna-schools .dna-act small{color:var(--dna)}
+.dna-schools .dna-act,.dna-schools button:hover:enabled{border-color:var(--dna);background:color-mix(in srgb,var(--dna) 12%,#08111a)}
+.dna-field{position:relative;height:216px;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#09121b}
+.dna-field:before{content:"";position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(ellipse 52% 92% at 12.5% 45%,color-mix(in srgb,var(--dna) 9%,transparent),transparent),
+ radial-gradient(circle,#97bdd424 .75px,transparent 1px) 2px 6px/15px 15px,
+ repeating-radial-gradient(circle at 12.5% 45%,transparent 0 48px,#8db2c50a 49px,transparent 50px)}
+.dna-wires{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:1.75;pointer-events:none}
+.dna-edge{stroke:#3b5362}
+.dna-edge.owned{stroke:var(--dna);stroke-width:2.5}
+.dna-edge.ready{stroke:var(--dna);stroke-dasharray:3 6;opacity:.72}
+@media (prefers-reduced-motion:no-preference){
+ .dna-edge.ready{animation:dna-flow 1.3s linear infinite}
+ @keyframes dna-flow{to{stroke-dashoffset:-18}}
+}
+/* Centre each glyph on the matching SVG vertex. Captions share its hit area. */
+.dna .dna-talent,.dna .dna-talent:hover:enabled,.dna .dna-talent:active:enabled{position:absolute;transform:translate(-50%,-50%);width:25%;height:46px;padding:0;border:0;background:none;color:#b4c6cf}
+.dna-seal{position:relative;display:grid;place-items:center;margin:auto;width:46px;height:46px;background:#101f2a;border:1px solid #536b79;border-radius:50%;box-shadow:0 0 0 3px #08121a;transition:box-shadow .16s}
+.dna-seal i,.dna-seal em{position:absolute;display:grid;place-items:center;background:#08121b;width:17px;height:17px;border-radius:50%;font:700 12px SG}
+.dna-seal i{right:-2px;bottom:-2px;border:1px solid #425d6d}
+.dna-seal em{top:-5px;right:-4px;color:#ffdd91;font-size:16px;text-shadow:0 0 8px #f5b04488}
+.dna-seal i svg{width:11px;height:11px}
+.terminal .dna-seal{border-radius:12px}
+.dna-caption{position:absolute;left:0;top:calc(100% + 6px);width:100%;padding:0 1px;font-size:13px;line-height:1.14;hyphens:auto;overflow-wrap:anywhere;text-wrap:balance}
+.dna-talent.open .dna-seal{color:var(--dna);border-color:var(--dna);background:color-mix(in srgb,var(--dna) 12%,#07111a)}
+.dna-talent.owned .dna-seal{background:var(--dna);color:#06121b;border-color:#fff6}
+.dna-talent.owned i{border-color:var(--dna);color:var(--dna)}
+.dna-talent:is(.selected,:focus-visible,:hover) .dna-seal{box-shadow:0 0 0 3px #07111a,0 0 0 4px var(--dna),0 0 22px color-mix(in srgb,var(--dna) 40%,transparent)}
+.dna-talent:is(.open,.owned) .dna-caption{color:#fff7e8}
+.dna-talent.selected .dna-caption{color:var(--dna);font-weight:bold}
+.dna-focus{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;background:#0c1821;border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.dna-focus strong{font-size:17px;color:var(--dna)}
+.dna-focus p{margin:0;color:#e0e9ed;font-size:14px}
+.dna-focus .dna-extra{color:var(--g)}
+.dna-state,.dna-sub{text-transform:uppercase;letter-spacing:.06em;font-size:11px;color:var(--dim)}
+.dna-state.owned,.dna-active{color:var(--m)}
+.dna-state.open{color:var(--dna)}
+.dna-combo{justify-content:flex-start;flex-wrap:wrap;color:var(--dim);gap:2px 9px}
+.dna .dna-link,.dna .dna-link:hover:enabled{justify-self:start;text-align:left;background:none;border:0;padding:5px 0;font-weight:bold;font-size:14px;color:var(--dna)}
+.dna .dna-link:hover:enabled{text-decoration:underline}
+.dna .dna-acquire{background:var(--dna);border-color:var(--dna);color:#08121a;font-weight:bold}
+.dna .dna-acquire:hover:enabled{background:color-mix(in srgb,var(--dna) 72%,white);border-color:#fff9}
+.dna-wide,.dna-active,.dna-reason{font-size:14px}
+.dna-path{border-left:2px solid var(--dna)}
+.dna-path .bar{margin:3px 0}
+.dna-path .bar i{background:var(--dna)}
+@container (max-width:420px){
+ .dna-schools button,.dna-tabs button,.dna-caption{font-size:12px}
+ .dna-schools button{letter-spacing:-.03em}
+ .dna-schools small,.dna-budget{font-size:11px}
+ .dna-focus{padding:10px}
+ .dna-talent .dna-seal{width:40px;height:40px}
+ .dna-caption{top:calc(100% + 3px)}
+ .dna-row{gap:6px}
+}
+@container (max-width:350px){
+ .dna-schools,.dna-tabs{gap:2px}
+ .dna-schools{grid-template-columns:1.15fr .95fr .9fr 1fr}
+ .dna-schools button,.dna-caption{font-size:11px}
+ .dna-schools button{letter-spacing:-.04em}
+ .dna-field{height:224px}
+ .dna-focus strong{font-size:16px}
+}
