@@ -16,7 +16,7 @@ window.Orbit=(()=>{
   <div class="scope-tools">
    <button data-lens="rotate" aria-pressed="false" aria-label="Rotation automatique" title="Rotation automatique">↻</button>
    <button data-lens="tags" aria-pressed="true" aria-label="Afficher les repères" title="Repères">◎</button>
-   <button data-lens="home" aria-label="Recentrer" title="Recentrer">⌖</button>
+   <button data-lens="home" aria-label="Recentrer" title="Recentrer"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></button>
   </div>
   <div class="scope-base">
    <div id="scope-info"></div>
@@ -33,7 +33,8 @@ window.Orbit=(()=>{
  const hands=new Map()
  const tagButtons=Array.from({length:10},(_,i)=>{
   const b=document.createElement('button');b.dataset.lens='tag'+i
-  el('.scope-labels').append(b);return b
+  const stem=document.createElement('i')
+  el('.scope-labels').append(stem,b);return b
  })
  function go(next){
   target=clamp(next,-.36,maximum+.24);slider.value=target
@@ -162,13 +163,20 @@ window.Orbit=(()=>{
   for(const link of el('.scope-links').children)link.classList.toggle('here',+link.dataset.lens.slice(2)===n)
   const used=[]
   tagButtons.forEach((button,i)=>{
-   const l=local[i]
-   if(!tags||!l){button.hidden=true;return}
+   const l=local[i],stem=button.previousElementSibling
+   if(!tags||!l){button.hidden=stem.hidden=true;return}
    const d=4.5-dot(b.eye,l.p),x=w*(1+dot(b.right,l.p)*b.focal[0]/d)/2,y=h*(1-dot(b.up,l.p)*b.focal[1]/d)/2
-   const half=17+String(l.name).length*3.6
-   button.hidden=d<=.1||x<half||x>w-half-44||y<100||y>h-145||used.some(([u,v,r])=>Math.abs(u-x)<r+half&&Math.abs(v-y)<34)
-   if(button.hidden)return
-   used.push([x,y,half]);button.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)'
+   const half=18+String(l.name).length*3.6
+   if(d<=.1||x<=0||x>w||y<78||y>h-112){button.hidden=stem.hidden=true;return}
+   const dir=Math.abs(x-w/2)<25?(i%2?1:-1):Math.sign(x-w/2)
+   const gap=(n<2?.17:.052)*Math.min(w,h)
+   const offsets=[dir,-dir].flatMap(sign=>[0,-38,38].map(dy=>[x+sign*(half+gap),y+dy]))
+   const place=offsets.find(([a,b])=>a>=half+5&&a<w-half-(Math.abs(h/2-b)<90?62:6)&&b>106&&b<h-(w<670?186:145)&&!used.some(([u,v,r])=>Math.abs(u-a)<r+half&&Math.abs(v-b)<34))
+   if(!place){button.hidden=stem.hidden=true;return}
+   const [a,b]=place,dx=a-x-Math.sign(a-x)*(half-6),dy=b-y
+   used.push([a,b,half]);button.hidden=false;stem.hidden=false
+   stem.style.width=hypot(dx,dy)+'px';stem.style.transform='translate('+x+'px,'+y+'px) rotate('+Math.atan2(dy,dx)+'rad)'
+   button.style.transform='translate('+a+'px,'+b+'px) translate(-50%,-50%)' 
    if(button.textContent!==l.name)button.textContent=l.name
    button.classList.toggle('here',selected===i)
   })

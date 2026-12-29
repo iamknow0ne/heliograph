@@ -34,3 +34,8 @@ header [data-act="orbit"],.dna-link{color:#a6e9db;border-color:#365b62;white-spa
 }
 @media(max-width:380px){header a{font-size:10px;letter-spacing:.04em}header button{padding-inline:6px}header img{width:19px}}
 @media(max-height:500px){.scope-base{bottom:4px}.scope-links{display:none}.scope-track{margin:0 auto}.scope-tools{gap:2px}.scope-top{top:8px}}
+
+#telescope .scope-tools button{display:grid;place-items:center}
+.scope-labels>i{position:absolute;inset:0 auto auto 0;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,#fbd796bf,#a5c1d75c)}
+.scope-labels>i:before{content:'';position:absolute;top:-2px;left:-2px;width:5px;height:5px;border-radius:50%;background:#ffe5a7;box-shadow:0 0 6px #f7bc67}
+#telescope .scope-labels button{z-index:1}
