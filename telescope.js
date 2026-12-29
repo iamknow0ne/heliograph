@@ -153,7 +153,7 @@ window.Orbit=(()=>{
   }
  }
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
- function hud(s,labels,b,w,h){
+ function hud(s,labels,camera,w,h){
   const n=clamp(Math.round(z),0,maximum),local=labels.filter(l=>l.level===n)
   if(level!==n){selected=-1;level=n}
   el('h2').textContent=title(n)
@@ -165,7 +165,7 @@ window.Orbit=(()=>{
   tagButtons.forEach((button,i)=>{
    const l=local[i],stem=button.previousElementSibling
    if(!tags||!l){button.hidden=stem.hidden=true;return}
-   const d=4.5-dot(b.eye,l.p),x=w*(1+dot(b.right,l.p)*b.focal[0]/d)/2,y=h*(1-dot(b.up,l.p)*b.focal[1]/d)/2
+   const d=4.5-dot(camera.eye,l.p),x=w*(1+dot(camera.right,l.p)*camera.focal[0]/d)/2,y=h*(1-dot(camera.up,l.p)*camera.focal[1]/d)/2
    const half=18+String(l.name).length*3.6
    if(d<=.1||x<=0||x>w||y<78||y>h-112){button.hidden=stem.hidden=true;return}
    const dir=Math.abs(x-w/2)<25?(i%2?1:-1):Math.sign(x-w/2)
