@@ -1,0 +1,114 @@
+/* The command deck shares the same symbols as the map and its production sheets. */
+.sr-picto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.glyph{pointer-events:none}
+#helm[data-mode=guide] #work,#helm-menu [hidden]{display:none!important}
+#helm[data-mode=goal] #helm-content{display:flex;flex-direction:column}
+#helm[data-mode=goal] #helm-content>*{flex:none}
+#helm[data-mode=goal] #work{order:-1}
+#helm-menu{--tone:#87eddb;--tint:#133b40}
+#helm-menu[data-current=industry]{--tone:#ffcf80;--tint:#3d3021}
+#helm-menu[data-current=auto]{--tone:#97caff;--tint:#142f4b}
+#helm-menu[data-current=explore]{--tone:#c9afff;--tint:#302746}
+#helm-menu button,#helm-guide button{border:1px solid #335165;color:#eaf6ff;background:linear-gradient(130deg,#142c40,#0e2031);border-radius:11px;min-width:0}
+#helm-menu button:active,#helm-guide button:active{background:#244858}
+#helm-menu [data-helm=step],#helm-guide button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;padding:12px}
+#helm-menu [data-helm=step]{background:linear-gradient(125deg,#174445,#0e2938);border-color:#468882;min-height:68px}
+#helm-menu [data-helm=step] span,#helm-guide button span{flex:1;min-width:0}
+#helm-menu [data-helm=step] small{font:11px Plex;color:#9cf4df;letter-spacing:.11em;text-transform:uppercase;display:block;margin:0 0 3px}
+#helm-menu [data-helm=step] b{font:700 16px/1.2 SG}
+#helm-menu [data-helm=step] .glyph,#helm-guide .glyph{color:#8cf0dc;width:25px;height:25px}
+#helm-menu [data-helm=step] .glyph:last-child,#helm-guide .glyph:last-child{width:18px;color:#ffdb93}
+#helm-menu :is(.helm-switch,.helm-system){display:flex;gap:4px}
+#helm-menu .helm-switch{margin:12px 0 10px;padding-bottom:8px;border-bottom:1px solid #2a4357}
+#helm-menu :is(.helm-switch,.helm-system) button{
+ display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:5px;
+ min-height:54px;padding:6px 1px;color:#b8cfe1;font:13px/1.1 SG;background:none;border-color:transparent}
+#helm-menu .helm-switch button[aria-pressed=true]{color:var(--tone);border-color:var(--tone);background:var(--tint);font-weight:bold}
+#helm-menu .helm-switch .glyph{width:21px;height:21px}
+#helm-menu .helm-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#helm-menu .helm-tiles button{display:flex;align-items:center;gap:9px;padding:10px 8px;text-align:left;min-height:73px}
+#helm-menu .helm-tiles .glyph{width:25px;height:25px;color:var(--tone)}
+#helm-menu .helm-tiles span{min-width:0;overflow-wrap:anywhere;line-height:1.16}
+#helm-menu .helm-tiles b{font:700 15px SG}
+#helm-menu .helm-tiles small,#helm-guide small{display:block;color:#b4ccdc;font:13px/1.2 SG;margin:3px 0 0}
+#helm-menu .helm-system{border-top:1px solid #31495c;margin-top:12px;padding-top:6px}
+#helm-menu .helm-system button{min-height:48px;color:#cae0f0}
+#helm-menu .helm-system button:first-child{color:#ffdc95}
+#helm-guide button{margin-bottom:6px}
+#helm-guide h3{margin:17px 0 9px;color:#ffdc95;font:700 16px SG}
+#helm-guide p{font:14px/1.45 SG;color:#c5dceb}
+#helm-guide b{font-size:15px}
+@media(max-width:370px){
+ #helm-menu .helm-tiles button{padding:7px;gap:6px;min-height:62px}
+ #helm-menu .helm-tiles b{font-size:14px}
+ #helm-menu .helm-tiles small,#helm-menu :is(.helm-switch,.helm-system) button{font-size:12px}
+ #helm-menu .helm-tiles .glyph{width:19px;height:19px}
+ #helm-title{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #helm-menu [data-helm=step]{min-height:45px;padding:6px 10px}
+ #helm-menu [data-helm=step] small{font-size:10px;margin-bottom:1px}
+ #helm-menu [data-helm=step] b{font-size:14px}
+ #helm-menu .helm-switch{margin:4px 0;padding-bottom:4px}
+ #helm-menu .helm-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #helm-menu .helm-tiles button{flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:54px;padding:6px 1px}
+ #helm-menu .helm-tiles .glyph{width:21px;height:21px}
+ #helm-menu .helm-tiles b{font-size:14px}
+ #helm-menu .helm-tiles small{display:none}
+ #helm-menu :is(.helm-switch,.helm-system) button{min-height:44px;font-size:12px;gap:2px;padding:3px}
+ #helm-menu .helm-system{margin-top:5px;padding-top:3px}
+}
+/* Production, automation and Confluence */
+#work button[data-pict]{min-height:44px;overflow-wrap:anywhere}
+#work button[data-pict]>.glyph{width:18px;height:18px;color:#91e6da;margin-right:6px;vertical-align:-4px}
+#work button[data-pict]:is(.wide,.exlink,.exOrders button,.cf article>button){position:relative;padding-left:44px;text-align:left}
+#work button[data-pict]:is(.wide,.exlink,.exOrders button,.cf article>button)>.glyph{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:22px;height:22px}
+#work button[data-pict]:is(.gold,.on)>.glyph{color:inherit}
+#work button[aria-pressed=false]>.glyph{color:#9eafbf}
+#work button[data-pict]:is([data-pict=alert],[data-pict=off],[data-pict=x])>.glyph{color:#ffac98}
+#work button[data-pict]:is([data-pict=rocket],[data-pict=coin],[data-pict=fire],[data-pict=factory],[data-pict=truck])>.glyph{color:#ffce81}
+#work button.gold[data-pict]>.glyph{color:#362104}
+#work button[data-pict]:disabled>.glyph{color:#7994a5}
+#work .rules button .row,#work [data-act^="ex-rule-"] .row{flex-wrap:wrap;gap:3px}
+#work .rules button .row b,#work [data-act^="ex-rule-"] .row b{font:12px Plex;color:#b7c8db}
+#work .rules button.on .row b,#work [data-act^="ex-rule-"].on .row b{color:#91f5d6}
+#work .cf button{min-height:44px}
+#work .cf .cf-tabs button{min-height:56px}
+#work .cf .cf-tabs .glyph{width:21px;height:21px}
+#work .cf .cf-tabs [data-act=legacy-to-crisis] .glyph{color:#ffa985}
+#work .cf .cf-tabs [data-act=legacy-to-network] .glyph{color:#d1b3ff}
+#work .cf :is(h3,strong)>.glyph{margin-right:7px}
+#work .cf small span .glyph{width:14px;height:14px;vertical-align:-2px;margin-right:3px;color:inherit}
+#work .cf-totals>div{padding:8px;min-width:0;border-left-width:3px}
+#work .cf-totals>div>.glyph{width:21px;height:21px;margin-bottom:4px}
+#work .cf-totals>div:nth-child(n+4)>.glyph{color:#ffcf80}
+#work .cf-totals small{font-size:13px}
+#work .cf-totals b{display:block;font-weight:bold;margin:4px 0}
+@media(max-width:760px),(max-height:520px),(pointer:coarse){
+ #work :is(.bank,.exNav,.previous)>button[data-pict]>.glyph{display:block;margin:0 auto 4px}
+ #work .bank>button[data-pict]{padding:7px 3px;min-height:54px}
+ #work :is(.previous,.exNav){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;position:static;background:none}
+ #work :is(.previous,.exNav) button{padding:6px 2px;min-height:49px;margin:0;font:13px/1.15 SG}
+ #work .exNav{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #work .exNav button:nth-child(2){grid-column:span 2}
+ #work .exNav [data-act=tab-10] .glyph{display:none}
+ #work .exNav button{overflow-wrap:anywhere}
+ #work .exNav button.on{color:#98ffde}
+ #work .cf .cf-tabs button{font-size:12px;padding:6px 0}
+ #telescope.in-atlas .nav-deck .nav-row button[data-war]>.glyph{display:block;width:17px;height:17px}
+ #telescope.in-atlas .nav-deck .nav-row button[data-war]{min-height:44px;gap:4px;padding-inline:6px}
+ #telescope.in-atlas .province .civic-top button[data-civic^=tab-]{flex-direction:column;gap:3px;min-height:48px;font-size:12px}
+ #telescope.in-atlas .province .civic-top button[data-civic^=tab-] .glyph{display:block;width:17px;height:17px;color:#96deee}
+ #telescope.in-atlas .province .civic-top button.chosen .glyph{color:#9ffbd7}
+ #telescope.in-atlas .province .civic-top button[data-civic=orbit] .glyph{display:block}
+ #telescope.in-atlas .province .districts button[data-civic=road] .glyph{display:block}
+ #telescope .scope-links{width:min(97%,460px);gap:3px}
+ #telescope .scope-links button[data-short]{padding:4px 0;min-height:44px;min-width:0;flex:1 1 0;max-width:76px;flex-direction:column;gap:2px}
+ #telescope .scope-links button[data-short] span{display:none}
+ #telescope .scope-links button[data-short]::after{content:attr(data-short);display:block;font:11px/1 SG}
+ #telescope .scope-links button[data-short] .glyph{width:17px;height:17px}
+}
+@media(max-width:370px){
+ #telescope .scope-links button[data-short]::after{font-size:10px}
+ #work .cf .cf-tabs button{font-size:11px}
+}

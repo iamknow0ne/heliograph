@@ -94,6 +94,22 @@ jobs:
            await tap('.cf-next[data-act=legacy-to-frontier]')
            await tap('[data-war=survey]')
            await phone.waitForFunction(()=>s.navy.galaxy.known.length===2)
+           await helmKey('menu')
+           for(const group of ['industry','explore','auto','empire']){
+            await helmKey('group-'+group)
+            await fit('command '+group)
+            assert(await phone.evaluate(group=>{
+             const tile=document.querySelector('[data-group="'+group+'"]')
+             return tile.clientHeight>0&&[...tile.querySelectorAll('button')].every(b=>b.querySelector('svg')&&b.querySelector('small')&&b.clientHeight>=44)
+            },group))
+           }
+           await shot('command')
+           await helmKey('guide');await fit('shortcut guide')
+           await shot('shortcuts')
+           await helmKey('guide-jump-stock')
+           await phone.waitForSelector('.cf-totals')
+           assert.equal(await phone.locator('#helm .cf-totals svg').count(),6)
+           await shot('stocks')
            await helmKey('menu');await helmKey('tab-14')
            await section('works')
            await tap('[data-act=legacy-build-0-0]')
@@ -115,7 +131,8 @@ jobs:
            await phone.waitForFunction(()=>s.legacy?.works?.length===1&&s.navy.galaxy.known.length===2&&Helm.active())
            // A real touchscreen swipe must survive automation, including a refresh
            // between touchstart and touchend. Use a disposable save in this context.
-           await helmKey('menu');await helmKey('tab-11')
+           await helmKey('menu');await helmKey('group-auto');await helmKey('tab-11')
+           assert(await phone.evaluate(()=>[...document.querySelectorAll('#pane .rules button')].every(b=>b.querySelector('.glyph')&&b.hasAttribute('aria-pressed'))))
            await tap('#helm [data-act=core-all]')
            const client=await phone.context().newCDPSession(phone)
            const swipe=async label=>{
@@ -151,14 +168,19 @@ jobs:
            await tap('#helm [data-act=core-rule-0]')
            assert(await phone.evaluate(()=>!s.core.flags[0]&&document.getElementById('helm-content').scrollTop>65))
            await phone.setViewportSize({width:390,height:844})
-           await helmKey('menu');await helmKey('tab-12')
+           await helmKey('menu');await helmKey('group-industry');await helmKey('tab-12')
            await phone.locator('#pane details summary').last().tap()
            assert(await phone.evaluate(()=>{
             const details=document.querySelector('#exrecipe').closest('details')
             s.expansion.revision++;render(true)
             return details.isConnected&&details.open
            }),'Expense details stay open after delivery')
-           await helmKey('menu');await helmKey('tab-5');await helmKey('hide')
+           await helmKey('menu');await helmKey('group-explore');await helmKey('tab-5');await helmKey('hide')
+           await tap('[data-lens=help]');await helmKey('guide-jump-cities')
+           await phone.waitForSelector('#telescope[data-zoom=surface][data-transition=still]')
+           assert.equal(await phone.locator('.civic-top [data-civic^=tab-] svg:visible').count(),4)
+           await fit('direct colony shortcut')
+           console.log('Command categories, shortcut guide, colony controls and resource icons passed')
            await tap('[data-lens=close]')
            await phone.evaluate(()=>document.querySelector('#work nav').scrollLeft=0)
            await phone.waitForTimeout(360)
@@ -853,13 +875,13 @@ jobs:
            await phoneShot('helm')
            await fits('flight deck')
            await helm('menu')
-           await phoneShot('management')
+           await helm('group-industry');await phoneShot('management')
            await fits('management')
            assert(await m.evaluate(()=>{
             const box=document.querySelector('#helm-content')
             return box.scrollHeight<=box.clientHeight+1
            }),'All management shortcuts fit the portrait drawer')
-           await helm('tab-13')
+           await helm('group-explore');await helm('tab-13')
            await fits('lineages')
            await helm('auto')
            await m.waitForSelector('#helm [data-act=core-all]')
@@ -887,12 +909,12 @@ jobs:
            await m.waitForSelector('#telescope[data-zoom=surface][data-transition=still]')
            await fits('landscape 3D colony')
            await helm('menu')
-           await helm('tab-0')
+           await helm('group-industry');await helm('tab-0')
            await helm('hide')
            assert(await m.evaluate(()=>document.querySelector('#telescope').dataset.zoom==='surface'))
            await m.setViewportSize({width:390,height:844})
            await helm('menu')
-           await helm('tab-9')
+           await helm('group-explore');await helm('tab-9')
            await m.locator('#helm [data-act=deck-1]').tap()
            await fits('archipelago in 3D')
            await helm('hide')
@@ -939,7 +961,7 @@ jobs:
                       assert max(delta.mean)>1.5, 'Duplicate scene'
                   samples.append(reduced)
                   img.save(f'gallery/{i}.webp',quality=87,method=5)
-          for name in ['phone','landscape','beacon','helm','management','automation','confluence','guide']:
+          for name in ['phone','landscape','beacon','helm','management','automation','confluence','guide','command','shortcuts','stocks']:
               with Image.open(f'stills/{name}.jpg') as img:
                   assert max(ImageStat.Stat(img.convert('RGB').resize((48,48))).stddev)>10
                   img.thumbnail((1266,1266), Image.Resampling.LANCZOS)
@@ -979,7 +1001,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/arcade-screens
             git merge --ff-only FETCH_HEAD
           fi
-          for n in 1 2 3 4 phone landscape beacon helm management automation confluence guide; do
+          for n in 1 2 3 4 phone landscape beacon helm management automation confluence guide command shortcuts stocks; do
             test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
             test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
             cp "../gallery/$n.webp" "$n.webp"

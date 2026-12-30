@@ -8,6 +8,7 @@ window.Province=(()=>{
  panel.setAttribute('aria-label','Gestion de la colonie')
  const root=document.querySelector('#telescope')
  root.append(panel)
+ const tools=['wrench','people','cargo','truck'],districtIcons=['city','mine','factory','leaf'],stockIcons=['leaf','mine','cargo','people']
  const tabs=['Bâtir','Population','Fret','Convois']
  const descriptions=['+16 places et +60 de stockage','4 emplois · extrait le minerai','4 emplois · 2 minerais par kit','4 emplois · nourrit la population']
  const priority=['Équilibre','Extraction','Fabrication','Agriculture']
@@ -108,8 +109,8 @@ window.Province=(()=>{
   const grid=L.names.map((name,i)=>{
    const l=c.levels[i]
    const label='<span>'+name+'<small>'+l+' / 12</small></span>'
-   return btn('district-'+i,L.icons[i],label,name+' · '+descriptions[i],!!project||l>=12||b.war,k===i)
-  }).join('')+btn('road','route','Route','Tracer une route par points ou en glissant',b.war,v.tool==='road')+
+   return btn('district-'+i,districtIcons[i],label,name+' · '+descriptions[i],!!project||l>=12||b.war,k===i)
+  }).join('')+btn('road','road','Route','Tracer une route par points ou en glissant',b.war,v.tool==='road')+
     btn('cut','x','Effacer','Retirer un tronçon de route',b.war,v.tool==='cut')
   let status='Choisis un bâtiment puis touche le terrain.'
   let controls=''
@@ -200,12 +201,12 @@ window.Province=(()=>{
   const ports=L.ports(s),rates=L.balance(s,b)
   const menu=btn('orbit','back','Orbite','Retour aux vaisseaux')+
    select('world',ports.map(x=>[x.index,N.name(x.index)+' · '+x.colony.pop]),v.index,'Administrer une autre colonie')+
-   tabs.map((label,i)=>btn('tab-'+i,'',label,label,false,v.section===i)).join('')+
+   tabs.map((label,i)=>btn('tab-'+i,tools[i],label,label,false,v.section===i)).join('')+
    btn('clock',n.paused?'play':'pause','',n.paused?'Reprendre':'Suspendre',false,n.paused)
   const pop=c.pop+'/'+L.cap(c)
   const inventory=[3,0,1,2].map(k=>{
    const note=k===3?'Population':L.goods[k]+' · capacité '+L.stockCap(c)
-   return '<span style="--cargo:'+colors[k]+'" title="'+note+'">'+icon(L.crates[k])+'<b>'+(k===3?pop:floor(c.stock[k]))+'</b><small>'+(k===3?'hab.':L.goods[k]+' '+rate(b.war?0:rates[k]))+'</small></span>'
+   return '<span style="--cargo:'+colors[k]+'" title="'+note+'">'+icon(stockIcons[k])+'<b>'+(k===3?pop:floor(c.stock[k]))+'</b><small>'+(k===3?'hab.':L.goods[k]+' '+rate(b.war?0:rates[k]))+'</small></span>'
   }).join('')
   const body=[building,people,freight,manifest][v.section](s,v,b,ports)
   const warning=b.war?'Blocus · production suspendue':v.civicMsg&&now<v.civicUntil?v.civicMsg:c.hunger?'Famine · affecte des fermiers ou importe des vivres':''

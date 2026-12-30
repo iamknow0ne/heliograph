@@ -6,7 +6,7 @@ Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace
 
 ## Confluence · douze traversées
 
-Après trois générations de phares au second acte, ouvre **Gestion → Confluence** en plein écran. **Objectif** choisit une prochaine action et t’emmène au bon endroit. Le départ est volontaire. Tu peux exporter la sauvegarde et la copie locale d’avant le départ dans Réglages.
+Après trois générations de phares au second acte, ouvre **Gestion → Empire → Confluence** en plein écran. **Objectif** choisit une prochaine action et t’emmène au bon endroit. Le départ est volontaire. Tu peux exporter la sauvegarde et la copie locale d’avant le départ dans Réglages.
 
 - Explore une frontière, sécurise des orbites et installe un deuxième port. Les blocus interrompent le trafic, la production locale et les chantiers concernés.
 - Dans **Filières**, choisis les priorités de l’industrie. Chaque commande d’Expansion livre des composants. Les circuits et coques peuvent ravitailler les villes. Les trois ouvrages accélèrent le phare, les chantiers navals et Expansion.
@@ -19,7 +19,8 @@ Les tests de simulation se lancent avec `node tests/legacy.cjs`, `node tests/cri
 
 Touche les quatre flèches dorées pour installer le poste de commandement sur toute la fenêtre. La barre reste en bas en portrait et à gauche en paysage. La carte et la simulation restent actives pendant la gestion. Touche une station pour ses actions locales et sa commande de gestion, quand elle est disponible.
 
-- **Gestion** rassemble les postes débloqués, le journal et les réglages. Sur les navigateurs compatibles, **Plein écran** masque aussi les barres du navigateur.
+- **Gestion** affiche la prochaine étape et quatre rubriques à mesure que tu progresses. **Empire** ouvre la carte, les villes et la diplomatie. **Production** rassemble les machines et les ateliers. **Automates** sépare le phare, les usines et le gouverneur. **Progrès** donne accès aux études, aux lignées et aux expéditions.
+- **Guide** ou **?** affiche les raccourcis avec une explication pour chaque icône. Touche une ligne pour ouvrir directement la commande. Sur les navigateurs compatibles, **Plein écran** masque aussi les barres du navigateur.
 - **Objectif** affiche les stocks, les besoins du chapitre, les décisions et les options de départ. Le point doré indique qu’un passage est prêt.
 - **Capter** fonctionne aussi en maintenant le bouton. **Automates** regroupe les règles, les budgets et les raccourcis vers l’industrie dès leur déblocage.
 - **Flotte** reprend le commandement spatial. Ferme un panneau avec sa croix pour retrouver ta position sur la carte.

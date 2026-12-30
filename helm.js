@@ -5,7 +5,6 @@ window.Helm=(()=>{
  const icon=window.Cockpit.icon,by=id=>document.getElementById(id)
  const narrow=matchMedia('(max-width:760px),(max-height:520px),(pointer:coarse)')
  const names=['Machines','Flux','Études','Expériences','Atlas','Mémoire','Chantier','Refuge','Secteurs','Archipels','Pilotage','Automates','Expansion','Lignées','Confluence']
- const symbols=['sail','flux','lab','games','atlas','memory','cargo','city','sector','sea','tower','auto','stars','tree','route']
  const button=(cmd,sym,label,hint=label)=>'<button type="button" data-helm="'+cmd+'" title="'+hint+'" aria-label="'+hint+'">'+icon(sym)+(label?'<span>'+label+'</span>':'')+'</button>'
  const tool=(cmd,sym,hint)=>button(cmd,sym,'',hint)
  const shell=document.createElement('div')
@@ -15,9 +14,9 @@ window.Helm=(()=>{
    '<div class="helm-head">'+tool('back','back','Tous les postes')+'<h2 id="helm-title"></h2>'+
     '<div class="helm-pages">'+tool('prev','back','Page précédente')+'<small></small>'+tool('next','go','Page suivante')+'</div>'+
     tool('size','expand','Agrandir ou réduire')+tool('hide','x','Retour à la carte')+'</div>'+
-   '<div id="helm-content"><div id="helm-menu"></div><div id="helm-tools"></div><div id="helm-hint"></div></div>'+
+   '<div id="helm-content"><div id="helm-menu"></div><div id="helm-guide" hidden></div><div id="helm-tools"></div><div id="helm-hint"></div></div>'+
   '</section><div class="helm-dock" role="group" aria-label="Poste de commandement">'+
-   button('menu','atlas','Gestion')+button('goal','aim','Objectif')+
+   button('menu','grid','Gestion')+button('goal','aim','Objectif')+
    '<div id="helm-fire"></div>'+button('auto','auto','Automates')+button('fleet','fleet','Flotte')+'</div>'
  document.body.append(shell)
  const sheet=by('helm-sheet'),content=by('helm-content'),menu=by('helm-menu'),tools=by('helm-tools')
@@ -35,18 +34,98 @@ window.Helm=(()=>{
   if(i===13)return s.phase>0
   return !!tabs[i]&&s.phase>=tabs[i][1]
  }
+ let category='',nextCheck=0,shortcut=''
+ const categories=[
+  ['empire','orbit','Empire'],['industry','factory','Production'],
+  ['auto','auto','Automates'],['explore','lab','Progrès']
+ ]
+ const shortcuts=[
+  ['tab-14','link','Confluence','Relier les galaxies'],
+  ['jump-cities','city','Colonies','Bâtir sur Rive'],
+  ['jump-frontier','radar','Explorer','Sonder un secteur'],
+  ['jump-trade','trade','Commerce','Ouvrir une ligne'],
+  ['jump-diplomacy','people','Diplomatie','Négocier un accord'],
+  ['tab-4','atlas','Atlas','Envoyer une navette']
+ ]
+ function choose(group){
+  category=group
+  for(const item of menu.querySelectorAll('[data-group]'))item.hidden=item.dataset.group!==group
+  for(const item of menu.querySelectorAll('[data-helm^="group-"]'))item.setAttribute('aria-pressed',String(item.dataset.helm==='group-'+group))
+  menu.dataset.current=group
+ }
  function directory(){
   const keys=screens.filter(available)
-  const sig=keys.join()+':'+!!document.fullscreenElement+':'+(s.total>=3)
-  if(last===sig)return
-  last=sig
-  const grid=items=>'<div class="helm-grid">'+items.join('')+'</div>'
-  const main=keys.map(i=>button('tab-'+i,symbols[i],names[i]))
-  const system=[button('settings','settings','Réglages')]
-  if(s.total>=3)system.unshift(button('log','log','Journal'))
-  if(document.fullscreenEnabled)system.push(button('native','expand',document.fullscreenElement?'Fenêtré':'Plein écran'))
-  menu.innerHTML=grid(main)+(X.on(s)?'<p>Réseau industriel</p>'+grid([button('ex-3','auto','Automates'),button('ex-4','settings','Règles')]):'')+
-   '<p>Système</p>'+grid(system)
+  const sig=keys.join()+':'+!!document.fullscreenElement+':'+(s.total>=3)+':'+!!s.legacy
+  if(last!==sig){
+   last=sig
+   const panes=[shortcuts,[
+    ['tab-0','sail','Machines','Capter des grains'],
+    ['tab-1','flux','Flux','Répartir l’énergie'],
+    ['tab-10','tower','Pilotage','Régler le phare'],
+    ['tab-12','factory','Expansion','Livrer les commandes'],
+    ['tab-6','cargo','Chantier','Fournir le refuge'],
+    ['tab-7','city','Refuge','Placer les bâtiments']
+   ],[
+    ['tab-11','auto','Phare','Gérer les tâches'],
+    ['ex-3','factory','Usines','Automatiser les lignes'],
+    ['ex-4','rules','Règles','Définir les conditions'],
+    ['jump-governor','governor','Gouverneur','Déléguer les colonies'],
+    ['jump-stock','cargo','Filières','Gérer les stocks'],
+    ['jump-works','wrench','Ouvrages','Bâtir en orbite']
+   ],[
+    ['tab-2','lab','Études','Acheter une avancée'],
+    ['tab-13','tree','Lignées','Choisir tes talents'],
+    ['tab-5','memory','Mémoire','Consulter le cycle'],
+    ['tab-3','games','Expériences','Lancer un défi'],
+    ['tab-9','sea','Archipels','Partir en voyage'],
+    ['tab-8','sector','Secteurs','Combattre les gardiens']
+   ]].map(items=>items.filter(([cmd])=>{
+    if(cmd.startsWith('tab-'))return available(+cmd.slice(4))
+    if(cmd.startsWith('ex-'))return X.on(s)
+    if(['jump-governor','jump-stock','jump-works'].includes(cmd))return !!s.legacy
+    return true
+   }))
+   const groups=categories.filter((_,i)=>panes[i].length)
+   if(!groups.some(([key])=>key===category))category=X.on(s)?'empire':'industry'
+   const tile=([key,sym,label,hint])=>'<button data-helm="'+key+'">'+icon(sym)+'<span><b>'+label+'</b><small>'+hint+'</small></span></button>'
+   let html='<button data-helm="step">'+icon('aim')+'<span><small>Prochaine étape</small><b></b></span>'+icon('go')+'</button>'+
+    '<div class="helm-switch" role="group" aria-label="Catégories">'+groups.map(([key,sym,label])=>button('group-'+key,sym,label)).join('')+'</div>'+
+    panes.map((items,i)=>items.length?'<div class="helm-tiles" data-group="'+categories[i][0]+'">'+items.map(tile).join('')+'</div>':'').join('')
+   const system=[button('guide','compass','Guide','Guide des icônes et raccourcis')]
+   if(s.total>=3)system.push(button('log','log','Journal'))
+   system.push(button('settings','settings','Réglages'))
+   if(document.fullscreenEnabled)system.push(button('native','expand',document.fullscreenElement?'Fenêtré':'Plein écran'))
+   menu.innerHTML=html+'<div class="helm-system">'+system.join('')+'</div>'
+   choose(category);nextCheck=0
+  }
+  if(performance.now()<nextCheck)return
+  nextCheck=performance.now()+800
+  const [title,note,target,label]=window.Compass.next(s)
+  const step=menu.querySelector('[data-helm="step"]')
+  shortcut=target
+  if(step.querySelector('b').textContent!==title)step.querySelector('b').textContent=title
+  step.setAttribute('aria-label',title+' · '+label)
+  step.title=note
+ }
+ function guide(){
+  const row=(cmd,sym,label,detail)=>'<button data-helm="guide-'+cmd+'">'+icon(sym)+'<span><b>'+label+'</b><small>'+detail+'</small></span>'+icon('go')+'</button>'
+  let html=row('goal','aim','Prochaine étape','Voir ton objectif et ouvrir le bon écran.')+
+   row('tab-0','sail','Produire des grains','Construire des machines pour alimenter le phare.')
+  if(available(11))html+=row('tab-11','auto','Automates du phare','Déléguer les achats, les livraisons et la recherche.')
+  if(available(12))html+=row('ex-3','factory','Automates industriels','Gérer la production et les commandes des ateliers.')+
+   row('ex-4','rules','Règles','Choisir une condition et l’action à déclencher.')
+  html+='<h3>Dans la carte 3D</h3>'+row('fleet','fleet','Commander la flotte','Sélectionner les vaisseaux et choisir une destination.')+
+   row('jump-frontier','radar','Explorer','Envoyer une sonde vers un secteur voisin.')+
+   row('jump-cities','city','Administrer Rive','Bâtir une ville, affecter des habitants et organiser le fret.')+
+   row('jump-trade','trade','Commercer','Ouvrir une ligne entre deux systèmes.')+
+   row('jump-diplomacy','people','Négocier','Rencontrer les peuples et conclure des alliances.')
+  if(s.legacy)html+='<h3>Confluence</h3>'+row('jump-works','wrench','Ouvrages','Choisir une orbite et lancer un chantier.')+
+   row('jump-stock','cargo','Filières','Voir les six stocks et choisir quoi fabriquer.')+
+   row('jump-governor','governor','Gouverneur','Automatiser les colonies, le commerce et les renforts.')+
+   row('jump-crisis','alert','Crises','Choisir les secours à envoyer.')+
+   row('jump-network','gate','Traversées','Choisir une mission et relier une nouvelle galaxie.')
+  else if(available(14))html+=row('tab-14','link','Confluence','Découvrir les traversées entre galaxies.')
+  by('helm-guide').innerHTML=html+'<h3>Gestes</h3><p>Glisse sur la carte pour tourner. Écarte deux doigts pour te rapprocher. Dans un menu, fais défiler les options ou utilise les flèches en haut.</p>'+row('manual','log','Manuel de vol','Consulter toutes les commandes de la carte.')
  }
  // Arrows give an alternative to swiping for every tall panel, including
  // story choices and the tactical command deck on small landscape screens.
@@ -118,8 +197,10 @@ window.Helm=(()=>{
   if(sheet.hidden)returnTo=document.activeElement
   mode=next;shell.dataset.mode=mode;sheet.hidden=false;shell.classList.add('show')
   map.inert=true
-  if(mode==='menu')directory()
-  const heading=mode==='menu'?'Gestion':mode==='goal'?'Objectif':mode==='locked'?'Automates':names[tab]
+  if(mode==='menu'){nextCheck=0;directory()}
+  by('helm-guide').hidden=mode!=='guide'
+  if(mode==='guide'&&reset)guide()
+  const heading=mode==='guide'?'Guide':mode==='menu'?'Commandement':mode==='goal'?'Objectif':mode==='locked'?'Automates':names[tab]
   by('helm-title').textContent=heading
   find('back').hidden=mode==='menu'
   menu.hidden=mode!=='menu'
@@ -127,7 +208,7 @@ window.Helm=(()=>{
   by('helm-hint').textContent=mode==='locked'?'Après le premier signal, choisis les tâches à déléguer ici. Ouvre Objectif pour suivre ta progression.':'Capte six grains pour révéler les machines. La première voile en coûte huit.'
   const showEx=mode==='tab'&&tab===11&&X.on(s)
   tools.hidden=!showEx
-  if(showEx&&!tools.childNodes.length)tools.innerHTML=button('gov','tree','Gouverneur')+button('ex-3','stars','Industrie')+button('ex-4','settings','Règles')
+  if(showEx&&!tools.childNodes.length)tools.innerHTML=button('gov','governor','Gouverneur')+button('ex-3','factory','Industrie')+button('ex-4','rules','Règles')
   sheet.classList.toggle('large',large||mode==='tab'&&tab===9&&!!s.voyage.job)
   if(reset){content.scrollTop=0;find('hide').focus({preventScroll:true})}
   measure()
@@ -142,6 +223,22 @@ window.Helm=(()=>{
   display('tab')
  }
  function action(cmd){
+  if(cmd.startsWith('group-')){choose(cmd.slice(6));measure();return}
+  if(cmd==='step'){
+   if(!shortcut||['jump','resume','start','log'].includes(shortcut))action('goal')
+   else{
+    if(tab===9)interact('tab-0')
+    window.Compass.go(shortcut)
+   }
+   return
+  }
+  if(cmd==='guide'){display('guide');return}
+  if(cmd.startsWith('guide-'))cmd=cmd.slice(6)
+  if(cmd==='manual'){hide();map.querySelector('.scope-help').hidden=false;return}
+  if(cmd.startsWith('jump-')){
+   if(tab===9)interact('tab-0')
+   window.Compass.go(cmd.slice(5));return
+  }
   if(cmd==='hide'){hide();return}
   if(cmd==='menu'||cmd==='back'){
    if(mode==='menu'&&cmd==='menu')hide();else display('menu')
@@ -239,5 +336,5 @@ window.Helm=(()=>{
   if(['tab','deck','return','catchup','industry','embark','beyond','reset','jump','xpage','room','acttwo'].includes(a))display('tab')
   refresh()
  }
- return {mount,unmount,visit,hide,refresh,after,restore,available,active:()=>active,showing:()=>active&&!!mode}
+ return {mount,unmount,visit,hide,refresh,after,restore,available,guide:()=>display('guide'),active:()=>active,showing:()=>active&&!!mode}
 })()

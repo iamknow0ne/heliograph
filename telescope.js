@@ -60,8 +60,9 @@ window.Orbit=(()=>{
  function links(n){
   maximum=n
   const indices=Array.from(new Set([0,1,2,3,4,5,6,n])).filter(i=>i<=n||i===3)
-  const syms=['tower','city','atlas','route','stars','fleet','tree']
-  el('.scope-links').innerHTML=indices.map(k=>'<button data-lens="go'+k+'" title="'+title(k)+'" aria-label="'+title(k)+'">'+icon(syms[k]||'stars')+'<span>'+(k===n&&n>6?'Frontière':title(k))+'</span></button>').join('')
+  const syms=['tower','city','ring','atlas','stars','orbit','link']
+  const short=['Phare','Rive','Anneau','Atlas','Galaxie','Colons','Fil. 1']
+  el('.scope-links').innerHTML=indices.map(k=>'<button data-lens="go'+k+'" data-short="'+(short[k]||'Fil. '+(k-5))+'" title="'+title(k)+'" aria-label="'+title(k)+'">'+icon(syms[k]||'stars')+'<span>'+(k===n&&n>6?'Frontière':title(k))+'</span></button>').join('')
  }
  function center(){yaw=ground?.26:.38;pitch=ground?1.02:.32;groundZoom=1;reset()}
  function sync(s){
@@ -168,7 +169,11 @@ window.Orbit=(()=>{
   if(cmd==='expand')open(game)
   if(cmd==='in')zoom(-.2)
   if(cmd==='out')zoom(.2)
-  if(cmd==='help')el('.scope-help').hidden=!el('.scope-help').hidden
+  if(cmd==='help'){
+   const help=el('.scope-help')
+   if(window.Helm.active()&&help.hidden)window.Helm.guide()
+   else help.hidden=!help.hidden
+  }
   if(cmd==='tags')tags=!tags
   if(cmd==='rotate')rotating=!rotating
   if(cmd==='home'){window.FleetUI.center();center();z=target=Math.round(z)}

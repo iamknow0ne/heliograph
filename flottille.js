@@ -615,7 +615,7 @@ window.FleetUI=(()=>{
   const sig=rows.map(r=>r.map(x=>x.id+':'+x.ico).join()).join('|')
   if(sig!==layout){
    layout=sig
-   deck.innerHTML='<div class="nav-info"><strong></strong><small></small></div>'+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(x.ico))+'<span></span></button>').join('')+'</div>').join('')
+   deck.innerHTML='<div class="nav-info"><strong></strong><small></small></div>'+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(window.Cockpit.warIcons[x.id]||x.ico))+'<span></span></button>').join('')+'</div>').join('')
   }
   const rival=b.rival?D.names[b.rival]+' attaque '+owner:''
   const threat=b.raid?(b.breach?'Occupation dans '+Math.ceil(8-b.breach)+' s':D.names[b.raid]+' · '+foes+' hostiles · '+count+' défenses'):''

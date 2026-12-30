@@ -3,13 +3,13 @@ window.Compass=(()=>{
  const H=window.Legacy,N=window.Navy,L=window.Colonies,G=window.Galaxy
  const icon=window.Cockpit.icon,by=id=>document.getElementById(id)
  let section='road',last='',refreshAt=0,source=-1
- const pages={road:['aim','Cap'],works:['tower','Ouvrages'],stock:['cargo','Filières'],powers:['tree','Peuples'],governor:['auto','Gouverneur'],crisis:['sector','Crises'],network:['stars','Traversées']}
+ const pages={road:['aim','Cap'],works:['wrench','Ouvrages'],stock:['cargo','Filières'],powers:['people','Peuples'],governor:['governor','Gouverneur'],crisis:['alert','Crises'],network:['gate','Traversées']}
  const btn=(key,label,off=false,on=false)=>'<button data-act="legacy-'+key+'"'+(off?' disabled':'')+(on?' class="on"':'')+'>'+label+'</button>'
  const bar=(n,max)=>'<progress value="'+Math.min(n,max)+'" max="'+max+'"></progress>'
  const row=(x,y)=>'<div class="row"><strong>'+x+'</strong><span>'+y+'</span></div>'
  const unit=v=>Math.floor(v).toLocaleString('fr-FR')
  const duration=v=>v<60?Math.ceil(v)+' s':v<3600?Math.ceil(v/60)+' min':Math.floor(v/3600)+' h '+Math.floor(v%3600/60)+' min'
- const cost=(h,p)=>p.map((v,k)=>v?'<span class="'+(h.stock[k]>=v?'ok':'short')+'">'+v+' '+H.goods[k]+'</span>':'').filter(Boolean).join(' · ')
+ const cost=(h,p)=>p.map((v,k)=>v?'<span class="'+(h.stock[k]>=v?'ok':'short')+'">'+icon(window.Cockpit.goods[k])+v+' '+H.goods[k]+'</span>':'').filter(Boolean).join(' · ')
  const grid=html=>'<div class="cf-grid">'+html+'</div>'
  const article=(t,body)=>'<article><h3>'+t+'</h3>'+body+'</article>'
  const line=t=>'<small>'+t+'</small>'
@@ -59,18 +59,18 @@ window.Compass=(()=>{
   const [title,note,target,label]=next(s)
   return '<button class="cf-next" data-act="legacy-to-'+(inside&&target==='road'?'start':target)+'">'+icon('aim')+'<span><small>PROCHAINE ÉTAPE</small><b>'+title+'</b><small>'+note+'</small></span><i>'+(inside&&target==='road'?'Relier':label)+' →</i></button>'
  }
- const totals=h=>'<div class="cf-totals">'+h.stock.map((v,i)=>'<div><small>'+H.goods[i]+'</small><b>'+unit(v)+'</b><small>'+(h.rates[i]>=0?'+':'')+h.rates[i].toFixed(1).replace('.',',')+'/min</small></div>').join('')+'</div>'
+ const totals=h=>'<div class="cf-totals">'+h.stock.map((v,i)=>'<div>'+icon(window.Cockpit.goods[i])+'<small>'+H.goods[i]+'</small><b>'+unit(v)+'</b><small>'+(h.rates[i]>=0?'+':'')+h.rates[i].toFixed(1).replace('.',',')+'/min</small></div>').join('')+'</div>'
  function overview(s,h,a){
   const i=H.stage(h),goals=H.aims(s,a),zone=H.zone(s,a)
-  return card(s,true)+article('Transmission · '+H.skies[i][0],'<p>'+H.skies[i][1]+'</p>'+row(zone.name,'+'+Math.round(zone.boost*100)+' %')+line(zone.description)+btn('to-map',icon('stars')+' Carte des traversées 3D'))+
+  return card(s,true)+article('Transmission · '+H.skies[i][0],'<p>'+H.skies[i][1]+'</p>'+row(zone.name,'+'+Math.round(zone.boost*100)+' %')+line(zone.description)+btn('to-map',icon('box3d')+' Carte des traversées 3D'))+
    article('Avant le départ',goals.map(([label,v,n,key])=>btn('to-'+key,row(label,(v>=n?'✓ ':'' )+v+' / '+n)+bar(v,n))).join('')+
-   H.structures.map((name,k)=>btn('to-works',row(name,H.level(h,k)+' / '+H.target(h,k))+bar(H.level(h,k),H.target(h,k)))).join(''))+
+   H.structures.map((name,k)=>btn('to-works',row(icon(window.Cockpit.structures[k])+name,H.level(h,k)+' / '+H.target(h,k))+bar(H.level(h,k),H.target(h,k)))).join(''))+
    grid(btn('to-governor','Déléguer au gouverneur')+btn('to-network','Choisir la traversée'))+
    article('Journal de bord',h.notes.map(line).join(''))
  }
  function chooser(h,a){
   if(!a.fields.some(b=>b.index===source))source=a.fields[0]?.index??0
-  return '<div class="cf-site">'+btn('site-back','←')+'<strong>'+N.name(source)+'</strong>'+btn('site-next','→')+'</div>'
+  return '<div class="cf-site">'+btn('site-back',icon('back')+'<span class="sr-picto">Système précédent</span>')+'<strong>'+N.name(source)+'</strong>'+btn('site-next',icon('go')+'<span class="sr-picto">Système suivant</span>')+'</div>'
  }
  function works(s,h,a){
   return chooser(h,a)+line('Une orbite par ouvrage. Les colonies accélèrent la construction de 20 %. Une orbite occupée est protégée par sa flotte.')+
@@ -91,7 +91,7 @@ window.Compass=(()=>{
      out+=line(cost(h,bill))+btn('build-'+k+'-'+site,!w&&reserved?'Change d’orbite ↑':'Bâtir à '+N.name(site),!H.enough(h.stock,bill)||!w&&reserved||!a.fields.length)
      if(!w&&reserved)out+=btn('site-free','Prochaine orbite libre')
     }
-    return article(name+' · '+l+' / '+goal,out)
+    return article(icon(window.Cockpit.structures[k])+name+' · '+l+' / '+goal,out)
    }).join('')+line('La priorité ralentit les autres ouvrages de 20 %. Les niveaux au-delà de la cible sont facultatifs.')+totals(h)
  }
  function stocks(s,h,a){
@@ -110,7 +110,7 @@ window.Compass=(()=>{
  }
  function network(s,h,a){
   const g=h.galaxies[h.focus],p=H.investPrice(g),m=H.models
-  return btn('to-map',icon('stars')+' Explorer en 3D')+
+  return btn('to-map',icon('box3d')+' Explorer en 3D')+
    article(g.name+' · niveau '+(g.level+1),grid(h.galaxies.map((v,i)=>btn('focus-'+i,v.name,false,i===h.focus)).join(''))+
     line('Changer de mission coûte 60 flux et 8 circuits. Chaque niveau ajoute 9 % de collecte, 7 % de construction ou un bonus aux chantiers navals.')+
     grid(m.map((t,i)=>btn('mode-'+i,t,false,i===g.mode)).join(''))+
@@ -127,7 +127,7 @@ window.Compass=(()=>{
   const a=H.survey(s)
   const buttons=Object.entries(pages).map(([id,[sym,label]])=>btn('to-'+id,icon(sym)+label+(id==='crisis'&&h.crisis.active?' •':''),false,section===id)).join('')
   const body=section==='road'?overview(s,h,a):section==='works'?works(s,h,a):section==='stock'?stocks(s,h,a):section==='network'?network(s,h,a):section==='crisis'?window.Crises.view(s):window.Civilizations.view(s,section)
-  return '<div class="cf">'+row('Confluence · '+H.area(h).name,(H.stage(h)+1)+' / 12')+'<div class="cf-tabs">'+buttons+btn('to-map',icon('stars')+'3D')+'</div>'+body+'</div>'
+  return '<div class="cf">'+row('Confluence · '+H.area(h).name,(H.stage(h)+1)+' / 12')+'<div class="cf-tabs">'+buttons+btn('to-map',icon('box3d')+'3D')+'</div>'+body+'</div>'
  }
  function refresh(s,force=false){
   const now=performance.now()
@@ -139,7 +139,7 @@ window.Compass=(()=>{
    if(!hint.childElementCount||last!==html){last=html;window.Cockpit.fill(hint,html)}
   }
   if(tab===14&&by('pane')?.firstElementChild){
-   const el=document.createElement('template');el.innerHTML=view(s)
+   const el=document.createElement('template');el.innerHTML=view(s);window.Cockpit.decorate(el.content)
    window.Cockpit.patch(by('pane').firstElementChild,el.content.firstElementChild)
   }
  }
