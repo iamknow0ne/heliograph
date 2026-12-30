@@ -127,7 +127,7 @@ window.Expansion=(()=>{
  }
  function rates(s){
   const x=s.expansion,c=s.core
-  const base=(1+Math.min(.24,.032*Math.log2(1+c.far.epoch))+.025*Math.min(6,Math.log2(1+c.generations/3))+.008*Math.min(12,s.depth))
+  const base=(s.legacy?.industry||1)*(1+Math.min(.24,.032*Math.log2(1+c.far.epoch))+.025*Math.min(6,Math.log2(1+c.generations/3))+.008*Math.min(12,s.depth))
    *(1+tier(x))*(x.pulse>0?(x.inherit===2?2.2:1.6):1)
   const m=multipliers(x),discount=(Gene.has(s,13)?.76:1)*.9**x.laws[2]*Math.max(.76,1-.02*x.research[1])*(x.mod[2]?.91:1)
   if(has(x,1))for(let i=0;i<4;i++)m[i]*=i<2?.91:1.24

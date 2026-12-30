@@ -147,7 +147,9 @@ window.Galaxy=(()=>{
  function quote(s,from,to,level=1){
   const w=map(s).worlds,a=w[from],b=w[to],id=N.field(s,to).faction
   const span=N.duration(s,from,to)+6
-  const value=Math.round((span*.85+3*(a.rich+b.rich)+(a.good===b.good?0:14))*(allied(s,id)?1.5:1)*(1+.65*(level-1)))
+  const research=1+.03*(s.legacy?.civ?.powers[id]?.level||0)
+  const commerce=window.Civilizations?.licensed(s,4)?1.25:1
+  const value=Math.round((span*.85+3*(a.rich+b.rich)+(a.good===b.good?0:14))*(allied(s,id)?1.5:1)*(1+.65*(level-1))*research*commerce)
   return {span,value}
  }
  const limit=s=>Math.min(24,3+Math.floor(s.navy.conquests/3)+s.navy.galaxy.relations.filter(r=>r.status==='ally').length)

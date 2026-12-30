@@ -1,0 +1,49 @@
+/* Confluence uses the same workspace and touch dock as the original chapters. */
+#waypoint{margin:0 0 10px}
+#waypoint.cf-goal-only{display:none}
+#helm[data-mode=goal] #work>#waypoint{display:block}
+#helm .helm-dock button.urgent::after{background:#ff926e;box-shadow:0 0 12px #f86}
+#helm-tools{flex-wrap:wrap}
+#helm-tools button{font-size:13px;gap:4px;padding-inline:5px}
+#helm-tools .glyph{width:16px}
+#helm-menu [data-helm=tab-14]{background:linear-gradient(120deg,#164854,#122b3a);border-color:#5ac8bd;color:#adfbe7}
+#work button.cf-next{display:flex;align-items:center;width:100%;text-align:left;gap:12px;
+ background:linear-gradient(117deg,#133a41,#0d2131);border:1px solid #408783;color:#e3fcf4;
+ padding:12px;border-radius:12px;line-height:1.26}
+#work .cf-next>span{display:grid;gap:5px;flex:1}
+#work .cf-next small{font:13px/1.35 SG;color:#c1d9e5;margin:0}
+#work .cf-next small:first-child{color:#86e5ce;font:11px Plex;letter-spacing:.11em}
+#work .cf-next .glyph{color:#80efcf;min-width:21px}
+#work .cf-next i{font:600 14px SG;color:#ffda8b;max-width:28%;text-align:right}
+.cf{color:#e4f0f3;min-width:0;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.cf button{min-height:43px;max-width:100%;padding:9px 10px;font:14px/1.26 SG;white-space:normal;
+ border:1px solid #39596c;color:#e0eaf4;border-radius:9px;background:linear-gradient(110deg,#173043,#0c2130)}
+.cf .row{gap:6px;flex-wrap:wrap;font-size:14px}
+.cf button.on,.cf button:hover:enabled{color:#a5ffe3;border-color:#51b2a1;background:#153e41}
+.cf p{margin-block:6px 12px}
+.cf small{display:block;color:#b5cdd9;font:13px/1.36 SG;margin:5px 0}
+.cf .glyph{color:#86eada;width:19px;height:19px;vertical-align:middle}
+.cf article{background:#0b1c29;border:1px solid #254258;padding:11px;border-radius:12px;margin:9px 0}
+.cf article h3{margin:0 0 8px;color:#ffe1a0;font-size:16px}
+.cf article>button,.cf>button{width:100%;margin:4px 0}
+.cf .cf-tabs,.cf-totals,.cf-grid,.cf-site{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));margin:9px 0}
+.cf .cf-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cf .cf-tabs button{font-size:13px;display:grid;place-items:center;gap:4px;padding:7px 1px}
+.cf .cf-site{grid-template-columns:48px 1fr 48px;text-align:center;align-items:center}
+.cf-totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cf-totals>div{background:#102332;border-left:2px solid #5cc6b1;border-radius:5px;padding:6px}
+.cf-totals>div:nth-child(n+4){border-color:#ddb274}
+.cf-totals b{font:16px Plex;color:#fff4cd}
+.cf-totals small{font-size:12px;margin:0}
+.cf progress{display:block;width:100%;accent-color:#70ecd0;height:9px;margin:5px 0}
+.cf .ok{color:#7ed9c1}
+.cf .short{color:#ffb196}
+.cf-intro{padding:18px;border:1px solid #3b6973;background:radial-gradient(at 100% 0,#205361,#0c1a2c 80%);border-radius:14px}
+.cf-intro small{font:11px Plex;color:#84efd2;letter-spacing:.16em}
+.cf-intro h2{color:#ffe1a0;font:700 29px SG;letter-spacing:-.03em}
+.cf [data-act="legacy-start"],.cf [data-act^="legacy-launch-"]{color:#ffdc95;border-color:#ad8c52;background:#35291d}
+@media(max-width:375px){
+ #work .cf-next{gap:7px;padding:9px}
+ .cf .cf-tabs button{font-size:11px}
+ .cf button{padding-inline:6px;font-size:13px}
+}

@@ -4,6 +4,17 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## Confluence · douze traversées
+
+Après trois générations de phares au second acte, ouvre **Gestion → Confluence** en plein écran. **Objectif** choisit une prochaine action et t’emmène au bon endroit. Le départ est volontaire. Tu peux exporter la sauvegarde et la copie locale d’avant le départ dans Réglages.
+
+- Explore une frontière, sécurise des orbites et installe un deuxième port. Les blocus interrompent le trafic, la production locale et les chantiers concernés.
+- Dans **Filières**, choisis les priorités de l’industrie. Chaque commande d’Expansion livre des composants. Les circuits et coques peuvent ravitailler les villes. Les trois ouvrages accélèrent le phare, les chantiers navals et Expansion.
+- **Peuples** donne accès aux technologies des partenaires. Dans **Gouverneur**, associe une condition et un seuil à une action civile ou défensive. Les crises offrent une réponse gratuite et des choix de secours.
+- **Traversées** connecte douze galaxies au même empire de 384 systèmes. Chaque étape valorise un métier ou une stratégie. Choisis la spécialité des relais et développe-les sur la carte. La douzième traversée relance l’itinéraire en conservant les bonus cumulatifs des ouvrages. **Renaître** reste la remise à zéro du cycle classique.
+
+Les tests de simulation se lancent avec `node tests/legacy.cjs`, `node tests/crises.cjs`, `node tests/civilizations.cjs` et `node tests/megastructures.cjs`.
+
 ## Tout piloter en plein écran sur téléphone
 
 Touche les quatre flèches dorées pour installer le poste de commandement sur toute la fenêtre. La barre reste en bas en portrait et à gauche en paysage. La carte et la simulation restent actives pendant la gestion. Touche une station pour ses actions locales et sa commande de gestion, quand elle est disponible.

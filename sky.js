@@ -2,18 +2,24 @@
 const $=q=>document.querySelector(q),id=n=>document.getElementById(n),modal=$('dialog'),page=id('page'),key='hostin.heliograph.2';
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),solar=new Image(),games=[...window.Instruments,...window.Expeditions,...window.Enigmas];
 solar.src='solar.webp';
+let protect=false
 let s=begin(),tab=0,bulk=1,layout='',held=false,pulse=0,cleanup=null,saveOK=true,old=false,ac,last=Date.now(),saved=last,frameAt=0,refreshed=0,stat='',warn;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 try{
  old=!!localStorage.getItem('hostin.heliograph.1');
- let v=JSON.parse(localStorage.getItem(key));
+ const raw=localStorage.getItem(key)
+ let v=JSON.parse(raw);
+ if(raw&&!(v?.v===2&&Array.isArray(v.a)&&chapters[v.phase]))throw Error('Sauvegarde incompatible')
+ if(raw&&!v.legacy&&!localStorage.getItem(key+'.pre-confluence')){
+  try{localStorage.setItem(key+'.pre-confluence',raw)}catch{}
+ }
  if(v?.v===2&&Array.isArray(v.a)&&chapters[v.phase]){
   s=extend(v);let dt=Math.min(28800,(last-s.savedAt)/1000),before=s.a[0];
   simulate(s,dt);
   if(dt>60&&s.a[0]>before)remember(s,'Pendant ton absence, le phare a accumulé '+fmt(s.a[0]-before)+' grains.')
  }
-}catch{saveOK=false}
-function save(){try{s.lastTab=tab;s.savedAt=last;localStorage.setItem(key,JSON.stringify(s));saved=last;saveOK=true}catch{saveOK=false}}
+}catch{protect=true;saveOK=false}
+function save(){if(protect)return;try{s.lastTab=tab;s.savedAt=last;localStorage.setItem(key,JSON.stringify(s));saved=last;saveOK=true}catch{saveOK=false}}
 function fmt(x){
  if(Math.abs(x)<.00001)return '0';
  if(Math.abs(x)>=1e12)return x.toExponential(3).replace('e+','e').replace('.',',');
@@ -72,7 +78,7 @@ function panel(){
  if(tab===9)return '<div id="pane">'+bridge(s)+'</div>';
  let desk='';
  if(p||s.total>=40)desk='<div id="target">'+goal.map((v,i)=>v?'<div class="row"><span>'+symbols[i]+' '+names[i]+'s</span><span id="res'+i+'"></span></div>'+meter(i):'').join('')+orders()+btn('jump',s.depth?'Décalage '+s.depth+' · '+names[s.contract]+'s':chapters[p][1],'gold',true)+'</div>';
- if(p)desk+='<nav>'+btn('tab-13','Lignées'+(Gene.points(s)?' ✦ '+Gene.points(s):''),tab===13?'on':'dna-link')+(X.on(s)?btn('tab-12','Expansion →','exlink'):'')+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
+ if(p)desk+='<nav>'+(X.on(s)?btn('tab-14','Confluence','exlink'):'')+btn('tab-13','Lignées'+(Gene.points(s)?' ✦ '+Gene.points(s):''),tab===13?'on':'dna-link')+(X.on(s)?btn('tab-12','Expansion →','exlink'):'')+[10,11,0,1,2,7,6,4,8,3,5,9].map(i=>{
  const [name,level]=tabs[i]
  const label=i===10?stationName[P.stage(s)]:i===11?'Automates'+(activeRules(s)?' · '+activeRules(s):''):name
  return p>=level?btn('tab-'+i,label+(i===9&&s.voyage.n<V.limit(s)?' ✦':''),tab===i?'on':''):''
@@ -81,7 +87,8 @@ function panel(){
  if(!p&&s.wins)desk+=btn('skip','Reprendre au second acte →','wide');
  if(!p&&s.total<6&&!s.counts[0])return desk;
  let v='';
- if(tab===13)v=window.geneView(s);
+ if(tab===14)v=window.Compass.view(s);
+ else if(tab===13)v=window.geneView(s);
  else if(tab===10)v=mainRoom();
  else if(tab===11)v=controlRoom();
  else if(tab===6)v=workView();
@@ -132,7 +139,7 @@ function panel(){
 }
 function render(force=false){
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=tab===13?['arbre',p,Gene.earned(s),s.genes.respec,s.core.paused].join('|'):tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=tab===14?'legacy:'+s.phase+':'+!!s.legacy:tab===13?['arbre',p,Gene.earned(s),s.genes.respec,s.core.paused].join('|'):tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
@@ -141,12 +148,15 @@ function render(force=false){
   id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
-  window.Cockpit.update();
+  if(tab!==9&&tab!==14)id('work').insertAdjacentHTML('afterbegin','<div id="waypoint"></div>')
+  if(tab===14)id('work').insertAdjacentHTML('afterbegin','<div id="waypoint" class="cf-goal-only"></div>')
+  window.Cockpit.update();window.Compass.refresh(s,true);
   $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
  }
  txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ');
+ window.Compass.refresh(s)
  if(tab===12){refreshExpansion();return}
  if(tab===9){refreshSea();return}
  if(P.free(s))txt('era','Cycle '+s.cycle+'　/　'+P.stages[P.stage(s)]);
@@ -237,8 +247,22 @@ function checkpoint(){
  }
  show(t,v,true)
 }
+function snapshot(){
+ if(protect)return
+ try{localStorage.setItem(key+'.departure',JSON.stringify(s))}catch{toast('Copie locale indisponible · exporte ta partie dans Réglages.')}
+}
+function downloadSave(previous){
+ try{
+  const data=previous?localStorage.getItem(key+'.departure')||localStorage.getItem(key+'.pre-confluence'):JSON.stringify(s)
+  if(!data)return toast('Aucune copie avant le départ sur cet appareil.')
+  const link=document.createElement('a')
+  link.download='heliograph-'+(previous?'avant-confluence':'cycle-'+s.cycle)+'.json'
+  link.href=URL.createObjectURL(new Blob([data],{type:'application/json'}))
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ }catch{toast('Export indisponible dans ce navigateur.')}
+}
 function settings(){
- show('Observatoire',btn('sound','Son · '+(s.sound?'actif':'coupé'))+'<p>'+(saveOK?'Sauvegarde automatique dans ce navigateur.':'Stockage bloqué. Ta progression sera perdue à la fermeture.')+' La production continue jusqu’à huit heures hors ligne. Les décisions de chapitre suspendent le temps.</p>'+(s.phase?'<p>Maintiens le bouton de capture ou Espace pour transmettre des impulsions. Après 50 % de chaleur, la lumière est amplifiée. À 100 %, le verre doit refroidir. Les touches 1 à 9 achètent des machines.</p>':'')+(s.phase>=2?'<p>Répartis jusqu’à 80 % du flux. Les expériences sont facultatives. Les passages consomment les ressources indiquées, sauf les mondes.</p>':'')+'<hr><a href="classic.html">'+(old?'Reprendre ma partie classique':'Ouvrir la version classique')+'</a><small>La version classique conserve sa sauvegarde séparée.</small>')
+ show('Observatoire',btn('sound','Son · '+(s.sound?'actif':'coupé'))+'<p>'+(saveOK?'Sauvegarde automatique dans ce navigateur.':'Stockage bloqué. Ta progression sera perdue à la fermeture.')+' La production continue jusqu’à huit heures hors ligne. Les décisions de chapitre suspendent le temps.</p>'+(s.phase?'<p>Maintiens le bouton de capture ou Espace pour transmettre des impulsions. Après 50 % de chaleur, la lumière est amplifiée. À 100 %, le verre doit refroidir. Les touches 1 à 9 achètent des machines.</p>':'')+(s.phase>=2?'<p>Répartis jusqu’à 80 % du flux. Les expériences sont facultatives. Les passages consomment les ressources indiquées, sauf les mondes.</p>':'')+btn('export','Exporter ma partie · JSON')+(s.legacy?btn('export-before','Copie avant Confluence · JSON'):'')+'<hr><a href="classic.html">'+(old?'Reprendre ma partie classique':'Ouvrir la version classique')+'</a><small>La version classique conserve sa sauvegarde séparée.</small>')
 }
 function play(i){
  if(!gameReady(s,i))return;
@@ -252,6 +276,7 @@ function play(i){
 }
 function interact(action){
  const [a,val]=action.split('-'),i=Number(val);
+ if(a==='legacy'){window.Compass.handle(action.slice(7));return}
  if(a==='battle'||a==='defend'){
   held=false
   if(tab===9)interact('tab-0')
@@ -261,6 +286,7 @@ function interact(action){
  if(a==='orbit'){held=false;window.Orbit.open(s);return}
  if(a==='fire'){hit();return}
  if(a==='close'){if(!s.pending)closePage();return}
+ if(a==='export'){downloadSave(val==='before');return}
  if(a==='settings'){settings();return}
  if(a==='sound'){s.sound=!s.sound;settings();save();tone();return}
  if(a==='log'){
@@ -269,7 +295,7 @@ function interact(action){
  if(a==='game'){play(i);return}
  if(a==='voyage'){show('Les archipels','<p>Rejoindre directement la traversée avec un atelier équipé ? Le début de ce cycle sera remplacé. Tu gardes tes améliorations permanentes et tes records.</p>'+btn('embark','Embarquer','gold'));return}
  if(a==='skip'){show('Les naufragés','<p>Rejoindre directement le second acte avec une installation de départ et tes améliorations permanentes ? Cela remplacera le début de ce cycle.</p>'+btn('catchup','Embarquer','gold'));return}
- if(a==='reborn'){show('Renaître ?','<p>Tu abandonnes cette installation et ses schémas. La prochaine vie conserve tes records, tes améliorations et reçoit '+payout(s)+' éclats.</p>'+btn('reset','Quitter ce cycle','gold'));return}
+ if(a==='reborn'){show('Renaître ?','<p>Tu abandonnes cette installation et ses schémas.'+(s.legacy?' Les flottes, colonies et la campagne Confluence seront réinitialisées. Pour garder ton empire, choisis Traversées.':'')+' La prochaine vie conserve tes records, tes améliorations et reçoit '+payout(s)+' éclats.</p>'+btn('reset','Quitter ce cycle','gold'));return}
  let force=true;
  switch(a){
   case 'gene':{
@@ -283,7 +309,7 @@ function interact(action){
   }
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':if(i===12&&!X.on(s))return;if(!window.Helm.active())window.Orbit.panel(s,i);tab=i;deck='map';room=0;exPage=0;break;
+  case 'tab':if((i===12||i===14)&&!X.on(s))return;if(!window.Helm.active())window.Orbit.panel(s,i);tab=i;deck='map';room=0;exPage=0;break;
   case 'xpage':exPage=i;break;
   case 'ex':{
    if(!X.act(s,action.slice(3)))return
@@ -358,7 +384,7 @@ window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){held=false;save()}});
 function frame(ms){
  const now=Date.now(),dt=Math.max(0,(now-last)/1000);last=now;
- simulate(s,dt)
+ simulate(s,dt,!document.hidden&&!modal.open&&dt<2)
  // Foreground simulation belongs to the universe, even when another lens is visible.
  if(!document.hidden&&!modal.open&&!s.pending){
   window.Navy.tick(s,Math.min(dt,.5))
@@ -379,9 +405,9 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 matchMedia('(min-width:950px)').addEventListener('change',()=>render(true));
-if(X.on(s)&&s.lastTab!==9)tab=12;
+if(X.on(s)&&s.lastTab!==9)tab=s.lastTab===14?14:12;
 else if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
 else if(s.phase>=3)tab=10;
 document.querySelector('header [data-act=battle]').insertAdjacentHTML('afterbegin',window.Cockpit.icon('fleet'))
 window.Cockpit.bind();render();window.Helm.restore();checkpoint();requestAnimationFrame(frame);
-if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')
+if(!saveOK)toast(protect?'Lecture impossible · la sauvegarde existante est protégée.':'Sauvegarde indisponible dans ce navigateur.')

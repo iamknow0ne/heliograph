@@ -59,6 +59,63 @@ jobs:
            const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})
            try{
            require('node:fs').mkdirSync('stills',{recursive:true})
+           {
+           const phone=await create(b,true)
+           const tap=css=>phone.locator(css+':visible').first().tap()
+           const helmKey=cmd=>tap('#helm [data-helm="'+cmd+'"]')
+           const section=key=>tap('.cf-tabs [data-act="legacy-to-'+key+'"]')
+           const shot=async n=>{
+            await phone.waitForTimeout(540)
+            await phone.screenshot({path:'stills/'+n+'.jpg',quality:90})
+           }
+           const fit=async label=>assert(await phone.evaluate(()=>{
+            const root=document.documentElement,box=document.querySelector('#helm-content')
+            const map=document.querySelector('#telescope canvas').getBoundingClientRect()
+            return Helm.active()&&Orbit.active()&&root.scrollWidth<=innerWidth+2&&root.scrollHeight<=innerHeight+2&&scrollY===0&&
+             map.height>145&&map.width>190&&box.scrollWidth<=box.clientWidth+3
+           }),label)
+           await phone.waitForSelector('#glass #telescope[data-ready=true]')
+           await phone.evaluate(()=>{
+            s=begin({wins:1,endings:[4]},381);resumeVoyage(s)
+            s.core.generations=3;tab=10
+            const n=Navy.init(s);n.metal=2400
+            for(const field of n.systems.slice(1)){field.owned=true;field.faction=0;field.units=[]}
+            n.conquests=7;render(true);save()
+           })
+           await phone.reload()
+           await phone.waitForSelector('#telescope[data-ready=true]',{state:'attached'})
+           await tap('[data-act=orbit]')
+           await helmKey('goal')
+           await tap('#waypoint [data-act=legacy-to-road]')
+           await fit('campaign invitation')
+           await tap('#helm [data-act=legacy-start]')
+           assert(await phone.evaluate(()=>s.legacy&&!JSON.parse(localStorage.getItem('hostin.heliograph.2.departure')).legacy))
+           await shot('guide')
+           await tap('.cf-next[data-act=legacy-to-frontier]')
+           await tap('[data-war=survey]')
+           await phone.waitForFunction(()=>s.navy.galaxy.known.length===2)
+           await helmKey('menu');await helmKey('tab-14')
+           await section('works')
+           await tap('[data-act=legacy-build-0-0]')
+           await fit('construction')
+           for(const key of ['stock','powers','governor','crisis','network']){
+            await section(key);await fit(key)
+           }
+           await phone.setViewportSize({width:844,height:390})
+           await section('governor');await fit('landscape governor')
+           await phone.setViewportSize({width:390,height:844})
+           await section('map')
+           await phone.waitForSelector('#telescope[data-zoom=network]')
+           await phone.waitForSelector('[data-pick="galaxy-0"]',{state:'attached'})
+           await fit('3D network');await shot('confluence')
+           await tap('[data-war=works]')
+           await tap('.cf [data-act=legacy-orbit-0]')
+           await phone.waitForSelector('#telescope[data-zoom=orbit]')
+           await phone.reload()
+           await phone.waitForFunction(()=>s.legacy?.works?.length===1&&s.navy.galaxy.known.length===2&&Helm.active())
+           await phone.close()
+           console.log('Confluence migration, next action, survey, orbital works, economy, diplomacy, governors, crises, 3D network and touch reload passed')
+           }
            const p=await create(b)
            async function shot(n){
             await p.evaluate(()=>window.scrollTo(0,0))
@@ -825,7 +882,7 @@ jobs:
                       assert max(delta.mean)>1.5, 'Duplicate scene'
                   samples.append(reduced)
                   img.save(f'gallery/{i}.webp',quality=87,method=5)
-          for name in ['phone','landscape','beacon','helm','management','automation']:
+          for name in ['phone','landscape','beacon','helm','management','automation','confluence','guide']:
               with Image.open(f'stills/{name}.jpg') as img:
                   assert max(ImageStat.Stat(img.convert('RGB').resize((48,48))).stddev)>10
                   img.thumbnail((1266,1266), Image.Resampling.LANCZOS)
@@ -865,7 +922,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/arcade-screens
             git merge --ff-only FETCH_HEAD
           fi
-          for n in 1 2 3 4 phone landscape beacon helm management automation; do
+          for n in 1 2 3 4 phone landscape beacon helm management automation confluence guide; do
             test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
             test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
             cp "../gallery/$n.webp" "$n.webp"

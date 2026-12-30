@@ -4,8 +4,8 @@
 window.Helm=(()=>{
  const icon=window.Cockpit.icon,by=id=>document.getElementById(id)
  const narrow=matchMedia('(max-width:760px),(max-height:520px),(pointer:coarse)')
- const names=['Machines','Flux','Études','Expériences','Atlas','Mémoire','Chantier','Refuge','Secteurs','Archipels','Pilotage','Automates','Expansion','Lignées']
- const symbols=['sail','flux','lab','games','atlas','memory','cargo','city','sector','sea','tower','auto','stars','tree']
+ const names=['Machines','Flux','Études','Expériences','Atlas','Mémoire','Chantier','Refuge','Secteurs','Archipels','Pilotage','Automates','Expansion','Lignées','Confluence']
+ const symbols=['sail','flux','lab','games','atlas','memory','cargo','city','sector','sea','tower','auto','stars','tree','route']
  const button=(cmd,sym,label,hint=label)=>'<button type="button" data-helm="'+cmd+'" title="'+hint+'" aria-label="'+hint+'">'+icon(sym)+(label?'<span>'+label+'</span>':'')+'</button>'
  const tool=(cmd,sym,hint)=>button(cmd,sym,'',hint)
  const shell=document.createElement('div')
@@ -29,9 +29,9 @@ window.Helm=(()=>{
  function restore(){
   try{if(narrow.matches&&sessionStorage.getItem(storage)==='1')window.Orbit.open(s)}catch{}
  }
- const screens=[10,11,12,13,0,1,2,6,7,4,8,3,5,9]
+ const screens=[14,10,11,12,13,0,1,2,6,7,4,8,3,5,9]
  function available(i){
-  if(i===12)return X.on(s)
+  if(i===12||i===14)return X.on(s)
   if(i===13)return s.phase>0
   return !!tabs[i]&&s.phase>=tabs[i][1]
  }
@@ -126,7 +126,7 @@ window.Helm=(()=>{
   by('helm-hint').textContent=mode==='locked'?'Après le premier signal, choisis les tâches à déléguer ici. Ouvre Objectif pour suivre ta progression.':'Capte six grains pour révéler les machines. La première voile en coûte huit.'
   const showEx=mode==='tab'&&tab===11&&X.on(s)
   tools.hidden=!showEx
-  if(showEx&&!tools.childNodes.length)tools.innerHTML=button('ex-3','stars','Industrie')+button('ex-4','settings','Règles')
+  if(showEx&&!tools.childNodes.length)tools.innerHTML=button('gov','tree','Gouverneur')+button('ex-3','stars','Industrie')+button('ex-4','settings','Règles')
   sheet.classList.toggle('large',large||mode==='tab'&&tab===9&&!!s.voyage.job)
   if(reset){content.scrollTop=0;find('hide').focus({preventScroll:true})}
   measure()
@@ -153,6 +153,7 @@ window.Helm=(()=>{
    else if(available(11))visit(11)
    else display('locked')
   }else if(cmd==='fleet'){hide();interact('battle')}
+  else if(cmd==='gov')window.Compass.open('governor')
   else if(cmd==='size'){large=!sheet.classList.contains('large');sheet.classList.toggle('large',large);measure()}
   else if(cmd==='next'||cmd==='prev')turn(content,cmd==='next')
   else if(cmd.startsWith('tab-'))visit(+cmd.slice(4))
@@ -185,7 +186,7 @@ window.Helm=(()=>{
    parent.append(el)
   }
   shell.hidden=false;remember(true)
-  if(tab===9||tab===12)display('tab')
+  if(tab===9||tab===12||tab===14)display('tab')
   refresh()
  }
  function unmount(){
@@ -208,7 +209,8 @@ window.Helm=(()=>{
   if(mode==='menu')directory()
   const goal=find('goal'),auto=find('auto')
   const go=by('target')?.querySelector('[data-act=jump]')
-  goal.classList.toggle('ready',go?!go.disabled:ready(s))
+  goal.classList.toggle('ready',X.on(s)|| (go?!go.disabled:ready(s)))
+  goal.classList.toggle('urgent',!!s.legacy?.crisis.active)
   goal.classList.toggle('here',mode==='goal')
   auto.classList.toggle('here',mode==='tab'&&tab===11)
   auto.classList.toggle('running',!!s.phase&&activeRules(s)>0)

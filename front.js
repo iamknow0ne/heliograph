@@ -55,7 +55,8 @@ window.Front=(()=>{
   if(!b.fort)return false
   s.navy.metal+=A.stats[b.fort.kind].cost;b.fort=null;return true
  }
- function produce(n,b,d){
+ function produce(s,b,d){
+  const n=s.navy
   if(b.fort&&(b.fort.left-=d)<=0){
    const f=b.fort,u=A.spawn(b,0,f.kind,f.x,f.z)
    b.fort=null;A.fx(b,'launch',u,0,.19)
@@ -66,7 +67,9 @@ window.Front=(()=>{
   const plan=plans[id],k=plan[b.serialBuilt%plan.length],st=A.stats[k]
   if(!b.factory&&b.ore>=st.cost&&b.units.length<9){
    b.ore-=st.cost
-   b.factory={kind:k,left:st.time*3,time:st.time*3}
+   const level=s.legacy?.civ?.powers[id]?.level||0
+   const time=st.time*3/(1+.02*level)
+   b.factory={kind:k,left:time,time}
   }
   if(b.factory&&(b.factory.left-=d)<=0){
    const p=N.count(b,1),u=A.spawn(b,1,k,1.56-.24*Math.floor(p/5),(p%5-2)*.37)
@@ -261,7 +264,7 @@ window.Front=(()=>{
  }
  function step(s,d){
   const n=s.navy,worlds=N.systems(s)
-  for(const b of worlds)produce(n,b,d)
+  for(const b of worlds)produce(s,b,d)
   n.hostiles=n.hostiles.filter(f=>{
    f.left=Math.max(0,f.left-d)
    return f.left>1e-8||!land(s,f)

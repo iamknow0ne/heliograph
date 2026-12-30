@@ -34,11 +34,17 @@ window.Navy=(()=>{
   window.Front?.init(s);window.Galaxy?.init(s);window.Colonies?.init(s)
   return n
  }
+ const yardSpeed=s=>1+.07*(s.legacy?.rings||0)
  function yard(s,i){
   const n=init(s),b=field(s,i)
   if(!b.owned||b.yard||A.base(b)||n.metal<price)return false
-  n.metal-=price;b.yard=buildTime
+  n.metal-=price;b.yard=buildTime/yardSpeed(s)
   return true
+ }
+ function buildDuration(s,b,k){
+  const c=window.Civilizations
+  const factor=1-(c?.licensed(s,1)?.15:0)-(c?.licensed(s,5)?.1:0)
+  return A.stats[k].time*(window.Colonies?.discount(b)?.75:1)*factor/yardSpeed(s)
  }
  function build(s,i,k){
   const n=init(s),b=field(s,i)
@@ -47,9 +53,11 @@ window.Navy=(()=>{
   const rebate=kit?A.stats[k].cost-window.Colonies.shipPrice(b,k):0
   b.credits=n.metal+rebate
   if(!A.build(b,k)){b.credits=n.metal;return false}
+  const q=b.queue.at(-1)
+  q.left=buildDuration(s,b,k)
   if(kit){
    b.colony.stock[2]-=4
-   const q=b.queue.at(-1);q.rebate=rebate;q.left*=.75
+   q.rebate=rebate
   }
   n.metal=b.credits;return true
  }
@@ -186,5 +194,5 @@ window.Navy=(()=>{
    n.flights=n.flights.filter(f=>{f.left=Math.max(0,f.left-d);if(f.left>1e-8||field(s,f.to).rival)return true;return !arrive(s,f)})
   }
  }
- return {init,tick,status,build,cancel,send,field,systems,count,free,yard,price,buildTime,deploy,withdraw,name,income,duration,position,incoming}
+ return {init,tick,status,build,cancel,send,field,systems,count,free,yard,price,buildTime,buildDuration,deploy,withdraw,name,income,duration,position,incoming}
 })()

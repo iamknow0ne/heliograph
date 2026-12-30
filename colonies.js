@@ -23,7 +23,10 @@ window.Colonies=(()=>{
  function plan(s,b){
   const c=b.colony,w=G.map(s).worlds[b.index]
   const food=.095+(w.good===1||w.good===5?.04:0)
-  return {food,ore:.11+.035*w.rich,industry:w.good===3||w.good===4?.1:.08}
+  const powers=window.Civilizations
+  const biomatter=powers?.licensed(s,6)?.15:0
+  return {food:food*(1+biomatter+(powers?.licensed(s,3)?.25:0)),
+   ore:(.11+.035*w.rich)*(1+biomatter+(powers?.licensed(s,2)?.2:0)),industry:w.good===3||w.good===4?.1:.08}
  }
  function balance(s,b){
   const c=b.colony,p=plan(s,b),w=c.workers

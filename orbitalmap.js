@@ -64,6 +64,7 @@ window.OrbitalMap=(()=>{
    const off=N.position(s,b.index).map((x,j)=>factor*x+offset[j])
    layers.push({level:3,scale,offset:off,alpha:here?1:Math.min(1,alpha*2),paint:a=>{
     window.OrbitalArt.paint(a,b,t,v,reduced,here?k:0)
+    if(s.legacy)window.Monuments.orbit(a,s,b,t,reduced,here?k:0)
     if(here&&k<.42)a.ring([0,0,0],2.42,.066,'#ffdb85',[.48,t*.1,-.28],.91)
    }})
   }

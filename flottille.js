@@ -36,6 +36,7 @@ window.FleetUI=(()=>{
   focus(0)
  }
  function focus(i){
+  if(v)v.cosmic=false
   blend=null;streetCam=null
   if(b&&b===N.field(s,i)&&v){
    v.region=i>>3;v.galactic=false;v.surface=false;v.ops='';v.panel='';return
@@ -45,7 +46,7 @@ window.FleetUI=(()=>{
  }
  function leave(){
   blend=null;streetCam=null;shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
-  if(v){v.surface=false;v.galactic=false;v.region=v.index>>3;v.panel='';v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
+  if(v){v.cosmic=false;v.surface=false;v.galactic=false;v.region=v.index>>3;v.panel='';v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
   root.classList.remove('in-atlas','near-orbit','drafting','street-close')
   delete root.dataset.system;delete root.dataset.zoom
  }
@@ -62,7 +63,27 @@ window.FleetUI=(()=>{
   if(!window.Orbit.active())root.scrollIntoView({block:'nearest'})
   save()
  }
+ function locate(state,target){
+  enter(state)
+  if(!v||state.pending)return
+  const orbit=target.startsWith('orbit-'),index=orbit?+target.slice(6):target==='colonize'?N.systems(s).find(x=>x.owned&&!x.colony&&!x.war&&!L.bound(s,x.index))?.index:0
+  if(!N.field(s,index??0))return
+  focus(index??0);blend=null;v.sending=false;v.place=0;v.mode='move';v.ops=''
+  if(orbit||target==='fleet')return
+  if(target==='cities'){action('surface');return}
+  if(target==='colonize'&&index!=null){action('settle');return}
+  if(target==='map'&&s.legacy){
+   v.cosmic=true;v.spaceZoom=1;v.galactic=false;v.surface=false;depth=aim=0
+   cam=streetCam=null;drag=null;hands.clear();box.hidden=true
+   return
+  }
+  galaxy()
+  if(target==='trade')action('commerce')
+  else if(target==='diplomacy')action('diplomacy')
+  else if(target==='frontier')action('frontier')
+ }
  function galaxy(){
+  v.cosmic=false
   blend=v.galactic?null:{outer:true,k:0,sign:1}
   aim=depth=0;center();v.surface=false;v.galactic=true;v.ops='';v.panel='';v.place=0;v.mode='move';stamp=0
  }
@@ -76,6 +97,12 @@ window.FleetUI=(()=>{
   const [type,str]=key.split('-')
   if(type==='dock'){window.Orbit.atlas(s);focus(0);aim=1;return true}
   if(!shown)return false
+  if(v.cosmic){
+   if(type==='galaxy')window.Compass.handle('focus-'+str)
+   else if(type==='frontier')window.Compass.open('network')
+   else if(type==='monument')window.Compass.open('works')
+   return true
+  }
   if(v.surface){
    if(b.owned&&b.colony&&['district','lot'].includes(type)){
     const lot=R.plan(b.colony).lots.find(l=>type==='lot'?l.id===+str:l.k===+str)
@@ -106,6 +133,7 @@ window.FleetUI=(()=>{
   return type==='star'
  }
  function center(){
+  if(v.cosmic)v.spaceZoom=1
   v.x=0;v.z=0;v.zoom=1
   if(v.surface){v.panX=v.panZ=0;v.streetAim=v.streetZoom=2;v.anchor=null}
  }
@@ -135,6 +163,7 @@ window.FleetUI=(()=>{
   streetHover(p);return true
  }
  function zoomBy(delta,p){
+  if(shown&&v.cosmic){v.spaceZoom=clamp(v.spaceZoom*Math.exp(-delta*1.6),.55,3.8);return true}
   if(!shown)return false
   if(v.surface){
    if(delta>0&&v.streetAim<=1){action('orbit');return true}
@@ -168,6 +197,13 @@ window.FleetUI=(()=>{
   if(N.field(s,v.index)!==b)focus(v.index)
   if(v.join&&v.selected.length!==A.ships(b,0).length)select(A.ships(b,0).map(u=>u.id),true)
   const t=reduced?0:n.time
+  if(v.cosmic&&s.legacy){
+   cam=null;streetCam=null
+   root.classList.add('in-atlas')
+   root.classList.remove('near-orbit','drafting','street-close')
+   root.dataset.transition='still';root.dataset.zoom='network';root.dataset.system=v.index
+   return window.Monuments.scene(s,w,h,yaw,pitch,t,reduced,v.spaceZoom)
+  }
   if(v.surface){
    const goal=v.streetAim||2
    if(goal!==v.streetZoom){
@@ -203,6 +239,10 @@ window.FleetUI=(()=>{
  }
  function action(cmd){
   const [key,u]=cmd.split('-'),k=+u
+  if(cmd==='network'){locate(s,'map');return}
+  if(cmd==='works'){window.Compass.open('works',v.index);return}
+  if(cmd==='roadmap'){window.Compass.open('road');return}
+  if(cmd==='passage'){window.Compass.open('network');return}
   if(cmd==='surface'){
    blend={outer:false,k:0,sign:1}
    v.sending=false;v.ops='';v.place=0;v.mode='move';v.yard=false;center();U.enter(s,v);depth=aim=1
@@ -282,6 +322,7 @@ window.FleetUI=(()=>{
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
+   else if(v.cosmic)galaxy()
    else if(v.surface&&v.tool)U.action(s,v,'done')
    else if(v.surface)action('orbit')
    else if(v.galactic&&v.panel)action('galaxy')
@@ -463,7 +504,18 @@ window.FleetUI=(()=>{
   const o=b.orders,count=D.defences(b).length,asset=A.byId(b,v.asset)
   const patrol=o.route<0?'Non':o.route===i?'Locale':N.name(o.route)
   let detail=''
-  if(v.galactic){
+  if(v.cosmic&&s.legacy){
+   const h=s.legacy,g=h.galaxies[h.focus]
+   put(find('h2'),g.name)
+   put(find('#scope-scale'),'RÉSEAU')
+   put(find('#scope-count'),h.galaxies.length+' / 12 galaxies')
+   add(0,'galaxy','back','Retour aux systèmes','Galaxie')
+   add(0,'roadmap','aim','Prochaine étape','Cap')
+   add(1,'works','tower','Voir les ouvrages','Ouvrages')
+   add(1,'passage','stars','Changer de mission ou franchir le passage','Traversées')
+   detail=(h.focus+1)+' / 12 · '+window.Legacy.models[g.mode]+' · niveau '+(g.level+1)+' · Touche une galaxie'
+  }else if(v.galactic){
+   if(s.legacy)add(0,'network','stars','Réseau des galaxies','Confluence')
    detail=C.rows(s,v,add,(selector,text)=>put(find(selector),text))
   }else if(v.ops==='settle'&&b.owned){
    const donor=L.source(s,i)
@@ -521,6 +573,7 @@ window.FleetUI=(()=>{
    else add(0,'zoom','focus','Zoomer dans cette orbite','Zoom')
    add(0,'galaxy','stars','Explorer les 48 secteurs','Galaxie')
    if(b.owned){
+    if(s.legacy)add(0,'works','tower','Mégastructures en orbite','Ouvrages')
     const convoy=L.bound(s,i)
     if(b.colony)add(0,'surface','city','Construire, gérer la population et les transports','Colonie · '+b.colony.pop)
     else add(0,'settle','city','Fonder une colonie',convoy?'Colons · '+convoy.left+' s':'Coloniser',!!convoy)
@@ -553,7 +606,7 @@ window.FleetUI=(()=>{
     for(let k=0;k<4;k++){
      const st=A.stats[k]
      const price=L.shipPrice(b,k),boost=price!==st.cost
-     add(1,'build-'+k,k,st.name+' · '+st.role+' · '+st.time*(boost?.75:1)+' s'+(boost?' · 4 kits':''),String(price),free<1||b.queue.length>=6||price>money)
+     add(1,'build-'+k,k,st.name+' · '+st.role+' · '+N.buildDuration(s,b,k).toFixed(1)+' s'+(boost?' · 4 kits':''),String(price),free<1||b.queue.length>=6||price>money)
     }
     b.queue.forEach((q,j)=>add(1,'cancel-'+j,q.kind,'Annuler · '+A.stats[q.kind].name,j?'':' '+Math.ceil(q.left)+' s'))
    }
@@ -586,5 +639,5 @@ window.FleetUI=(()=>{
   }))
  }
  function put(el,str){if(el.textContent!==str)el.textContent=str}
- return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,surface,streetPan,streetTap,streetHover,streetDrag,region:()=>v?.region,closeUp:()=>!!cam}
+ return {active,enter,locate,leave,center,scene,hud,pick,zoomBy,sync,surface,streetPan,streetTap,streetHover,streetDrag,region:()=>v?.region,closeUp:()=>!!cam}
 })()

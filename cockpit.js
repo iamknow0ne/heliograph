@@ -35,7 +35,7 @@ window.Cockpit=(()=>{
   help:'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0m6-3a3 3 0 1 1 4 3l-1 2m0 3v.2'
  }
  const icon=k=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(paths[k]||paths.aim)+'"/></svg>'
- const tabs=['sail','flux','lab','games','atlas','memory','cargo','city','sector','sea','tower','auto','stars','tree']
+ const tabs=['sail','flux','lab','games','atlas','memory','cargo','city','sector','sea','tower','auto','stars','tree','route']
  function bind(){
   for(const [cmd,key,title] of [['log','log','Journal de bord'],['settings','settings','Réglages et sauvegarde'],['orbit','expand','Agrandir la carte 3D']]){
    const b=document.querySelector('header [data-act='+cmd+']')
