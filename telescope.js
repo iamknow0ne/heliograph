@@ -24,6 +24,7 @@ window.Orbit=(()=>{
  <div class="scope-base"><div class="scope-meta"><strong></strong><small></small></div><div class="scope-cmd"></div></div>`
  glass.append(observer)
  const el=q=>observer.querySelector(q),canvas=el('canvas'),world=el('.scope-world'),meta=el('.scope-meta'),tray=el('.scope-cmd')
+ const handheld=matchMedia('(max-width:760px),(max-width:1024px) and (max-height:520px)')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let z=0,target=0,yaw=.38,pitch=.32,maximum=-1,rotating=false,tags=true,selected='',level=-1,previous=0
  let draw,back,failed=false,game,tracking=true,full=false,ground=false,groundZoom=1,units=[],hover='',points=[],drag,notice,lastButtons='',lastDrones='',slow=0,quickFrames=0,resolution=1,visible=true
@@ -303,6 +304,9 @@ window.Orbit=(()=>{
   }
   const used=[],seen=new Set()
   const minEdge=w>540?56:42
+  // Protect all four touch controls, including the panel toggle. Work
+  // in map pixels so projecting labels never forces a DOM layout per pin.
+  const touch=handheld.matches,toolsHalf=touch?(level===3?112:88):85
   for(const pt of points){
    const {x,y,key,r}=pt
    if(seen.has(key))continue
@@ -343,9 +347,12 @@ window.Orbit=(()=>{
    if(show&&!ground){
     const fixed=dir*Math.max(0,gap-Math.abs(x-w*.5))
     const offsets=[dir*Math.max(Math.abs(fixed),edge),dir*edge,-dir*edge]
+    if(touch&&level===3)offsets.splice(1,0,dir*9)
     find:for(const reach of offsets)for(const dy of [0,-30,30,-60,60]){
+     if(Math.abs(reach)<12&&!dy)continue
      const px=x+reach-(reach<0?pinWidth:0),py=y+dy
-     const bounds=Math.abs(h*.5-py)<85?minEdge:6
+     const bounds=Math.abs(h*.5-py)<toolsHalf?minEdge:6
+     if(touch&&Math.abs(h*.5-py)<toolsHalf&&px+pinWidth>w-54)continue
      if(px<bounds||px+pinWidth>w-bounds||py<54||py>h-51||used.some(([u,v,n])=>u+ n+4>px&&u<px+pinWidth+4&&Math.abs(v-py)<27))continue
      if(!active&&points.some(q=>q!==pt&&Math.abs(py-q.y)<17&&q.x>px-13&&q.x<px+pinWidth+13))continue
      dx=px-x;loc=[px,py,reach];used.push([px,py,pinWidth]);break find

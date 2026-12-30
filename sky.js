@@ -153,7 +153,7 @@ function render(force=false){
  txt('stock',fmt(s.a[0]));id('stock').nextElementSibling.textContent=s.a[0]>=2?' grains':' grain';
  txt('rate',f.net?'+'+fmt(f.net)+'/s':'');
  txt('signal',p?R.summary(s):s.log[0]?.[1]||'Une lumière clignote derrière la vitre.');
- txt('tip',p?R.goal(s):s.taps>=2?'Maintenir ou appuyer sur Espace':'');
+ txt('tip',p?R.goal(s):navigator.maxTouchPoints?'Maintiens « Capter » pour recueillir les grains.':s.taps>=2?'Maintenir ou appuyer sur Espace':'');
  if(p>=3)txt('fire','Impulsion · +'+fmt(impulse(s))+' ϟ')
  else txt('fire','Capter')
  if(tab===13)window.geneRefresh(s)

@@ -578,6 +578,12 @@ jobs:
            const deckFits=landscape=>m.evaluate(side=>{
             const rect=q=>document.querySelector(q).getBoundingClientRect()
             const map=rect('#telescope canvas'),deck=rect('.province')
+            const tools=rect('.scope-tools')
+            const pins=[...document.querySelectorAll('.scope-pin:not([hidden]) span:not([hidden])')]
+            if(pins.some(pin=>{
+             const r=pin.getBoundingClientRect()
+             return r.right>tools.left&&r.left<tools.right&&r.bottom>tools.top&&r.top<tools.bottom
+            }))return false
             return map.height>=235&&map.width>=275&&(side?map.right<=deck.left+1:map.bottom<=deck.top+1)&&
              rect('[data-civic=road]').height>=40&&deck.bottom<=innerHeight+1&&deck.right<=innerWidth+1&&
              document.querySelector('.province').scrollWidth<=deck.width+2
@@ -588,6 +594,11 @@ jobs:
            assert(!await m.locator('.province').isVisible())
            await m.locator('[data-lens=fold]').tap()
            await m.waitForSelector('.province')
+           for(const [width,height] of [[360,640],[667,375]]){
+            await m.setViewportSize({width,height})
+            await m.waitForTimeout(720)
+            assert(await deckFits(width>height),'compact map and controls '+width)
+           }
            await m.setViewportSize({width:844,height:390})
            await phoneShot('landscape')
            assert(await deckFits(true),'landscape map and controls')

@@ -14,6 +14,8 @@
  body:not(.atSea) #glass.has3d:has(#telescope.in-atlas){
   height:clamp(515px,calc(100svh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),900px)}
  body:not(.atSea) #console{padding:12px 0 6px}
+ body.dawn:not(:has(#work>*)) #glass.has3d:has(#telescope:not(.in-atlas)){
+  height:clamp(390px,calc(100svh - 232px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),710px)}
  #reading #stock{font-size:clamp(30px,8.5vw,39px);font-variant-numeric:tabular-nums}
  #console #fire{width:clamp(104px,33vw,165px);font-size:16px;min-height:54px;border-radius:15px;
   color:#281a0b;font-weight:700;letter-spacing:.02em;border:1px solid #ffdc93;
@@ -130,6 +132,7 @@
  #telescope.in-atlas.map-only [data-lens=fold] .glyph{transform:rotate(180deg)}
  #telescope.in-atlas .scope-links:has(button:nth-child(5)) span{display:none}
  #telescope .scope-tools{gap:4px}
+ #telescope.in-atlas .province .civic-top button{font-size:12px;padding-inline:1px}
 }
 @media(hover:none) and (prefers-reduced-motion:no-preference){
  button:not(.scope-pin){transition:background-color .12s,border-color .12s,filter .1s}

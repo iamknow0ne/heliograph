@@ -66,7 +66,7 @@ window.Terraces=(()=>{
    const y=-.052+.072*rand()+ridge*.24
    const peak=ridge*(.24+.32*rand()),rock=.04+.095*rand()
    if(!clear(x,z,size*1.22,plan,site))continue
-   pillar(a,x,-.15,z,size,.15+y,slate)
+   pillar(a,x,-.15,z,size,.134+y,slate)
    pillar(a,x,y-.038,z,size+.003,.038,i%3?grass:meadow,.12)
    a.rock(radial([x,-.14,z],size+.068,u),[rock,rock*.85,rock],i%2?alloy:slate,[0,u,0])
    if(peak>.084){
