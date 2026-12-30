@@ -185,6 +185,12 @@ window.Helm=(()=>{
    const parent=id==='fire'?by('helm-fire'):content
    parent.append(el)
   }
+  // Keep the opening map at its full size outside the helm. Its empty
+  // workspace also determines the projection used by the first Atlas.
+  if(!by('work').childElementCount){
+   by('work').innerHTML='<div id="waypoint"></div>'
+   window.Compass.refresh(s,true)
+  }
   shell.hidden=false;remember(true)
   if(tab===9||tab===12||tab===14)display('tab')
   refresh()
@@ -194,6 +200,7 @@ window.Helm=(()=>{
   hide();active=false;shell.hidden=field.hidden=story.hidden=true
   document.body.classList.remove('at-helm')
   for(const [el,slot] of homes)slot.replaceWith(el)
+  if(by('work').childElementCount===1)by('work').querySelector('#waypoint')?.remove()
   homes.clear();remember(false)
   by('fire').removeAttribute('aria-label');by('fire').removeAttribute('title');delete by('fire').dataset.stock
   if(native&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})

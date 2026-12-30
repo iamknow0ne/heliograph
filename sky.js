@@ -148,7 +148,7 @@ function render(force=false){
   id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
   id('target')?.remove();
   id('work').innerHTML=panel();
-  if(tab!==9&&tab!==14)id('work').insertAdjacentHTML('afterbegin','<div id="waypoint"></div>')
+  if(tab!==9&&tab!==14&&(id('work').childElementCount||window.Helm.active()))id('work').insertAdjacentHTML('afterbegin','<div id="waypoint"></div>')
   if(tab===14)id('work').insertAdjacentHTML('afterbegin','<div id="waypoint" class="cf-goal-only"></div>')
   window.Cockpit.update();window.Compass.refresh(s,true);
   $('[data-act=log]').hidden=s.total<3;
