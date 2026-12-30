@@ -741,6 +741,10 @@ jobs:
            await helm('menu')
            await phoneShot('management')
            await fits('management')
+           assert(await m.evaluate(()=>{
+            const box=document.querySelector('#helm-content')
+            return box.scrollHeight<=box.clientHeight+1
+           }),'All management shortcuts fit the portrait drawer')
            await helm('tab-13')
            await fits('lineages')
            await helm('auto')
@@ -754,6 +758,8 @@ jobs:
            await helm('prev')
            await helm('size')
            await m.setViewportSize({width:844,height:390})
+           await fits('expanded automation')
+           await helm('size')
            await phoneShot('automation')
            await fits('landscape automation')
            await helm('ex-4')

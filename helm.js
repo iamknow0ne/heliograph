@@ -194,6 +194,7 @@ window.Helm=(()=>{
   document.body.classList.remove('at-helm')
   for(const [el,slot] of homes)slot.replaceWith(el)
   homes.clear();remember(false)
+  by('fire').removeAttribute('aria-label');by('fire').removeAttribute('title');delete by('fire').dataset.stock
   if(native&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})
   native=false
  }
@@ -216,8 +217,11 @@ window.Helm=(()=>{
   const fire=by('fire')
   if(tab===9||tab===12)txt('fire',s.phase>=3?'Impulsion':'Capter')
   const amount=fmt(s.a[0])+' ϟ'
+  const gain='+'+fmt(impulse(s))+' ϟ'
+  if(fire.title!==gain)fire.title=gain
   if(fire.dataset.stock!==amount)fire.dataset.stock=amount
-  if(fire.getAttribute('aria-label')!==fire.textContent)fire.setAttribute('aria-label',fire.textContent)
+  const note=fire.textContent+' · '+gain+' · Stock '+amount
+  if(fire.getAttribute('aria-label')!==note)fire.setAttribute('aria-label',note)
   measure()
  }
  function after(a){

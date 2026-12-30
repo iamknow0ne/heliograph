@@ -133,3 +133,22 @@ body.at-helm #telescope .scope-cmd button span{white-space:normal;overflow-wrap:
  body>header [data-act=orbit]{background:#30261a;border-color:#967245;position:relative}
  body>header [data-act=orbit] .glyph{width:24px;height:24px}
 }
+/* Keep the arcade save badge clear of the map controls. The open drawer
+   owns touch input until it closes, including on short landscape screens. */
+#helm.show{z-index:2147483646}
+@container(max-width:470px){
+ body.at-helm #telescope .scope-top>div:first-child{max-width:calc(50% - 27px)}
+ body.at-helm #telescope .scope-glass [data-lens=help]{position:absolute;left:0;top:45px}
+ body.at-helm #telescope .scope-help{top:97px;max-height:calc(100% - 104px)}
+}
+@container(max-width:344px){
+ body.at-helm #telescope .scope-glass button{min-width:36px;width:36px}
+}
+@media(orientation:portrait){
+ #helm[data-mode=menu] #helm-sheet:not(.large){max-height:min(75dvh,calc(100dvh - var(--foot) - env(safe-area-inset-top) - 6px))}
+ #helm-menu .helm-grid button{min-height:54px;gap:4px;padding-block:6px}
+ #helm-menu p{margin:11px 0 6px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ #helm #helm-fire #fire::after{font-size:9px}
+}
