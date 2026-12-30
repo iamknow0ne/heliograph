@@ -152,3 +152,14 @@ body.at-helm #telescope .scope-cmd button span{white-space:normal;overflow-wrap:
 @media(orientation:landscape) and (max-height:600px){
  #helm #helm-fire #fire::after{font-size:9px}
 }
+
+/* Allow a swipe to start on an option, without passing it to the galaxy. */
+#helm-content,body.at-helm dialog #page,
+body.at-helm #telescope :is(.nav-deck,.province,.scope-base){
+ touch-action:pan-y pinch-zoom;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch
+}
+#helm-content button,body.at-helm #telescope :is(.nav-deck,.province,.scope-base) button{
+ touch-action:manipulation;-webkit-user-select:none;user-select:none
+}
+#work nav{touch-action:pan-x pan-y pinch-zoom}
+@media (pointer:coarse){html{overscroll-behavior-y:contain}}

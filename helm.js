@@ -59,7 +59,8 @@ window.Helm=(()=>{
   prev.disabled=top<1;next.disabled=top>=max-1
   const n=Math.ceil(max/step)+1
   const count=controls.querySelector('small')
-  if(count)count.textContent=(next.disabled?n:Math.min(n-1,1+Math.round(top/step)))+'/'+n
+  const label=(next.disabled?n:Math.min(n-1,1+Math.round(top/step)))+'/'+n
+  if(count&&count.textContent!==label)count.textContent=label
  }
  function turn(box,forward){
   const h=box.clientHeight
@@ -211,7 +212,7 @@ window.Helm=(()=>{
   const key=[tab,room,exPage,deck,s.phase,s.voyage.job?.kind,!!s.voyage.prize,!!s.voyage.ritual,!!by('pane')].join('/')
   if(lastNav!==key){
    lastNav=key
-   if(mode&&!opening)display(mode==='locked'&&s.phase?'menu':mode)
+   if(mode&&!opening)display(mode==='locked'&&s.phase?'menu':mode,false)
   }
   if(mode==='menu')directory()
   const goal=find('goal'),auto=find('auto')

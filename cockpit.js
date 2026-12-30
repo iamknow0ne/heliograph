@@ -42,15 +42,60 @@ window.Cockpit=(()=>{
    b.innerHTML=icon(key);b.title=title;b.setAttribute('aria-label',title)
   }
  }
- function update(){
-  const root=document.getElementById('work')
+ // Only a deliberate change of view should replace controls or center
+ // the tab rail. Live ticks keep native focus, open disclosures and gestures.
+ function patch(a,b){
+  if(a.isEqualNode(b))return
+  if(a.nodeName!==b.nodeName||a.nodeType===1&&(a.id!==b.id||a.dataset.act!==b.dataset.act)){
+   a.replaceWith(b.cloneNode(true));return
+  }
+  if(a.nodeType!==1){a.nodeValue=b.nodeValue;return}
+  if(a.id==='waypoint')return // populated independently by Compass
+  for(const x of Array.from(a.attributes)){
+   if(x.name==='open'&&a.tagName==='DETAILS')continue
+   if(!b.hasAttribute(x.name))a.removeAttribute(x.name)
+  }
+  for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)
+  reconcile(a,b)
+ }
+ function reconcile(dest,src){
+  // Match named siblings even when a newly unlocked shortcut precedes them.
+  let cur=dest.firstChild
+  const key=n=>n.nodeType===1&&(n.id||n.dataset.act)
+  for(const node of src.childNodes){
+   if(cur&&key(node)&&key(cur)!==key(node)){
+    let match=cur.nextSibling
+    while(match&&key(match)!==key(node))match=match.nextSibling
+    if(match){
+     while(cur!==match){const old=cur;cur=cur.nextSibling;old.remove()}
+    }else if(key(cur)){dest.insertBefore(node.cloneNode(true),cur);continue}
+   }
+   if(!cur){dest.append(node.cloneNode(true));continue}
+   const next=cur.nextSibling
+   patch(cur,node)
+   cur=next
+  }
+  while(cur){const old=cur;cur=cur.nextSibling;old.remove()}
+ }
+ function fill(dest,html,keep=true,work=false){
+  if(!keep){
+   dest.innerHTML=html
+   if(work)update(dest,true)
+   return
+  }
+  const next=document.createElement('template')
+  next.innerHTML=html
+  if(work)update(next.content,false)
+  reconcile(dest,next.content)
+ }
+ function update(root,center){
   for(const button of root.querySelectorAll('nav button')){
    const k=+button.dataset.act.slice(4),label=button.textContent
    button.title=label;button.setAttribute('aria-label',label)
    const active=button.classList.contains('on')
    if(active){
     button.setAttribute('aria-current','page')
-    requestAnimationFrame(()=>{
+    if(center)requestAnimationFrame(()=>{
      if(!button.isConnected)return
      const rail=button.closest('nav')
      if(rail&&rail.scrollWidth>rail.clientWidth)
@@ -72,5 +117,5 @@ window.Cockpit=(()=>{
    b.innerHTML=icon(key)
   }
  }
- return {icon,update,bind}
+ return {icon,fill,patch,bind}
 })()

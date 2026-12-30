@@ -137,20 +137,43 @@ function panel(){
  }
  return desk+'<div id="pane">'+v+'</div>'
 }
+// Let native scrolling (including inertial scrolling on iOS) finish before
+// refreshing the sheet. Simulation, saves and the 3D renderer run separately.
+let gesture=false,settleAt=0,viewId='',viewState=null
+const quiet=()=>{settleAt=performance.now()+165}
+document.addEventListener('touchstart',e=>{
+ if(e.target.closest?.('#work,#helm-content,#bridge,#dispatch'))gesture=true
+},{passive:true,capture:true})
+function release(e){
+ if(!gesture||e.touches?.length)return
+ gesture=false;quiet()
+}
+for(const type of ['touchend','touchcancel'])document.addEventListener(type,release,{passive:true,capture:true})
+window.addEventListener('blur',release)
+document.addEventListener('scroll',e=>{
+ if(e.target===document||e.target.closest?.('#work,#helm-content'))quiet()
+},{passive:true,capture:true})
 function render(force=false){
+ if(!force&&(gesture||performance.now()<settleAt))return
+
  const p=s.phase,g=needs(s),f=flows(s);
- const mark=tab===14?'legacy:'+s.phase+':'+!!s.legacy:tab===13?['arbre',p,Gene.earned(s),s.genes.respec,s.core.paused].join('|'):tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
+ const mark=tab===11&&s.depth?['rules',p,P.stage(s),s.core.paused,s.core.flags.join(','),s.core.budget,s.depth,s.auto,s.tech.length].join('|'):tab===14?'legacy:'+s.phase+':'+!!s.legacy:tab===13?['arbre',p,Gene.earned(s),s.genes.respec,s.core.paused].join('|'):tab===12?expansionMark():tab===9?(s.voyage.job?'mission':'voyage'+[s.voyage.gear,s.voyage.drive,s.depth,s.core.generations].join('/')):[s.core.revision,s.expansion?.n,p,s.total>=3,s.total>=6,s.total>=40,!!s.counts[0],s.depth,tab,s.tech.length,s.relic.length,s.routes.join(','),s.played.join(',')].join('|');
  if(force||layout!==mark){
   layout=mark;document.body.classList.toggle('dawn',!p);
   document.body.classList.toggle('wide-sky',p>=3);
   document.body.classList.toggle('atSea',tab===9);document.body.dataset.scale=P.stage(s);
-  document.body.classList.toggle('expanding',tab===12);id('dispatch').hidden=tab!==12;id('dispatch').innerHTML=tab===12?expansionHUD():'';
-  id('bridge').hidden=tab!==9;id('bridge').innerHTML=tab===9?seaHUD():'';
-  id('target')?.remove();
-  id('work').innerHTML=panel();
-  if(tab!==9&&tab!==14&&(id('work').childElementCount||window.Helm.active()))id('work').insertAdjacentHTML('afterbegin','<div id="waypoint"></div>')
-  if(tab===14)id('work').insertAdjacentHTML('afterbegin','<div id="waypoint" class="cf-goal-only"></div>')
-  window.Cockpit.update();window.Compass.refresh(s,true);
+  document.body.classList.toggle('expanding',tab===12)
+  const where=[tab,tab===10?room:tab===12?exPage:tab===9?deck+'-'+s.voyage.job?.kind:''].join('/')
+  const keep=viewState===s&&where===viewId
+  viewId=where;viewState=s
+  const {fill}=window.Cockpit
+  id('dispatch').hidden=tab!==12;id('bridge').hidden=tab!==9
+  if(tab===12||!keep)fill(id('dispatch'),tab===12?expansionHUD():'',keep)
+  if(tab===9||!keep)fill(id('bridge'),tab===9?seaHUD():'',keep)
+  const html=panel()
+  const guide=tab===9||(!html&&!window.Helm.active())?'':tab===14?'<div id="waypoint" class="cf-goal-only"></div>':'<div id="waypoint"></div>'
+  fill(id('work'),guide+html,keep,true)
+  window.Compass.refresh(s,true)
   $('[data-act=log]').hidden=s.total<3;
   id('heat').hidden=!p;txt('era',p?'Cycle '+String(s.cycle).padStart(2,'0')+'   /   '+chapters[p][0]:'');
   txt('legend',chapters[p][0]+'   /   '+fmt(s.total)+' ϟ')
@@ -388,7 +411,7 @@ function frame(ms){
  // Foreground simulation belongs to the universe, even when another lens is visible.
  if(!document.hidden&&!modal.open&&!s.pending){
   window.Navy.tick(s,Math.min(dt,.5))
-  if(s.navy.refresh){delete s.navy.refresh;render(true);save()}
+  if(s.navy.refresh){delete s.navy.refresh;layout='';save()}
  }
  if(held&&!modal.open)hit();
  if(ms-refreshed>115){render();window.Helm.refresh();refreshed=ms}

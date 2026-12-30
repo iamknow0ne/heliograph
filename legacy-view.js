@@ -129,17 +129,6 @@ window.Compass=(()=>{
   const body=section==='road'?overview(s,h,a):section==='works'?works(s,h,a):section==='stock'?stocks(s,h,a):section==='network'?network(s,h,a):section==='crisis'?window.Crises.view(s):window.Civilizations.view(s,section)
   return '<div class="cf">'+row('Confluence · '+H.area(h).name,(H.stage(h)+1)+' / 12')+'<div class="cf-tabs">'+buttons+btn('to-map',icon('stars')+'3D')+'</div>'+body+'</div>'
  }
- // Patch only changed attributes and text so a production tick never
- // steals a finger press, focus, or the user's place on a long sheet.
- function patch(a,b){
-  if(!a||a.isEqualNode(b))return
-  if(a.nodeName!==b.nodeName){a.replaceWith(b.cloneNode(true));return}
-  if(a.nodeType===3){a.data=b.data;return}
-  for(const x of Array.from(a.attributes))if(!b.hasAttribute(x.name))a.removeAttribute(x.name)
-  for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value)
-  while(a.childNodes.length>b.childNodes.length)a.lastChild.remove()
-  Array.from(b.childNodes).forEach((el,i)=>a.childNodes[i]?patch(a.childNodes[i],el):a.append(el.cloneNode(true)))
- }
  function refresh(s,force=false){
   const now=performance.now()
   if(!force&&now<refreshAt)return
@@ -147,11 +136,11 @@ window.Compass=(()=>{
   const hint=by('waypoint')
   if(hint){
    const html=card(s)
-   if(!hint.childElementCount||last!==html){last=html;hint.innerHTML=html}
+   if(!hint.childElementCount||last!==html){last=html;window.Cockpit.fill(hint,html)}
   }
   if(tab===14&&by('pane')?.firstElementChild){
    const el=document.createElement('template');el.innerHTML=view(s)
-   patch(by('pane').firstElementChild,el.content.firstElementChild)
+   window.Cockpit.patch(by('pane').firstElementChild,el.content.firstElementChild)
   }
  }
  function open(part='road',id){
