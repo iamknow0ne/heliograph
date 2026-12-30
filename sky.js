@@ -380,6 +380,12 @@ function interact(action){
  }
  checkpoint();tone(a==='jump'?890:560);render(force);save();
  if(window.Helm.active()){window.Helm.after(a);return}
+ // On short desktop screens the map scrolls with the workspace. Entering
+ // the refuge or atlas should bring its interactive surface back into view.
+ if(!modal.open&&a==='tab'&&(i===7||i===4)&&innerWidth>=950&&!window.Orbit.active()){
+  const glass=id('glass'),rect=glass.getBoundingClientRect()
+  if(rect.top<0||rect.bottom>innerHeight)glass.scrollIntoView({block:'nearest',behavior:'instant'})
+ }
  if(!modal.open&&(a==='deck'||a==='return'||(a==='tab'&&(i===9||i===12))||a==='beyond'))window.scrollTo(0,0)
  if(!modal.open&&(a==='xpage'||a==='tab'&&i===12)&&window.innerWidth<761)$('.exNav')?.scrollIntoView({block:'start'});
  if(!modal.open&&a==='tab'&&window.innerWidth<761)$('nav')?.scrollIntoView({block:'start'})

@@ -210,6 +210,10 @@ jobs:
              const item=document.querySelector('.scope-pins [data-pick="'+key+'"]')
              if(!item)throw Error('Missing target '+key)
              const {x,y}=item.getBoundingClientRect()
+             if(key.startsWith('plot-')){
+              const hit=document.elementFromPoint(x,y)
+              if(!hit||!hit.matches('#telescope canvas'))throw Error('Plot outside playable area '+JSON.stringify([key,x,y,scrollY,hit?.tagName,hit?.className]))
+             }
              return {x,y}
             },key)
             if(touch)await page.touchscreen.tap(pos.x,pos.y)
