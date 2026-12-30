@@ -160,7 +160,7 @@ window.Orbit=(()=>{
   if(cmd.startsWith('go'))go(+cmd.slice(2))
  })
  window.addEventListener('keydown',e=>{
-  if(observer.hidden||document.querySelector('dialog[open]'))return
+  if(observer.hidden||document.querySelector('dialog[open]')||e.target.matches('select'))return
   if(e.key==='Escape'){
    if(!el('.scope-help').hidden)el('.scope-help').hidden=true
    else if(full)close()
@@ -293,7 +293,7 @@ window.Orbit=(()=>{
    b.classList.toggle('friendly',!!fleet?.owned)
    b.classList.toggle('hostile',!!convoy||!!fleet&&!fleet.owned)
    b.classList.toggle('engaged',!!fleet?.war)
-   const text=fleet?pt.name+' · '+(fleet.war?'⚔ ':fleet.owned?'':'')+window.Navy.count(fleet,fleet.owned?0:1):highlighted?perks[posts.indexOf(key)]:pt.name
+   const text=fleet?pt.name+' · '+(fleet.war?'⚔ ':fleet.owned?'':'')+window.Navy.count(fleet,fleet.owned?0:1)+(fleet.owned&&fleet.colony?' ◇':''):highlighted?perks[posts.indexOf(key)]:pt.name
    b.hidden=x<0||x>w||y<0||y>h
    b.title=(fleet&&!fleet.owned?window.Front.names[fleet.faction]+' · ':'')+pt.name+' · '+pt.detail;b.setAttribute('aria-label',b.title)
    b.classList.toggle('marked',!!active);b.classList.toggle('available',!!highlighted)

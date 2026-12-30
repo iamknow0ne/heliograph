@@ -14,7 +14,7 @@ window.Navy=(()=>{
   remember(s,text)
  }
  function init(s){
-  if(s.navy){window.Front?.init(s);window.Galaxy?.init(s);return s.navy}
+  if(s.navy){window.Front?.init(s);window.Galaxy?.init(s);window.Colonies?.init(s);return s.navy}
   const n=s.navy={metal:314,next:0,time:0,conquests:0,paused:false,flights:[],systems:[],until:0}
   const prior=s.mapRun?.fight?.rts
   for(let i=0;i<8;i++){
@@ -31,7 +31,7 @@ window.Navy=(()=>{
    }
    for(const u of A.ships(b,0))u.hull=++n.next
   }
-  window.Front?.init(s);window.Galaxy?.init(s)
+  window.Front?.init(s);window.Galaxy?.init(s);window.Colonies?.init(s)
   return n
  }
  function yard(s,i){
@@ -43,8 +43,14 @@ window.Navy=(()=>{
  function build(s,i,k){
   const n=init(s),b=field(s,i)
   if(!A.base(b)||free(s,i)<1)return false
-  b.credits=n.metal
-  if(!A.build(b,k))return false
+  const kit=window.Colonies?.discount(b)&&A.stats[k]&&k>=0&&k<=3
+  const rebate=kit?A.stats[k].cost-window.Colonies.shipPrice(b,k):0
+  b.credits=n.metal+rebate
+  if(!A.build(b,k)){b.credits=n.metal;return false}
+  if(kit){
+   b.colony.stock[2]-=4
+   const q=b.queue.at(-1);q.rebate=rebate;q.left*=.75
+  }
   n.metal=b.credits;return true
  }
  function cancel(s,i,k){
@@ -63,6 +69,7 @@ window.Navy=(()=>{
   const ships=A.ships(a,0).filter(u=>ids.includes(u.id))
   if(!ships.length||free(s,to)<ships.length||!b.owned&&!ships.some(u=>u.kind!==3)&&!b.war)return false
   const span=duration(s,from,to)
+  window.Colonies?.reload(a,ships)
   for(const u of ships){delete u.watch;delete u.patrol;delete u.stop}
   a.units=a.units.filter(u=>!ships.includes(u))
   n.flights.push({id:++n.next,from,to,left:span,span,ships})
@@ -147,14 +154,14 @@ window.Navy=(()=>{
   }
   pacify(b)
  }
- const income=s=>1.7+s.navy.conquests*.82+systems(s).reduce((n,b)=>n+(b.war&&!b.rival?A.income(b)-2.3:0),0)
+ const income=s=>1.7+(s.navy.empire?.tax||0)+s.navy.conquests*.82+systems(s).reduce((n,b)=>n+(b.war&&!b.rival?A.income(b)-2.3:0),0)
  function tick(s,dt){
   const n=init(s)
   if(n.paused||s.pending||!Number.isFinite(dt)||dt<=0)return
   for(let left=dt;left>1e-8;left-=.25){
    const d=Math.min(left,.25)
    n.time+=d;n.metal=Math.min(9999,n.metal+income(s)*d)
-   window.Front?.step(s,d);window.Galaxy?.step(s,d)
+   window.Front?.step(s,d);window.Galaxy?.step(s,d);window.Colonies?.step(s,d)
    for(const b of systems(s)){
     if(b.yard>0&&(b.yard=Math.max(0,b.yard-d))===0){
      const u=A.spawn(b,0,5,-1.68,0)

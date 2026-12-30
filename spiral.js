@@ -139,7 +139,7 @@ window.Spiral=(()=>{
  function flight(a,lights,f,trade,hostile){
   const p=lights[f.from],q=lights[f.to]
   if(!p||!q||f.from===f.to)return
-  const color=f.blocked?'#c06a68':trade?'#ffcb5f':hostile?'#ff533d':f.ally?'#91ffa2':ice
+  const color=f.blocked?'#c06a68':f.founding?'#fffbd1':f.cargo?'#89ff9e':trade?'#ffcb5f':hostile?'#ff533d':f.ally?'#91ffa2':ice
   const x=q[0]-p[0],z=q[2]-p[2],d=hypot(x,z),bound=Math.max(0,Math.min(1,1-f.left/(f.span||1)))
   const at=k=>{
    const bend=k*(1-k)*(trade?-.42:.28)
@@ -184,6 +184,7 @@ window.Spiral=(()=>{
     }
     region(a,g,dust.lights,v,t,known[i],open,known[i]?G.color(s,i):steel)
    }
+   for(const q of s.navy.empire?.lines||[])if(q.cargo)flight(a,dust.lights,q,true,false)
    for(const q of s.navy.galaxy.routes)flight(a,dust.lights,q,true,false)
    for(const q of s.navy.flights)flight(a,dust.lights,q,false,false)
    for(const q of s.navy.hostiles)flight(a,dust.lights,q,false,true)

@@ -1,0 +1,79 @@
+/* Surface and orbit occupy the same viewport and share the fleet clock. */
+#telescope:not([data-zoom=surface]) .province,
+#telescope[data-zoom=surface] :is(.nav-deck,.scope-links,.scope-tools,.nav-feed button:not(.hostile)){display:none}
+#telescope[data-zoom=surface] .nav-feed{bottom:8px;max-height:23%}
+#telescope[data-zoom=surface] .scope-world{background:radial-gradient(ellipse at 50% 70%,#102839,#060d18 65%,#030811)}
+#telescope[data-zoom=surface] #scope-scale{color:#8ce5db}
+#telescope .nav-row :is([data-war=surface],[data-war=settle],[data-war=found]){
+ color:#acf5ba;border-color:#427f6d;background:linear-gradient(115deg,#14392f,#10292e)}
+.province{
+ display:grid;gap:7px;position:relative;min-width:0;padding:9px max(12px,calc((100% - 1040px)/2));
+ border-top:1px solid #3e6e75;box-shadow:0 -4px 24px #02091470;
+ background:linear-gradient(108deg,#122937,#0b1725 56%,#102133);
+ font:13px/1.26 SG;color:#d9e8ef}
+.province :is(.civic-top,.inventory,.civic-actions,.civic-fields){display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+#telescope .province button,.province select{height:34px;min-height:32px;min-width:0;gap:5px;font:13px SG;background:#102537;color:#d1e4eb;border:1px solid #37576c;padding:4px 11px;border-radius:6px}
+.province select{cursor:pointer;max-width:100%;text-overflow:ellipsis;min-width:0;padding:0 6px}
+.province .civic-top select{flex:1;max-width:225px}
+.province .civic-top button[data-civic^=tab]{flex:1}
+#telescope .province button.chosen{color:#95ffe1;border-color:#559f98;background:#123637}
+#telescope .province [data-civic=raise],#telescope .province [data-civic=ship]{color:#ffdc95;border-color:#ab7b3b;background:linear-gradient(115deg,#453722,#30241c)}
+#telescope .province [data-civic=orbit]{color:#9edcef}
+#telescope .province button:disabled{opacity:.48}
+.province .inventory{justify-content:space-between;font:13px Plex}
+.province .inventory span{align-items:center;display:flex;gap:5px;color:var(--cargo,#ffdb8d)}
+.province .inventory small{font-size:11px;color:#bdcbd3}
+#telescope .inventory .glyph{width:15px;height:15px}
+.districts,.crews{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#telescope .districts button{height:47px;gap:10px;justify-content:flex-start;padding-inline:12%}
+#telescope .districts button .glyph{width:23px;height:23px;color:#88d9f9}
+#telescope .districts button:nth-child(2) .glyph{color:#f1c38a}
+#telescope .districts button:nth-child(3) .glyph{color:#ff9870}
+#telescope .districts button:nth-child(4) .glyph{color:#a6efaa}
+.districts span,.crew span{font-size:14px;text-align:left;color:#f8f2e4}
+.districts small,.crew small{display:block;color:#abc4cf;font:11px Plex;margin-top:1px}
+.crews{grid-template-columns:repeat(3,minmax(0,1fr))}
+.crew{display:flex;align-items:center;justify-content:space-between;background:#0a1a28;border-radius:7px}
+.crew span{text-align:center}
+.province .civic-actions{min-height:28px;color:#b8d3df}
+.province .civic-actions span{margin-right:auto;line-height:1.16}
+.province .civic-actions progress{max-width:100px;height:7px;accent-color:#66edd0}
+.province .civic-fields select{flex:1}
+.province .civic-alert{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:4px 9px;white-space:nowrap;max-width:99%;color:#ffca88;background:#161522ee;border:1px solid #aa7348;border-radius:5px}
+@container(max-width:750px){
+ .province{font-size:12px;padding:7px 8px;gap:5px}
+ #telescope .province button,.province select{padding-inline:6px;font-size:12px}
+ .province .inventory span{gap:3px}
+ .province .inventory small{font-size:10px}
+ #telescope .districts button{padding-inline:6px;justify-content:center}
+}
+@container(max-width:590px){
+ #telescope .nav-row :is([data-war=surface],[data-war=settle]) .glyph{display:none}
+ .province{font-size:11px;padding:5px 6px;gap:4px}
+ .province :is(.civic-top,.inventory,.civic-actions,.civic-fields),.crews,.districts{gap:3px}
+ #telescope .province button,.province select{height:31px;min-height:30px;font-size:11px;padding-inline:4px;gap:3px}
+ #telescope .province button .glyph{width:14px;height:14px}
+ #telescope .civic-top [data-civic=orbit] .glyph{display:none}
+ .province .civic-top select{max-width:94px;min-width:44px}
+ .province .civic-top button[data-civic^=tab]{flex:0 0 auto}
+ .province .inventory{font-size:11px;gap:1px}
+ .province .inventory span{display:grid;grid-template-columns:auto auto;gap:0 2px;justify-items:center}
+ .province .inventory small{grid-column:1/-1;font-size:9px;letter-spacing:-.3px;white-space:nowrap}
+ #telescope .inventory .glyph{width:11px;height:11px}
+ #telescope .districts button{height:38px;gap:4px;padding-inline:2px}
+ #telescope .districts button .glyph{width:15px;height:15px}
+ .districts span,.crew span{font-size:11px}
+ .districts small,.crew small{font-size:10px}
+ #telescope .crew button{width:26px;height:34px}
+ .province .civic-actions{min-height:23px}
+ .province .civic-actions progress{max-width:54px}
+ .province .civic-fields select{padding-inline:2px}
+ .province .civic-alert{white-space:normal;width:max-content;text-align:center}
+}
+@container(max-width:350px){
+ #telescope .districts button .glyph{display:none}
+ #telescope .province button,.province select{font-size:10px;padding-inline:3px}
+}
+@media(max-height:440px){
+ #telescope.scope-full .province{max-height:46svh;overflow:auto}
+}

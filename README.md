@@ -4,6 +4,18 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## Coloniser et ravitailler
+
+**Flotte → Colonie** ouvre la surface de Rive dans la vue 3D principale. Fais glisser pour tourner, choisis un quartier sur la planète et lance les travaux. Le sélecteur de planète permet de passer directement d’une colonie à l’autre. **Orbite** rend la main aux vaisseaux. Les colonies, les chantiers et les convois suivent l’horloge de la flotte en jeu. La production civile s’arrête pendant un blocus.
+
+1. **Fonde une colonie.** Conquiers une planète, puis choisis **Coloniser → Fonder**. Le port disponible le plus proche doit abriter au moins 8 personnes et détenir 24 vivres. Pour 90 métal, 4 habitants partent avec ces vivres et fondent une ville et une ferme à leur arrivée. Une occupation suspend le débarquement. Une colonie libérée retrouve ses infrastructures, ses habitants et ses réserves.
+2. **Bâtis des quartiers.** Chaque niveau de ville offre 16 logements et 60 places de stockage supplémentaires par ressource. Chaque niveau de ferme, de mine ou d’usine ouvre quatre emplois. Les usines fabriquent un kit avec deux minerais. Les mondes riches extraient davantage de minerai. L’eau et les spores favorisent l’agriculture, l’or et les cristaux favorisent les usines. Chaque quartier peut atteindre le niveau 6.
+3. **Répartis la population.** Le gouverneur assure la nourriture puis privilégie l’activité choisie. Dans **Population**, libère un poste avec − et réaffecte la personne avec + pour reprendre la main. Un logement disponible et au moins 5 vivres permettent une naissance toutes les 24 secondes de croissance. Une famine prolongée coûte un habitant toutes les 45 secondes, jusqu’à deux survivants. Les habitants nourris procurent chacun 0,035 métal par seconde.
+4. **Équipe tes flottes.** Avec **Fret → Flotte**, les vaisseaux à quai prélèvent 2 kits pour 12 tirs ou soins renforcés de 25 %. Un chantier peut consommer 4 kits pour réduire de 25 % le temps et le prix d’un appareil, arrondi au métal supérieur. Sans kits, les opérations continuent aux valeurs de base.
+5. **Organise le fret.** Le réseau automatique vérifie les besoins toutes les 6 secondes et choisit le fournisseur disponible le plus proche. Il préserve 42 vivres, 30 minerais et 18 kits chez le fournisseur. **Partage** inclut ou retire une colonie de ce réseau. Les lignes manuelles restent indépendantes. Choisis la destination, le produit, la charge maximale et la réserve à garder. Les habitants effectuent une migration unique. Les autres produits repartent à chaque disponibilité. Un convoi vert transporte un stock réel, distinct des recettes des lignes commerciales dorées. Dans **Convois**, suis le chargement, l’arrivée et les suspensions. Arrêter une ligne laisse sa dernière cargaison arriver.
+
+Le test `node tests/colonies.cjs` couvre les sauvegardes antérieures, les conquêtes, la production, les migrations, les blocus, le ravitaillement, les remboursements et les quatre quartiers en 3D.
+
 ## La galaxie et ses six puissances
 
 **Flotte → Galaxie → Frontière → Explorer** lance une sonde pour 35 métal. La spirale compte 48 secteurs de huit systèmes chacun, dont les huit mondes historiques de l’Atlas. La clé du phare détermine les bras, les liaisons, les orbites, les garnisons et les ressources des 376 autres mondes. Une partie en cours garde ses colonies, ses défenses et ses flottes. L’activité militaire et commerciale des autres secteurs démarre à leur découverte.

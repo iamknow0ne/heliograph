@@ -66,7 +66,9 @@ window.Armada=(()=>{
  }
  function cancel(b,i){
   if(ended(b)||!Number.isInteger(i)||!b.queue[i])return false
-  b.credits+=stats[b.queue[i].kind].cost;b.queue.splice(i,1);return true
+  const q=b.queue[i]
+  if(q.rebate&&b.colony)b.colony.stock[2]+=4
+  b.credits+=stats[q.kind].cost-(q.rebate||0);b.queue.splice(i,1);return true
  }
  function formation(b,group,point){
   const center=group.reduce((p,u)=>({x:p.x+u.x/group.length,z:p.z+u.z/group.length}),{x:0,z:0})
@@ -122,10 +124,12 @@ window.Armada=(()=>{
   }else fx(b,'hit',u,u.side,stats[u.kind].r*.68)
  }
  function fire(b,u,v){
-  const st=stats[u.kind],n=st.damage*(u.side?.84+Math.min(.24,b.stage*.02):b.force)
+  const bonus=u.charges>0?1.25:1
+  if(u.charges>0)u.charges--
+  const st=stats[u.kind],n=st.damage*bonus*(u.side?.84+Math.min(.24,b.stage*.02):b.force)
   u.cd=st.period
   if(u.kind===3){
-   v.hp=Math.min(v.max,v.hp+st.damage)
+   v.hp=Math.min(v.max,v.hp+st.damage*bonus)
    fx(b,'repair',v,u.side,.09,u);return
   }
   if(u.kind===6){

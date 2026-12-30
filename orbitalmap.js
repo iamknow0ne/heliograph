@@ -6,6 +6,7 @@ window.OrbitalMap=(()=>{
  const mix=(a,b,k)=>a+(b-a)*k
  const ease=k=>k*k*(3-2*k)
  function scene(s,w,h,yaw,pitch,v,depth,t,reduced){
+  if(v.surface)return window.Terraces.scene(s,w,h,yaw,pitch,v,t,reduced)
   if(v.galactic)return window.Spiral.scene(s,w,h,yaw,pitch,v,t,reduced)
   const region=v.region||0,fields=region?window.Galaxy.local(s,region):s.navy.systems.map((_,i)=>N.field(s,i))
   const k=ease(Math.min(1,depth)),base=N.position(s,v.index)
@@ -41,7 +42,7 @@ window.OrbitalMap=(()=>{
    window.DeepSpaceModels(a,s,t,3)
    a.pick([0,0,0],.15,'home','Rive',N.count(N.field(s,0))+' vaisseaux')
    }
-   for(const flight of [...s.navy.flights,...s.navy.hostiles,...(s.navy.galaxy?.routes||[])]){
+   for(const flight of [...s.navy.flights,...s.navy.hostiles,...(s.navy.galaxy?.routes||[]),...(s.navy.empire?.lines||[]).filter(f=>f.cargo)]){
     if(flight.to>>3===region&&(flight.from<0||flight.from>>3===region))trail(a,s,flight)
    }
    for(const b of fields){
@@ -69,7 +70,7 @@ window.OrbitalMap=(()=>{
   return {layers,basis,cam:k===1?camera:null}
  }
  function trail(a,s,f){
-  const col=!f.ships?(f.blocked?'#b87c81':'#ffd170'):f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
+  const col=!f.ships?(f.blocked?'#b87c81':f.founding?'#fffbd1':f.cargo?'#89ff9e':'#ffd170'):f.faction?window.Front.colors[f.faction]:f.aid?'#ffd27a':f.patrol?'#70cdff':'#7affef'
   const p=f.from<0?(f.from===-1?[-2.08,.66,-.81]:[2.08,-.66,.81]):N.position(s,f.from),q=N.position(s,f.to)
   const at=t=>p.map((x,j)=>mix(x,q[j],t)+(j===1?.92:j===2?-.18:0)*t*(1-t))
   const k=1-f.left/f.span
