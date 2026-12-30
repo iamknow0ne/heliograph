@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const model=['universe','sectors','horizon','voyage','phare','lignee','recit','annales','expansion','observatory','deepspace','prism','habitat','orders','armada','hulls','supernova','battlefield','navy','orbitalart','orbitalmap','front','spiral','galaxy','council','colonies','terraces'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
+const model=['universe','sectors','horizon','voyage','phare','lignee','recit','annales','expansion','observatory','deepspace','prism','habitat','orders','armada','hulls','supernova','battlefield','navy','orbitalart','orbitalmap','front','spiral','galaxy','council','colonies','streets','terraces','citizens','streets-view'].map(x=>require('node:fs').readFileSync(__dirname+'/../'+x+'.js','utf8')).join('\n;')
 const stubs=` const P=window.Phare,X=window.Expansion,fmt=String,save=()=>{},render=()=>{},tone=()=>{}
  let pulse=0
 `
@@ -123,7 +123,7 @@ function verify(){
    const v={surface:true,index:i,district:1,hover:'district-2'}
    const scene=M.scene(s,w,h,.38,.32,v,1,n.time,false)
    const picks=draw(scene.basis,n.time,scene.layers)
-   assert.equal(picks.filter(x=>x.key.startsWith('district-')).length,4)
+   assert.equal(picks.filter(x=>x.key.startsWith('district-')).length,N.field(s,i).colony.levels.filter(Boolean).length)
   }
   for(const v of [{index:0,region:0,x:0,z:0,selected:[],zoom:1},{index:9,region:1,galactic:true}]){
    const scene=M.scene(s,w,h,.38,.32,v,0,n.time,false)

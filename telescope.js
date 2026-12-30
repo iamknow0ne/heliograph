@@ -105,8 +105,8 @@ window.Orbit=(()=>{
   if(!window.FleetUI.active())go(3,true)
   rotating=false
  }
- function zoom(delta){
-  if(window.FleetUI.zoomBy(delta))return
+ function zoom(delta,anchor){
+  if(window.FleetUI.zoomBy(delta,anchor))return
   if(z===3&&maximum<=3&&delta>0)return
   if(ground)groundZoom=clamp(groundZoom*1.6**(-delta*3),.65,1.56)
   else go(target+delta)
@@ -175,8 +175,12 @@ window.Orbit=(()=>{
    pitch=clamp(pitch+.12*((e.key==='ArrowUp')-(e.key==='ArrowDown')),ground?.45:-1.45,1.45)
   }
  })
+ function pixel(e){
+  const r=canvas.getBoundingClientRect()
+  return {x:e.clientX-r.left,y:e.clientY-r.top}
+ }
  canvas.addEventListener('wheel',e=>{
-  e.preventDefault();zoom(clamp(e.deltaY*(e.deltaMode?.042:e.ctrlKey?.009:.00145),-.32,.32))
+  e.preventDefault();zoom(clamp(e.deltaY*(e.deltaMode?.042:e.ctrlKey?.009:.00145),-.32,.32),pixel(e))
  },{passive:false})
  function hitTest(e){
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
@@ -191,26 +195,38 @@ window.Orbit=(()=>{
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId);hands.set(e.pointerId,[e.clientX,e.clientY])
-  drag=hands.size===1?{x:e.clientX,y:e.clientY,key:hitTest(e),time:performance.now(),quick:e.button===2}:null
+  drag=hands.size===1?{start:pixel(e),turn:e.shiftKey||e.button===2,x:e.clientX,y:e.clientY,key:hitTest(e),time:performance.now(),quick:e.button===2}:null
   el('.scope-help').hidden=true
  }
  canvas.onpointerup=e=>{
   const tap=drag;drag=null;hands.delete(e.pointerId)
+  if(tap&&window.FleetUI.surface()){
+   if(!tap.moved||tap.road)window.FleetUI.streetTap(pixel(e),tap.key,tap.road?tap.start:null)
+   return
+  }
   if(tap&&!tap.fired)select(tap.key,e.shiftKey,tap.quick)
  }
  canvas.onlostpointercapture=canvas.onpointercancel=e=>{hands.delete(e.pointerId);drag=null}
- canvas.onpointerleave=()=>{hover=''}
+ canvas.onpointerleave=()=>{hover='';window.FleetUI.streetHover(null)}
  canvas.onpointermove=e=>{
   const last=hands.get(e.pointerId)
-  if(!last){hover=hitTest(e);canvas.style.cursor=hover?'pointer':'grab';return}
+  if(!last){window.FleetUI.streetHover(pixel(e));hover=hitTest(e);canvas.style.cursor=hover?'pointer':'grab';return}
   const x=e.clientX,y=e.clientY
-  if(drag&&hypot(x-drag.x,y-drag.y)<6)return
+  if(drag&&!drag.moved&&hypot(x-drag.x,y-drag.y)<6)return
+  if(drag&&hands.size===1&&window.FleetUI.surface()&&!drag.turn){
+   drag.moved=true
+   const q=pixel(e)
+   drag.road=window.FleetUI.streetDrag(q,drag.start)
+   if(!drag.road)window.FleetUI.streetPan({x:q.x-x+last[0],y:q.y-y+last[1]},q)
+   hands.set(e.pointerId,[x,y]);return
+  }
   drag=null;hover=''
   if(hands.size===1){
    yaw-=(x-last[0])*.008;pitch=clamp(pitch+(y-last[1])*.007,ground?.45:-1.45,1.45)
   }else{
    const [u,v]=Array.from(hands.values()).find(p=>p!==last)
-   zoom(Math.log(Math.max(8,hypot(last[0]-u,last[1]-v))/Math.max(8,hypot(x-u,y-v)))/Math.log(12))
+   const r=canvas.getBoundingClientRect()
+   zoom(Math.log(Math.max(8,hypot(last[0]-u,last[1]-v))/Math.max(8,hypot(x-u,y-v)))/Math.log(12),{x:(x+u)/2-r.left,y:(y+v)/2-r.top})
   }
   hands.set(e.pointerId,[x,y])
  }
@@ -283,7 +299,7 @@ window.Orbit=(()=>{
    const regional=key.startsWith('region-'),chosen=regional&&+key.slice(7)===window.FleetUI.region()
    const drone=key.startsWith('unit-'),active=chosen||selected===key||hover===key||drone&&units.includes(+key.slice(5))
    const highlighted=units.length&&posts.includes(key)
-   const show=active||highlighted||tags&&(!regional||key==='region-0'||window.Galaxy.surveyable(game,+key.slice(7)))&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
+   const show=active||highlighted||tags&&!key.startsWith('lot-')&&(!regional||key==='region-0'||window.Galaxy.surveyable(game,+key.slice(7)))&&!ground&&!drone&&key!=='fire'&&key!=='dock'&&!key.startsWith('node-')
    const system=key==='home'?0:key.startsWith('star-')?+key.slice(5):key.startsWith('ship-')?1+Number(key.slice(5)):-1
    const fleet=level===3&&system>=0?window.Navy.field(game,system):null
    const convoy=key.startsWith('convoy-')?game.navy.hostiles.find(q=>q.id===+key.slice(7)):null

@@ -2,7 +2,7 @@
 // A single governor's desk under the main WebGL canvas. Update values in
 // place so an incoming shipment cannot interrupt an open native selector.
 window.Province=(()=>{
- const N=window.Navy,L=window.Colonies,A=window.Armada,{icon}=window.Cockpit
+ const R=window.Streets,N=window.Navy,L=window.Colonies,A=window.Armada,{icon}=window.Cockpit
  const panel=document.createElement('section')
  panel.className='province'
  panel.setAttribute('aria-label','Gestion de la colonie')
@@ -18,19 +18,31 @@ window.Province=(()=>{
  const toggle=(id,state,label,tip)=>btn(id,'',label+' '+(state?'✓':'–'),tip,false,state)
  let previous='',refresh=0
  function enter(s,v){
-  Object.assign(v,{surface:true,district:-1,section:0,dest:null,kind:2,qty:24,keep:18,line:null,civicMsg:''})
+  Object.assign(v,{surface:true,streetZoom:2,streetAim:2,panX:0,panZ:0,tool:"",lot:0,start:null,streetCursor:null,district:-1,section:0,dest:null,kind:2,qty:24,keep:18,line:null,civicMsg:''})
   previous='';refresh=0
  }
  function message(v,text){v.civicMsg=text;v.civicUntil=performance.now()+3600}
  function action(s,v,cmd){
   const n=s.navy,b=N.field(s,v.index),c=b.colony,e=n.empire
+  if(cmd==='clock'){n.paused=!n.paused;refresh=0;return}
   if(!b.owned||!c)return
   refresh=0;v.civicMsg=''
   const [key,x]=cmd.split('-'),k=+x
-  if(key==='tab'){v.section=k;v.district=-1}
-  if(key==='district'){v.section=0;v.district=k}
+  const p=R.plan(c)
+  if(['tab','district','lot','road','cut','move','done'].includes(key)){
+   v.tool='';v.start=null;v.streetCursor=null
+  }
+  if(key==='tab'||key==='done'){if(key==='tab')v.section=k;v.district=-1;v.lot=0}
+  if(key==='road'||key==='cut'){v.tool=key;v.district=-1;v.lot=0}
+  if(key==='move'&&v.lot)v.tool='move'
+  if(key==='lot'){
+   const l=p.lots.find(x=>x.id===k)
+   if(l){v.section=0;v.lot=l.id;v.district=l.k}
+  }
+  if(key==='district'){v.section=0;v.district=k;v.lot=0;v.tool='build'}
   if(key==='raise'){
-   if(!L.build(s,b,v.district))message(v,'Vérifie les stocks de métal et de minerai.')
+   if(!L.build(s,b,v.district,null,v.lot))message(v,'Vérifie la place et les stocks de métal et de minerai.')
+   else {v.tool='';v.district=-1;v.lot=0}
   }
   if(key==='abort')L.stop(s,b)
   if(key==='more'||key==='less')L.assign(s,b,k,key==='more'?1:-1)
@@ -45,7 +57,7 @@ window.Province=(()=>{
    }else message(v,'Ligne existante ou port indisponible.')
   }
   if(key==='stop')L.close(s,v.line)
-  if(key==='clock')n.paused=!n.paused
+
  }
  function input(v,key,value){
   refresh=0;v[key]=value;v.civicMsg=''
@@ -54,24 +66,62 @@ window.Province=(()=>{
    v.keep=[42,30,18,8][value]
   }
  }
+ function touch(s,v,q,hit){
+  const b=N.field(s,v.index),c=b.colony
+  if(!c||!b.owned)return
+  const p=R.plan(c)
+  refresh=0;v.civicMsg=''
+  if(v.tool&&b.war){message(v,'Blocus · travaux suspendus');return}
+  if(v.tool==='build'){
+   if(!R.can(c,q)){message(v,'Terrain occupé ou hors de la zone constructible');return}
+   if(!L.build(s,b,v.district,q)){message(v,'Vérifie les stocks et les travaux en cours');return}
+   action(s,v,'done')
+  }else if(v.tool==='move'){
+   if(!R.relocate(b,v.lot,q)){message(v,'Choisis un emplacement dégagé');return}
+   v.tool=''
+  }else if(v.tool==='road'){
+   const x=R.snap(p,q)
+   if(!v.start&&!R.validStart(c,x)){message(v,'Choisis un départ près des bâtiments');return}
+   if(v.start&&!R.road(b,v.start,x)){message(v,'Tracé bloqué · évite les bâtiments et les voies existantes');return}
+   v.start=x;v.streetCursor=null
+  }else if(v.tool==='cut'){
+   if(!R.cut(b,q))message(v,'Touche la chaussée à retirer')
+  }else{
+   const l=p.lots.find(l=>R.d(l,q)<.243)||p.lots.find(l=>l.id===hit)
+   if(l)action(s,v,'lot-'+l.id)
+   else action(s,v,'done')
+  }
+ }
  function building(s,v,b){
-  const c=b.colony,k=v.district,project=c.project
+  const c=b.colony,k=v.district,project=c.project,p=R.plan(c)
   const grid=L.names.map((name,i)=>{
    const l=c.levels[i]
-   const label='<span>'+name+'<small>'+(l?'Niv. '+l:'À bâtir')+'</small></span>'
-   return btn('district-'+i,L.icons[i],label,name+' · '+descriptions[i],false,k===i)
-  }).join('')
-  let status='Sélectionne un quartier sur la planète ou dans la liste.'
+   const label='<span>'+name+'<small>'+l+' / 12</small></span>'
+   return btn('district-'+i,L.icons[i],label,name+' · '+descriptions[i],!!project||l>=12||b.war,k===i)
+  }).join('')+btn('road','route','Route','Tracer une route par points ou en glissant',b.war,v.tool==='road')+
+    btn('cut','x','Effacer','Retirer un tronçon de route',b.war,v.tool==='cut')
+  let status='Choisis un bâtiment puis touche le terrain.'
   let controls=''
-  if(project){
+  const done=btn('done','check','Fin','Terminer ou annuler le tracé')
+  if(v.tool==='road'){
+   status=v.start?'Touche le prochain point · raccord à 0,55 des bâtiments':'Trace par glissement ou touche les deux extrémités'
+   controls=done
+  }else if(v.tool==='cut'||v.tool==='move'){
+   status=v.tool==='cut'?'Touche une route pour la retirer':'Touche le nouvel emplacement'
+   controls=done
+  }else if(project){
    const ratio=1-project.left/project.time
    status=L.names[project.kind]+' · '+project.left+' s <progress value="'+ratio+'" max="1"></progress>'
    controls=btn('abort','x','Annuler','Rembourser la construction',b.war)
   }else if(k>=0){
-   const x=L.cost(c,k),max=c.levels[k]===6
-   status=descriptions[k]
-   if(max)status+=' · Niveau maximal'
-   else controls=btn('raise','buy',(c.levels[k]?'Améliorer':'Bâtir')+' · '+x.metal+' ⬡'+(x.ore?' + '+x.ore+' min.':''),'Coût · '+x.metal+' métal et '+x.ore+' minerai · '+x.time+' s',b.war||s.navy.metal<x.metal||c.stock[1]<x.ore)
+   const x=L.cost(c,k),l=p.lots.find(l=>l.id===v.lot)
+   const linked=l&&(!k||R.network(c).linked.has(l.id))
+   status=l?L.names[k]+' '+l.level+' · '+(!k?'Habitat':linked?'Reliée':'Isolée · 40 %'):'Touche le sol · '+x.metal+' ⬡'+(x.ore?' + '+x.ore+' minerai':'')
+   controls=l?btn('move','send','Déplacer','Déplacer librement le bâtiment',b.war):btn('done','x','','Annuler le placement')
+   if(c.levels[k]<12&&(!l||l.level<6))controls+=btn('raise','buy',l?'Améliorer · '+x.metal:'Auto','Coût · '+x.metal+' métal et '+x.ore+' minerai · '+x.time+' s',b.war||s.navy.metal<x.metal||c.stock[1]<x.ore)
+  }else{
+   const n=p.lots.filter(l=>l.k&&!R.network(c).linked.has(l.id)).length
+   if(n)status=n+' site(s) isolé(s) · relie-les à une ville'
   }
   return '<div class="districts">'+grid+'</div><div class="civic-actions"><span>'+status+'</span>'+controls+'</div>'
  }
@@ -119,8 +169,14 @@ window.Province=(()=>{
  function draw(s,v,b,put){
   const c=b.colony,n=s.navy,e=n.empire,now=performance.now()
   put('h2',N.name(v.index)+(b.war?' · Blocus':''))
-  put('#scope-scale','SURFACE')
+  put('#scope-scale',v.streetZoom>5?'RUES':'SURFACE')
   put('#scope-count',e.ports.length+' sites · +'+e.tax.toFixed(1)+' métal/s')
+  if(!b.owned||!c){
+   const info=!b.owned?(b.faction?window.Front.names[b.faction]:'Indépendants')+' · Observation seule':'Fonde une colonie depuis l’orbite'
+   const html='<div class="civic-actions">'+btn('orbit','back','Orbite','Retour aux vaisseaux')+'<span>'+info+'</span>'+btn('clock',n.paused?'play':'pause','','Pause de la flotte')+'</div>'
+   if(previous!==html){previous=html;panel.innerHTML=html}
+   return
+  }
   if(now<refresh)return
   refresh=now+180
   const ports=L.ports(s),rates=L.balance(s,b)
@@ -158,5 +214,5 @@ window.Province=(()=>{
    if(child.childNodes.length||old.childNodes.length)patch(old,child)
   })
  }
- return {enter,draw,action,input}
+ return {enter,draw,action,input,touch}
 })()

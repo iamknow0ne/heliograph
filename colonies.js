@@ -28,10 +28,11 @@ window.Colonies=(()=>{
  function balance(s,b){
   const c=b.colony,p=plan(s,b),w=c.workers
   const eat=.019*c.pop
-  const harvest=w[3]*p.food
+  const yieldAt=k=>window.Streets?.productivity(c,k)??1
+  const harvest=w[3]*p.food*yieldAt(3)
   const ratio=c.stock[0]+harvest<eat?.4:1
-  const ore=w[1]*p.ore*ratio
-  const kits=Math.min(w[2]*p.industry*ratio,(c.stock[1]+ore)/2,Math.max(0,stockCap(c)-c.stock[2]))
+  const ore=w[1]*p.ore*ratio*yieldAt(1)
+  const kits=Math.min(w[2]*p.industry*ratio*yieldAt(2),(c.stock[1]+ore)/2,Math.max(0,stockCap(c)-c.stock[2]))
   return [harvest-eat,ore-2*kits,kits]
  }
  function allocate(s,b){
@@ -64,14 +65,16 @@ window.Colonies=(()=>{
   c.auto=false;c.workers[i]+=delta;return true
  }
  function cost(c,k){
-  const l=c.levels[k]
+  const l=Math.min(6,c.levels[k])
   return {metal:Math.round([90,54,76,45][k]*1.55**l),ore:l*9,time:6+l*4}
  }
- function build(s,b,k){
+ function build(s,b,k,where,upgrade){
   if(!active(b)||b.war||![0,1,2,3].includes(k))return false
   const c=b.colony,x=cost(c,k)
-  if(c.project||c.levels[k]>=6||s.navy.metal<x.metal||c.stock[1]<x.ore)return false
-  c.project={...x,kind:k,left:x.time};c.stock[1]-=x.ore;s.navy.metal-=x.metal
+  if(c.project||c.levels[k]>=12||s.navy.metal<x.metal||c.stock[1]<x.ore)return false
+  const lot=window.Streets?.prepare(c,k,where,upgrade)
+  if(window.Streets&&!lot)return false
+  c.project={...x,kind:k,left:x.time,...(lot?{lot}:{})};c.stock[1]-=x.ore;s.navy.metal-=x.metal
   return true
  }
  function stop(s,b){
@@ -95,7 +98,7 @@ window.Colonies=(()=>{
   if(b.war)return
   if(c.project&&--c.project.left<=0){
    const k=c.project.kind
-   c.levels[k]++;c.project=null
+   window.Streets?.complete(c);c.levels[k]++;c.project=null
    N.status(s,N.name(b.index)+' · '+names[k]+' niv. '+c.levels[k])
   }
   allocate(s,b)

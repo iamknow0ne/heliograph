@@ -6,7 +6,7 @@ window.OrbitalMap=(()=>{
  const mix=(a,b,k)=>a+(b-a)*k
  const ease=k=>k*k*(3-2*k)
  function scene(s,w,h,yaw,pitch,v,depth,t,reduced){
-  if(v.surface)return window.Terraces.scene(s,w,h,yaw,pitch,v,t,reduced)
+  if(v.surface)return window.StreetView.scene(s,w,h,yaw,pitch,v,t,reduced)
   if(v.galactic)return window.Spiral.scene(s,w,h,yaw,pitch,v,t,reduced)
   const region=v.region||0,fields=region?window.Galaxy.local(s,region):s.navy.systems.map((_,i)=>N.field(s,i))
   const k=ease(Math.min(1,depth)),base=N.position(s,v.index)

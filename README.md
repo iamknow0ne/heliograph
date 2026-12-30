@@ -4,9 +4,20 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## De la galaxie à la rue
+
+Dans **Flotte → Galaxie**, touche un secteur exploré et rapproche-toi avec la molette, le bouton **+** ou deux doigts. Sélectionne une planète et poursuis la descente depuis son orbite. Toutes les surfaces découvertes sont observables. Les travaux nécessitent une colonie sous ton contrôle. Dézoome pour remonter les échelles.
+
+- **Caméra.** Glisse pour te déplacer au sol. Maj ou le bouton droit permet de tourner. La cible recentre la caméra et rétablit la vue d’ensemble. Le zoom suit le pointeur.
+- **Construction.** Choisis une ville, une ferme, une mine ou une usine, puis touche le terrain libre. Le cercle vert confirme que l’espace est suffisant. **Auto** propose et lance une implantation. Sélectionne un bâtiment existant pour le déplacer ou le renforcer. Chaque catégorie peut totaliser 12 niveaux répartis entre plusieurs sites, avec 6 niveaux maximum par bâtiment.
+- **Voirie.** Sélectionne **Route**, puis fais glisser ou touche les points successifs du tracé. Les croisements forment des carrefours et les extrémités proches s’aimantent aux voies voisines. **Fin** arrête le tracé. **Effacer** retire un segment. Les routes et les déplacements de bâtiments sont gratuits.
+- **Activité.** Le raccordement au trottoir le plus proche est automatique dans un rayon de 0,55 unité. Les sites reliés par la route à une ville travaillent à plein régime. Les sites isolés, cerclés d’orange, produisent à 40 %. La circulation suit les itinéraires calculés selon les emplois et l’activité. Les piétons et les bus font la navette. Les cargaisons vertes représentent les vivres, les jaunes le minerai et les orange les kits. Les stocks sont comptabilisés au niveau de la colonie. Les véhicules en donnent une représentation animée.
+
+Le test `node tests/streets.cjs` vérifie les poses, déplacements, carrefours, rendements, projets en cours, projections et transitions.
+
 ## Coloniser et ravitailler
 
-**Flotte → Colonie** ouvre la surface de Rive dans la vue 3D principale. Fais glisser pour tourner, choisis un quartier sur la planète et lance les travaux. Le sélecteur de planète permet de passer directement d’une colonie à l’autre. **Orbite** rend la main aux vaisseaux. Les colonies, les chantiers et les convois suivent l’horloge de la flotte en jeu. La production civile s’arrête pendant un blocus.
+**Flotte → Colonie** ouvre la surface de Rive dans la vue 3D principale. Fais glisser pour tourner, choisis un bâtiment et touche le terrain pour lancer les travaux. Le sélecteur de planète permet de passer directement d’une colonie à l’autre. **Orbite** rend la main aux vaisseaux. Les colonies, les chantiers et les convois suivent l’horloge de la flotte en jeu. La production civile s’arrête pendant un blocus.
 
 1. **Fonde une colonie.** Conquiers une planète, puis choisis **Coloniser → Fonder**. Le port disponible le plus proche doit abriter au moins 8 personnes et détenir 24 vivres. Pour 90 métal, 4 habitants partent avec ces vivres et fondent une ville et une ferme à leur arrivée. Une occupation suspend le débarquement. Une colonie libérée retrouve ses infrastructures, ses habitants et ses réserves.
 2. **Bâtis des quartiers.** Chaque niveau de ville offre 16 logements et 60 places de stockage supplémentaires par ressource. Chaque niveau de ferme, de mine ou d’usine ouvre quatre emplois. Les usines fabriquent un kit avec deux minerais. Les mondes riches extraient davantage de minerai. L’eau et les spores favorisent l’agriculture, l’or et les cristaux favorisent les usines. Chaque quartier peut atteindre le niveau 6.

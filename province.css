@@ -77,3 +77,29 @@
 @media(max-height:440px){
  #telescope.scope-full .province{max-height:46svh;overflow:auto}
 }
+/* A free camera above the work sites. During placement keep all hit targets
+   on the ground, clear of floating building captions. */
+#telescope[data-zoom=surface] .scope-tools{display:grid}
+#telescope[data-zoom=surface]:is(.drafting,.street-close) .scope-pins{display:none}
+#telescope[data-zoom=surface].drafting canvas{cursor:crosshair!important}
+#telescope .districts{grid-template-columns:repeat(4,minmax(0,1fr)) repeat(2,auto)}
+#telescope .districts button{justify-content:center;padding-inline:8px;gap:6px}
+#telescope .districts [data-civic=road]{color:#8ce5db}
+#telescope .districts [data-civic=cut]{color:#ffb19b}
+#telescope .districts :is([data-civic=road],[data-civic=cut]) .glyph{width:17px;height:17px;color:inherit}
+#telescope .districts .chosen{border-color:#7beccb;background:#144034}
+#telescope[data-zoom=surface] .scope-pin span{background:#071623dd;color:#e5fff7}
+#telescope[data-zoom=surface] .civic-alert{pointer-events:none}
+@container(max-width:680px){
+ #telescope .districts button{padding-inline:3px;gap:3px}
+ #telescope .districts :is([data-civic=road],[data-civic=cut]) .glyph{display:none}
+ #telescope .districts button .glyph{width:15px;height:15px}
+ #telescope .districts span{font-size:11px}
+}
+@container(max-width:470px){
+ #telescope .districts button .glyph{display:none}
+ #telescope .districts button{padding-inline:2px;gap:0}
+ #telescope .districts small{font-size:9px}
+}
+#telescope.in-atlas[data-zoom=surface] .scope-tools{display:grid!important}
+#telescope[data-transition=travel] .scope-pins{visibility:hidden}

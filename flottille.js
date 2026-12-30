@@ -23,6 +23,9 @@ window.FleetUI=(()=>{
  help.insertAdjacentHTML('afterbegin','<b>Guerre de territoires</b><p>Les Braises rouges privilégient les chasseurs. Le Prisme violet construit des frégates et des corvettes. Leurs chantiers consomment le métal des systèmes qu’ils occupent. Touche une alerte pour suivre le combat.</p><p>Dans Défense, pose une batterie laser, un silo à missiles ou une Égide qui absorbe 45 % des dégâts dans son rayon. Quatre emplacements par orbite. Une flotte ennemie doit tenir huit secondes sans résistance pour reprendre la planète. Rive peut être pillée, mais reste ton port.</p><p>Automates règle la garnison minimale. Renforts envoie le surplus aux systèmes menacés. Recruter construit jusqu’à trois combattants de plus que la réserve et garde 110 métal. Patrouille organise une ronde locale ou une navette de deux bâtiments entre deux alliés. Tenir garde les vaisseaux choisis sur place.</p>')
  help.insertAdjacentHTML('afterbegin','<b>Galaxie · 384 systèmes</b><p>Ouvre Galaxie et choisis Frontière. Une sonde explore huit systèmes reliés à ta carte. Touche leur amas puis Entrer. Pour attaquer depuis Rive, choisis Envoyer, Galaxie, puis Cibler ici dans un secteur exploré. Les indépendants peuvent être conquis directement.</p><p>Dans Diplomatie, utilise les flèches pour changer de faction. Un don rapporte 15 de confiance. À 30, signe un accord. Ouvre Commerce pour relier ton port à une colonie ou à un partenaire. Les flèches changent la destination. Des cargaisons différentes et des systèmes riches rapportent davantage. Chaque arrivée chez un partenaire vaut 5 de confiance.</p><p>À 65, propose une alliance. Tes alliés envoient des renforts si leurs garnisons le permettent. Les combats bloquent le commerce. Déclarer la guerre annule les accords et permet de conquérir les mondes de la faction.</p>')
  help.insertAdjacentHTML('afterbegin','<b>Colonies et intendance</b><p>Sur Rive, touche Colonie. Choisis un quartier dans la vue 3D puis Améliorer. Chaque ville accueille 16 habitants. Les fermes les nourrissent, les mines extraient le minerai et les usines transforment deux minerais en un kit. Dans Population, libère des habitants avec −, puis affecte-les avec +. Active Auto pour déléguer.</p><p>Une fois une autre planète conquise, touche Coloniser. Le port disponible le plus proche doit avoir au moins 8 habitants et 24 vivres. Quatre personnes partent y fonder une ville et une ferme. Le réseau automatique dessert les colonies qui acceptent le partage. Il garde au départ 42 vivres, 30 minerais et 18 kits. Ouvre Fret pour choisir une ligne régulière et ses réserves ou faire migrer des habitants.</p><p>Flotte utilise deux kits pour douze tirs ou soins renforcés de 25 %. Quatre kits réduisent de 25 % le prix et la durée de construction d’un vaisseau. Une colonie occupée reste en sommeil jusqu’à sa libération.</p>')
+ help.insertAdjacentHTML('afterbegin','<b>De la galaxie à la rue</b><p>Sélectionne un secteur exploré et rapproche-toi à la molette, avec + ou en écartant deux doigts. Sélectionne une planète, puis continue depuis l’orbite jusqu’au sol. Les mondes sans colonie se visitent en observation. Sur une colonie, glisse pour déplacer la vue, fais glisser avec le bouton droit ou Maj pour tourner. La cible recentre la caméra.</p><p>Choisis un bâtiment et touche le terrain libre. Le vert autorise la pose. Touche un édifice existant pour le déplacer ou le renforcer. Route se trace en glissant ou en touchant les points successifs. Les croisements forment des carrefours. Les bâtiments proches des routes se raccordent. Les sites sans liaison vers une ville fonctionnent à 40 %. Les camions verts transportent les vivres, les jaunes le minerai et les orange les kits.</p>')
+ let streetCam=null,blend=null
+ const SV=window.StreetView,R=window.Streets
  let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
  const badges=new Map(),hands=new Map()
  const active=()=>shown
@@ -33,6 +36,7 @@ window.FleetUI=(()=>{
   focus(0)
  }
  function focus(i){
+  blend=null;streetCam=null
   if(b&&b===N.field(s,i)&&v){
    v.region=i>>3;v.galactic=false;v.surface=false;v.ops='';v.panel='';return
   }
@@ -40,9 +44,9 @@ window.FleetUI=(()=>{
   v={index:i,region:i>>3,galactic:false,panel:'',x:0,z:0,zoom:1,clock:0,join:true,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
  }
  function leave(){
-  shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
+  blend=null;streetCam=null;shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
   if(v){v.surface=false;v.galactic=false;v.region=v.index>>3;v.panel='';v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
-  root.classList.remove('in-atlas','near-orbit')
+  root.classList.remove('in-atlas','near-orbit','drafting','street-close')
   delete root.dataset.system;delete root.dataset.zoom
  }
  function enter(state,sector=false){
@@ -59,18 +63,26 @@ window.FleetUI=(()=>{
   save()
  }
  function galaxy(){
+  blend=v.galactic?null:{outer:true,k:0,sign:1}
   aim=depth=0;center();v.surface=false;v.galactic=true;v.ops='';v.panel='';v.place=0;v.mode='move';stamp=0
  }
  function visit(){
   if(!G.known(s,v.region))return
   v.galactic=false;v.panel='';aim=depth=0;center()
   if(!v.sending&&v.region!==v.index>>3)focus(v.region*8)
+  blend={outer:true,k:1,sign:-1}
  }
  function pick(key,quick){
   const [type,str]=key.split('-')
   if(type==='dock'){window.Orbit.atlas(s);focus(0);aim=1;return true}
   if(!shown)return false
-  if(type==='district'&&v.surface){U.action(s,v,key);tone(460);return true}
+  if(v.surface){
+   if(b.owned&&b.colony&&['district','lot'].includes(type)){
+    const lot=R.plan(b.colony).lots.find(l=>type==='lot'?l.id===+str:l.k===+str)
+    if(lot){U.action(s,v,'lot-'+lot.id);tone(460)}
+   }
+   return true
+  }
   if(type==='region'){
    if(!v.panel&&v.region===+str&&G.known(s,+str))visit()
    else C.select(s,v,+str)
@@ -93,12 +105,47 @@ window.FleetUI=(()=>{
   else {focus(i);aim=0}
   return type==='star'
  }
- function center(){v.x=0;v.z=0;v.zoom=1}
+ function center(){
+  v.x=0;v.z=0;v.zoom=1
+  if(v.surface){v.panX=v.panZ=0;v.streetAim=v.streetZoom=2;v.anchor=null}
+ }
+ function surface(){return shown&&v?.surface}
+ function streetGround(p){return streetCam&&streetCam.ground(p.x,p.y)}
+ function streetHover(p){if(surface())v.streetCursor=p?streetGround(p):null}
+ function streetPan(from,to){
+  if(!surface()||!streetCam)return
+  const a=streetGround(from),c=streetGround(to)
+  v.anchor=null;SV.pan(v,a.x-c.x,a.z-c.z);v.streetCursor=null
+ }
+ function streetTap(p,hit='',origin=null){
+  if(!surface()||!streetCam||!b.owned||!b.colony)return
+  const [type,str]=hit.split('-')
+  const lot=R.plan(b.colony).lots.find(l=>type==='district'?l.k===+str:type==='lot'&&l.id===+str)
+  if(origin&&v.tool==='road'){v.start=null;U.touch(s,v,streetGround(origin));if(!v.start)return}
+  U.touch(s,v,streetGround(p),lot?.id)
+  tone(480);save()
+ }
+ function streetDrag(p,start){
+  if(!surface()||v.tool!=='road'||!b.colony||!streetCam||!b.owned)return false
+  const q=R.snap(R.plan(b.colony),streetGround(start))
+  if(R.validStart(b.colony,q))v.start=q
+  streetHover(p);return true
+ }
  function zoomBy(delta,p){
   if(!shown)return false
-  if(v.surface){if(delta>0)action('orbit');return true}
+  if(v.surface){
+   if(delta>0&&v.streetAim<=1){action('orbit');return true}
+   v.streetAim=clamp(v.streetAim*Math.exp(-delta*1.72),1,12)
+   v.anchor=p||null
+   return true
+  }
   if(v.galactic){if(delta<0)visit();return true}
-  if(aim>=1&&(delta<0||v.zoom>1)){zoom(Math.exp(-delta*1.6),p);return true}
+  if(aim>=1&&(delta<0||v.zoom>1)){
+   if(delta<0&&v.zoom*Math.exp(-delta*1.6)>=2.8&&!v.place&&!v.ops){
+    action('surface');v.streetAim=v.streetZoom=1.2;return true
+   }
+   zoom(Math.exp(-delta*1.6),p);return true
+  }
   if(aim<=0&&delta>0){galaxy();return true}
   if(v.sending)return true
   aim=clamp(aim-delta*1.65,0,1)
@@ -111,15 +158,35 @@ window.FleetUI=(()=>{
   if(v.galactic||v.surface)v.hover=hover
   shown=true
   depth=reduced||Math.abs(aim-depth)<.004?aim:depth+(aim-depth)*(1-Math.exp(-dt*8))
-  if(!b.owned){v.surface=false;v.ops='';v.place=0;if(v.sending){v.sending=false;v.region=v.index>>3}}
+  if(!b.owned){v.tool='';v.ops='';v.place=0;if(v.sending){v.sending=false;v.region=v.index>>3}}
   if(b.war&&!v.engaged&&!v.selected.length)select(A.ships(b,0).map(u=>u.id))
   v.engaged=b.war
   v.clock=n.time
   if(N.field(s,v.index)!==b)focus(v.index)
   if(v.join&&v.selected.length!==A.ships(b,0).length)select(A.ships(b,0).map(u=>u.id),true)
-  const result=window.OrbitalMap.scene(s,w,h,yaw,pitch,v,depth,reduced?0:n.time,reduced)
+  const t=reduced?0:n.time
+  if(v.surface){
+   const goal=v.streetAim||2
+   if(goal!==v.streetZoom){
+    const anchor=v.anchor&&streetGround(v.anchor)
+    v.streetZoom=reduced||Math.abs(goal-v.streetZoom)<.002?goal:v.streetZoom+(goal-v.streetZoom)*(1-Math.exp(-dt*15))
+    const after=anchor&&SV.camera(w,h,yaw,pitch,v).ground(v.anchor.x,v.anchor.y)
+    SV.pan(v,anchor?anchor.x-after.x:0,anchor?anchor.z-after.z:0)
+   }
+  }
+  if(blend){
+   blend.k+=dt*blend.sign*2.7
+   if(reduced||blend.k<=0||blend.k>=1)blend=null
+  }
+  const main=blend?{...v,region:G.known(s,v.region)?v.region:v.index>>3,galactic:false,surface:false}:v
+  let result=window.OrbitalMap.scene(s,w,h,yaw,pitch,main,depth,t,reduced)
+  if(blend)result=SV.transition(s,w,h,yaw,pitch,v,t,reduced,result,blend.k,blend.outer)
+  streetCam=v.surface?SV.camera(w,h,yaw,pitch,v):null
+  root.classList.toggle('drafting',!!(v.surface&&v.tool))
+  root.classList.toggle('street-close',!!(v.surface&&v.streetZoom>4.5))
   cam=result.cam
   root.classList.add('in-atlas');root.classList.toggle('near-orbit',!!cam)
+  root.dataset.transition=blend?'travel':'still'
   root.dataset.system=v.index;root.dataset.zoom=v.surface?'surface':v.galactic?'galaxy':cam?'orbit':depth===0?'atlas':'moving'
   if(cam)drawBars()
   if(lastSound!==b.serial){
@@ -133,10 +200,11 @@ window.FleetUI=(()=>{
  }
  function action(cmd){
   const [key,u]=cmd.split('-'),k=+u
-  if(cmd==='surface'&&b.owned&&b.colony){
+  if(cmd==='surface'){
+   blend={outer:false,k:0,sign:1}
    v.sending=false;v.ops='';v.place=0;v.mode='move';v.yard=false;center();U.enter(s,v);depth=aim=1
   }
-  if(cmd==='orbit'){v.surface=false;v.hover=-1;aim=depth=1;center()}
+  if(cmd==='orbit'){blend={outer:false,k:1,sign:-1};streetCam=null;v.surface=false;v.hover=-1;aim=depth=1;center()}
   if(cmd==='settle')v.ops='settle'
   if(cmd==='found'&&L.colonize(s,v.index))v.ops=''
   if(cmd==='galaxy')galaxy()
@@ -211,6 +279,7 @@ window.FleetUI=(()=>{
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
+   else if(v.surface&&v.tool)U.action(s,v,'done')
    else if(v.surface)action('orbit')
    else if(v.galactic&&v.panel)action('galaxy')
    else if(v.galactic)action('wide')
@@ -452,12 +521,14 @@ window.FleetUI=(()=>{
     const convoy=L.bound(s,i)
     if(b.colony)add(0,'surface','city','Construire, gérer la population et les transports','Colonie · '+b.colony.pop)
     else add(0,'settle','city','Fonder une colonie',convoy?'Colons · '+convoy.left+' s':'Coloniser',!!convoy)
+    if(!b.colony)add(0,'surface','eye','Observer la surface','Surface')
     if(!yard)add(0,'yard','buy','Chantier orbital · construit et répare les vaisseaux',b.yard?'Montage · '+Math.ceil(b.yard)+' s':'Chantier · '+N.price,b.yard>0||money<N.price)
     add(0,'security','sector','Défenses et automatisation','Défense')
     if(all.length)add(0,'send','send','Envoyer les unités choisies vers un autre système','Envoyer · '+(team.length||all.length))
     if(!i&&D.liberated(s))add(0,'challenge','stars','Ouvrir la frontière aux flottes adverses','Invasion')
     if(!i&&yard&&!b.war&&s.mapRun?.mode==='fight')add(0,'defend','sector','Défendre Rive','Défendre')
    }
+   if(!b.owned)add(0,'surface','eye','Observer la surface','Surface')
    if(!cam&&b.faction)add(0,'diplomacy','tree','Négocier avec '+owner,owner)
    if(!cam&&G.partner(s,b))add(0,'commerce','cargo','Organiser les convois','Commerce')
    if(!cam&&i&&i<8&&s.phase>=6){
@@ -512,5 +583,5 @@ window.FleetUI=(()=>{
   }))
  }
  function put(el,str){if(el.textContent!==str)el.textContent=str}
- return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,region:()=>v?.region,closeUp:()=>!!cam}
+ return {active,enter,leave,center,scene,hud,pick,zoomBy,sync,surface,streetPan,streetTap,streetHover,streetDrag,region:()=>v?.region,closeUp:()=>!!cam}
 })()
