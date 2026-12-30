@@ -103,6 +103,12 @@ window.Streets=(()=>{
   if(!b?.owned||b.war||!b.colony||!valid(b.colony,a,q))return false
   const p=plan(b.colony);p.roads.push(line(a,q));cache.delete(p);return true
  }
+ function undo(b,segment){
+  if(!b?.owned||b.war||!b.colony||!segment)return false
+  const p=plan(b.colony)
+  if(p.roads.at(-1)!==segment)return false
+  p.roads.pop();cache.delete(p);return true
+ }
  function cut(b,q){
   if(!b?.owned||b.war||!b.colony)return false
   const p=plan(b.colony)
@@ -222,5 +228,5 @@ window.Streets=(()=>{
   }
   return out
  }
- return {plan,network,productivity,lanes,prepare,complete,can,relocate,suggest,snap,validStart,valid,road,cut,nearest,distance,d,end}
+ return {plan,network,productivity,lanes,prepare,complete,can,relocate,suggest,snap,validStart,valid,road,undo,cut,nearest,distance,d,end}
 })()

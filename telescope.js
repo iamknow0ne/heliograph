@@ -15,7 +15,7 @@ window.Orbit=(()=>{
   <div class="scope-pins"></div>
   <div class="scope-top"><div><small>ORBITE <span id="scope-scale"></span></small><h2></h2><span id="scope-count"></span></div>
   <div class="scope-glass">${tool('help','help','Commandes')}${tool('tags','eye','Repères')}${tool('rotate','spin','Rotation automatique')}${tool('expand','expand','Agrandir la carte')}${tool('close','x','Fermer le plein écran')}</div></div>
-  <div class="scope-tools">${tool('in','more','Zoom avant')}${tool('home','aim','Recentrer')}${tool('out','less','Zoom arrière')}</div>
+  <div class="scope-tools">${tool('in','more','Zoom avant')}${tool('home','aim','Recentrer')}${tool('out','less','Zoom arrière')}${tool('fold','go','Masquer les commandes')}</div>
   <div class="scope-drones"></div>
   <div class="scope-links"></div>
   <div class="scope-help" hidden><b>Pilotage</b>Glisse pour tourner. Pince ou utilise la molette pour changer d’échelle. Touche une station ou son repère pour afficher ses commandes. Maintiens le cœur du phare pour capter.<br><br><b>Drones de soutien</b>Sélectionne un drone ou l’escadrille, puis une station. Maj permet de grouper les drones. Tu peux aussi faire un clic droit sur la cible. Les trois drones apportent ensemble +48 % après leur trajet.<br><br><b>Construction</b>Depuis Rive, ouvre le refuge, choisis une parcelle puis un bâtiment. Les voisins du cœur bénéficient d’un bonus.</div>
@@ -39,7 +39,15 @@ window.Orbit=(()=>{
   clearTimeout(notice);notice=setTimeout(()=>n.classList.remove('show'),1400)
  }
  function reset(){selected='';hover='';units=[];drag=null}
+ function fold(hide){
+  const button=el('[data-lens=fold]')
+  observer.classList.toggle('map-only',hide)
+  button.title=hide?'Afficher les commandes':'Masquer les commandes'
+  button.setAttribute('aria-label',button.title)
+  button.setAttribute('aria-expanded',String(!hide))
+ }
  function go(next,snap=false){
+  fold(false)
   if(window.FleetUI?.active())window.FleetUI.leave()
   if(z===3&&maximum<3)snap=true
   if(ground){ground=false;center()}
@@ -73,6 +81,7 @@ window.Orbit=(()=>{
  }
  function open(state){
   sync(state);if(failed)return
+  fold(false)
   back=document.activeElement;full=true;observer.hidden=false;previous=0
   observer.classList.add('scope-full');observer.setAttribute('role','dialog');observer.setAttribute('aria-modal','true')
   document.body.append(observer);document.body.classList.add('scoping')
@@ -102,6 +111,7 @@ window.Orbit=(()=>{
  })
  function atlas(state){
   sync(state);if(failed)return
+  fold(false)
   if(!window.FleetUI.active())go(3,true)
   rotating=false
  }
@@ -149,6 +159,7 @@ window.Orbit=(()=>{
   if(op){order(op);return}
   if(pick){select(pick,e.shiftKey);return}
   if(!cmd)return
+  if(cmd==='fold')fold(!observer.classList.contains('map-only'))
   if(cmd==='close')close()
   if(cmd==='expand')open(game)
   if(cmd==='in')zoom(-.2)
@@ -186,7 +197,7 @@ window.Orbit=(()=>{
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
   let best=Infinity,key=''
   for(const pt of points){
-   const r=Math.max(ground?10:17,pt.r)
+   const r=Math.max(e.pointerType==='touch'?22:ground?10:17,pt.r)
    const d=hypot(pt.x-x,pt.y-y)
    if(d<=r&&d/(r+16)<best){key=pt.key;best=d/(r+16)}
   }
@@ -201,7 +212,7 @@ window.Orbit=(()=>{
  canvas.onpointerup=e=>{
   const tap=drag;drag=null;hands.delete(e.pointerId)
   if(tap&&window.FleetUI.surface()){
-   if(!tap.moved||tap.road)window.FleetUI.streetTap(pixel(e),tap.key,tap.road?tap.start:null)
+   if(!tap.moved||tap.road)window.FleetUI.streetTap(pixel(e),tap.key,tap.road?tap.start:null,e.pointerType==='touch')
    return
   }
   if(tap&&!tap.fired)select(tap.key,e.shiftKey,tap.quick)
@@ -212,7 +223,7 @@ window.Orbit=(()=>{
   const last=hands.get(e.pointerId)
   if(!last){window.FleetUI.streetHover(pixel(e));hover=hitTest(e);canvas.style.cursor=hover?'pointer':'grab';return}
   const x=e.clientX,y=e.clientY
-  if(drag&&!drag.moved&&hypot(x-drag.x,y-drag.y)<6)return
+  if(drag&&!drag.moved&&hypot(x-drag.x,y-drag.y)<(e.pointerType==='touch'?10:6))return
   if(drag&&hands.size===1&&window.FleetUI.surface()&&!drag.turn){
    drag.moved=true
    const q=pixel(e)
@@ -226,6 +237,11 @@ window.Orbit=(()=>{
   }else{
    const [u,v]=Array.from(hands.values()).find(p=>p!==last)
    const r=canvas.getBoundingClientRect()
+   if(hands.size===2&&window.FleetUI.surface()){
+    const ax=last[0]-u,ay=last[1]-v,bx=x-u,by=y-v
+    if(Math.min(hypot(ax,ay),hypot(bx,by))>24)
+     yaw-=Math.atan2(ax*by-ay*bx,ax*bx+ay*by)
+   }
    zoom(Math.log(Math.max(8,hypot(last[0]-u,last[1]-v))/Math.max(8,hypot(x-u,y-v)))/Math.log(12),{x:(x+u)/2-r.left,y:(y+v)/2-r.top})
   }
   hands.set(e.pointerId,[x,y])
@@ -380,7 +396,7 @@ window.Orbit=(()=>{
   if(failed)return false
   if(tab===9&&!full){if(window.FleetUI.active())window.FleetUI.leave();observer.hidden=true;glass.classList.remove('has3d');return false}
   if(document.hidden||!full&&!visible&&observer.dataset.ready)return true
-  if(ms-previous<(reduced&&!hands.size?90:32))return true
+  if(ms-previous<(hands.size?15:reduced?90:32))return true
   if(document.querySelector('dialog[open]')&&previous&&game===s)return true
   try{
    sync(s)

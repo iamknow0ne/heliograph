@@ -421,7 +421,7 @@ jobs:
            await p.waitForSelector('#telescope[data-zoom=surface][data-transition=still]')
            const lensButton=key=>p.locator('[data-lens="'+key+'"]').click()
            await lensButton('home')
-           const groundAt=(x,z)=>p.evaluate(([x,z])=>{
+           const groundAt=(x,z,page=p)=>page.evaluate(([x,z])=>{
             const r=document.querySelector('#telescope canvas').getBoundingClientRect()
             const a=StreetView.camera(r.width,r.height,.38,.32,{streetZoom:2})
             const q=[x*a.scale,0,z*a.scale],dot=u=>u.reduce((n,k,i)=>n+k*q[i],0),d=4.5-dot(a.eye)
@@ -547,6 +547,13 @@ jobs:
            await p.close()
            const m=await create(b,true)
            await m.waitForSelector('#glass #telescope[data-ready=true]')
+           const phoneShot=async name=>{
+            await m.evaluate(()=>window.scrollTo(0,0))
+            await m.waitForTimeout(620)
+            assert(await m.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Overflow on '+name)
+            await m.screenshot({path:'stills/'+name+'.jpg',quality:90})
+           }
+           await phoneShot('beacon')
            await m.locator('header [data-act=battle]').tap()
            await inline(m,0)
            await m.locator('[data-war=yard]').tap()
@@ -563,8 +570,57 @@ jobs:
            assert(await m.evaluate(()=>s.navy.systems[0].orders.support&&document.documentElement.scrollWidth<=innerWidth+2))
            await m.locator('[data-war=normal]').tap()
            await m.locator('[data-war=surface]').tap()
-           await m.locator('[data-civic=road]').tap()
-           await m.locator('[data-civic=done]').tap()
+           await m.waitForSelector('#telescope[data-zoom=surface][data-transition=still]')
+           const tapCivic=cmd=>m.locator('[data-civic="'+cmd+'"]').tap()
+           const groundTap=async(x,z)=>m.touchscreen.tap(...await groundAt(x,z,m))
+           await m.locator('[data-lens=home]').tap()
+           await phoneShot('phone')
+           const deckFits=landscape=>m.evaluate(side=>{
+            const rect=q=>document.querySelector(q).getBoundingClientRect()
+            const map=rect('#telescope canvas'),deck=rect('.province')
+            return map.height>=235&&map.width>=275&&(side?map.right<=deck.left+1:map.bottom<=deck.top+1)&&
+             rect('[data-civic=road]').height>=40&&deck.bottom<=innerHeight+1&&deck.right<=innerWidth+1&&
+             document.querySelector('.province').scrollWidth<=deck.width+2
+           },landscape)
+           assert(await deckFits(false),'portrait map and controls')
+           await m.locator('[data-lens=fold]').tap()
+           await m.waitForSelector('#telescope.map-only .province',{state:'hidden'})
+           assert(!await m.locator('.province').isVisible())
+           await m.locator('[data-lens=fold]').tap()
+           await m.waitForSelector('.province')
+           await m.setViewportSize({width:844,height:390})
+           await phoneShot('landscape')
+           assert(await deckFits(true),'landscape map and controls')
+           const roadCount=()=>m.evaluate(()=>s.navy.systems[0].colony.town.roads.length)
+           const roads=await roadCount()
+           await tapCivic('road')
+           await groundTap(-.94,0)
+           await groundTap(-1.65,0)
+           await m.waitForSelector('[data-civic=undo]')
+           assert.equal(await roadCount(),roads+1)
+           await tapCivic('undo')
+           assert.equal(await roadCount(),roads)
+           await tapCivic('done')
+           await m.setViewportSize({width:390,height:844})
+           await m.waitForTimeout(500)
+           await tapCivic('clock')
+           await m.waitForFunction(()=>s.navy.paused)
+           const budget=()=>m.evaluate(()=>[s.navy.metal,s.navy.systems[0].colony.stock[1]])
+           const reserved=await budget()
+           await tapCivic('district-3')
+           await groundTap(0,0)
+           await m.waitForSelector('[data-civic=confirm]:disabled')
+           assert.deepEqual(await budget(),reserved)
+           await groundTap(-1.38,-.42)
+           await m.waitForSelector('[data-civic=confirm]:enabled')
+           assert.deepEqual(await budget(),reserved)
+           await tapCivic('confirm')
+           await m.waitForSelector('[data-civic=abort]')
+           assert(await m.evaluate(()=>s.navy.systems[0].colony.project.lot.x< -1.25))
+           await tapCivic('abort')
+           assert.deepEqual(await budget(),reserved)
+           await tapCivic('clock')
+           console.log('Portrait, landscape, road undo, adjustable preview, confirmation and refund passed')
            await m.locator('[data-civic=district-2]').tap()
            await m.waitForSelector('[data-civic=raise]')
            await m.locator('[data-civic=tab-1]').tap()
@@ -689,6 +745,11 @@ jobs:
                       assert max(delta.mean)>1.5, 'Duplicate scene'
                   samples.append(reduced)
                   img.save(f'gallery/{i}.webp',quality=87,method=5)
+          for name in ['phone','landscape','beacon']:
+              with Image.open(f'stills/{name}.jpg') as img:
+                  assert max(ImageStat.Stat(img.convert('RGB').resize((48,48))).stddev)>10
+                  img.thumbnail((1266,1266), Image.Resampling.LANCZOS)
+                  img.save(f'gallery/{name}.webp',quality=90,method=5)
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -724,7 +785,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/arcade-screens
             git merge --ff-only FETCH_HEAD
           fi
-          for n in 1 2 3 4; do
+          for n in 1 2 3 4 phone landscape beacon; do
             test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
             test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
             cp "../gallery/$n.webp" "$n.webp"

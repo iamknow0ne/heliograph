@@ -7,7 +7,7 @@ window.Terraces=(()=>{
  const accents=[ice,gold,'#ff8159','#a4ff79']
  // Deep water, shallows, plain, grasses, evergreen, flowering crown, shade.
  const biomes=[
-  ['#116d9e','#29b4b4','#508d78','#679f75','#23be8b','#ff9772','#26595e'],
+  ['#125881','#1baaa7','#508d70','#97bc64','#23be8b','#ff9772','#245650'],
   ['#344b99','#617de0','#7e78a5','#9984b2','#eb76bc','#6cf3ff','#4a467a'],
   ['#106783','#1fac9a','#b97858','#d18e5d','#ffae4c','#69e6af','#84534a'],
   ['#285580','#4c9fbc','#88afc6','#a2c9d5','#4ea2be','#effcff','#48678a']
@@ -16,8 +16,8 @@ window.Terraces=(()=>{
  function beacon(a,p,c,r=.013,pulse=1){
   a.point(p,r,c,pulse);a.glow(p,r*4,c,pulse*.68)
  }
- function pillar(a,x,y,z,r,h,c,e){
-  a.rod([x,y,z],[x,y+h,z],r,c,e)
+ function pillar(a,x,y,z,r,h,c,e,material){
+  a.rod([x,y,z],[x,y+h,z],r,c,e,material)
  }
  function clear(x,z,r,plan,site){
   const near=lot=>(x-lot.x)**2+(z-lot.z)**2<(.26+r)**2
@@ -29,29 +29,33 @@ window.Terraces=(()=>{
   }
   return true
  }
- function landscape(a,seed,index,t,plan,site){
+ function landscape(a,seed,index,t,plan,site,detail){
   let n=seed>>>0
   const rand=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)
   const [water,reef,grass,meadow,leaves,bloom,shade]=biomes[index?(seed>>>3)%4:0]
   // The brass graduations and lit rim belong to the projection table.
   pillar(a,0,-.48,0,3.04,.19,slate)
   pillar(a,0,-.31,0,3.15,.103,dark)
-  pillar(a,0,-.215,0,3.2,.073,water,.14)
+  pillar(a,0,-.215,0,3.2,.073,water,.14,-5)
   a.ring([0,-.224,0],3.16,.009,ice,null,.72)
   a.ring([0,-.318,0],3.055,.019,alloy)
   for(let i=0;i<56;i++){
    const u=i*tau/56
    a.box(radial([0,-.27,0],3.144,u),[.023,.022,i%7?.019:.165],i%7?alloy:gold,[0,-u,0],.52)
   }
-  pillar(a,0,-.145,0,2.88,.007,reef,.11)
+  pillar(a,0,-.145,0,2.88,.007,reef,.11,-5)
   pillar(a,0,-.14,0,2.49,.117,slate)
-  pillar(a,0,-.026,0,2.49,.026,grass,.14)
+  pillar(a,0,-.026,0,2.49,.026,grass,.14,-4)
   for(let i=0;i<210;i++){
    const u=rand()*tau,r=2.57+rand()*.595,p=radial([0,-.13,0],r,u),wave=sin(t*1.72+i*3)
    a.line(p,radial(p,.052+.032*wave,u+PI/2),ice,.28+.21*wave)
-   if(i%5===0)beacon(a,p,ivory,.017,.46+.43*wave)
-   const surf=2.83+.076*cos(u*6)+.025*wave
-   a.line(radial([0,-.131,0],surf,u),radial([0,-.131,0],surf,u+.023),ivory,.34+.21*wave)
+   if(i%3===0){
+    const glint=(.5+.5*wave)**4
+    beacon(a,p,ivory,.019+.019*glint,.18+.8*glint)
+    if(glint>.35)a.line(radial(p,-.039,0),radial(p,.039,0),ivory,glint*.81)
+   }
+   const surf=2.81+.076*cos(u*6)+.037*wave
+   a.line(radial([0,-.131,0],surf,u),radial([0,-.131,0],surf,u+.031),ivory,.34+.21*wave)
   }
   // Basalt columns rise in groups along the shore, with occasional snowcaps.
   const phase=rand()*tau
@@ -82,21 +86,36 @@ window.Terraces=(()=>{
     const [x,,z]=radial(center,.139*rand(),tau*rand())
     const h=(.08+.166*rand())*(i<44?1:.66),flower=rand()<.22
     const w=flower?.057:.027+h*.086
-    if(hypot(x,z)>2.41||!clear(x,z,w*1.55,plan,site))continue
-    pillar(a,x+w*.44,0,z,w*.94,.0017,shade)
+    const radius=hypot(x,z)
+    if(radius>2.41||!clear(x,z,w*1.55,plan,site))continue
+    // Shadows follow the same westward key light as the buildings.
+    const tail=Math.min(.13,h*.74,2.44-radius)
+    a.box([x+tail*.54,.001,z-tail*.13],[tail+w*.74,.0018,w*1.52],shade,[0,.24,0])
     pillar(a,x,0,z,.009,h*.71,shade)
-    a.rock([x,h*.72,z],[w,h*(flower?.31:.58),w],flower?bloom:leaves,[0,u,.09])
+    const crown=flower?bloom:(i+j)%5===0?meadow:leaves
+    a.rock([x,h*.72,z],[w,h*(flower?.31:.58),w],crown,[0,u,.09])
     if(flower)beacon(a,[x,h*1.02,z],bloom,.019,.7)
+    else if(h>.16)a.rock([x,h*.43,z],[w*1.32,h*.27,w*1.32],leaves,[0,u+.86,.07])
    }
   }
   // Short, wind-combed patches break up the plain in the close view.
-  for(let i=0;i<200;i++){
+  for(let i=0;i<230;i++){
    const [x,,z]=radial([0,0,0],2.35*Math.sqrt(rand()),rand()*tau)
-   const w=.026+.102*rand(),u=.15+.29*sin(x*3+z)
-   if(!clear(x,z,Math.max(.05,w*.6),plan,site))continue
-   a.box([x,0,z],[w,.001,w*.34],meadow,[0,u,0],.09)
-   a.line([x,.002,z+.03],[x+w*.37,.002,z+.03-u*w*.37],meadow,.35)
+   const w=.026+.102*rand(),u=.15+.35*sin(x*3+z),c=i%4?meadow:leaves
+   if(!clear(x,z,Math.max(.05,w*.75),plan,site))continue
+   const dx=cos(u)*w,dz=-sin(u)*w
+   for(let j=-1;j<=1;j++){
+    const f=j*.16,g=.26+.19*cos(j*2.9+i)
+    a.line([x-dx*g-dz*f,.002,z-dz*g+dx*f],[x+dx*g-dz*f,.002,z+dz*g+dx*f],c,.23)
+   }
+   if(detail&&i%2){
+    for(let j=-1;j<=1;j++){
+     const h=w*(j?.21:.35)
+     a.box([x+j*w*.15,h*.48,z+j*dz*.4],[.007,h,.006],j?c:meadow,[0,u,-.22-j*.36],.17)
+    }
+   }
   }
+  return shade
  }
  function city(a,[x,y,z],l,t,working,style){
   const glass=['#326693','#167a94','#595e9e'][style]
@@ -108,8 +127,17 @@ window.Terraces=(()=>{
    pillar(a,X,y,Z,r*1.17,h*.21,alloy)
    pillar(a,X,y+.018,Z,r,h-.018,glass,.17)
    for(let j=1;j<floors;j++){
-    const lit=(j+i)%4===1
-    pillar(a,X,y+j*h/floors,Z,r*1.03,.007,lit?gold:ice,lit?.78:.48)
+    const lit=(j+i)%4===1,Y=y+j*h/floors
+    pillar(a,X,Y,Z,r*1.03,.008,lit?gold:ice,lit?.75:.28)
+    // Individual apartments light up in irregular clusters on the dark glass.
+    for(let k=0;k<8;k++){
+     const key=(k*7+i*13+j*3+k*j)%17
+     if(key>6)continue
+     const angle=k*PI/4+i*.34+.39,p=radial([X,Y+.005,Z],r*1.035,angle)
+     const light=key<3?'#ffcd70':'#b0faff'
+     a.box(p,[.006,.013,r*.31],light,[0,-angle,0],.96)
+     if(key<2)a.glow(p,.059,light,.59)
+    }
    }
    for(let j=0;j<4;j++){
     const u=j*PI/2+i*.34
@@ -261,7 +289,7 @@ window.Terraces=(()=>{
   if(network)for(const {path,kind} of network.jobs)if(kind==='commute'){
    for(const [[x,z],[X,Z]] of [[path[0],path[1]],[path.at(-1),path.at(-2)]])roads.push({x,z,X,Z})
   }
-  landscape(a,seed,b.index,t,{lots:plan.lots,roads},site)
+  const shade=landscape(a,seed,b.index,t,{lots:plan.lots,roads},site,v.streetZoom>=3)
   const workers=c?.workers?.slice()||[]
   const remote=workers.map((w,k)=>w-4*(network?.served[k]||0))
   const progress=site?Math.min(1,Math.max(0,1-project.left/project.time)):0
@@ -272,8 +300,16 @@ window.Terraces=(()=>{
    const staff=network&&!network.linked.has(lot.id)?remote:workers
    const active=k===0||(!b.war&&staff[k]>0)
    if(k&&active)staff[k]-=4*(lot.level||1)
+   const length=Math.min(k===0?.139+.014*level:k===2?.107:.055,2.297-hypot(x,z))
+   pillar(a,x+length,0,z-length*.24,.166,.0024,shade)
+   pillar(a,x+.024,0,z-.01,.234,.003,shade)
    pillar(a,x,0,z,.225,.018,dark)
-   a.ring(p,.219,.005,accents[k],null,active?.62:.18)
+   a.ring(p,.219,.007,accents[k],null,active?.75:.18)
+   if(active)for(let j=0;j<4;j++){
+    const q=radial(p,.208,j*PI/2+.68,.009)
+    a.glow(q,.096,accents[k],.49)
+    a.point(q,.021,ivory,.8)
+   }
    render[k](a,p,level,active||k===3?t+variant*1.7:0,active,variant)
    if(site?.id===lot.id)boundary(a,p,gold,t,progress)
    else if(v.lot===lot.id)boundary(a,p,ice,t,null)

@@ -4,6 +4,12 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## Sur téléphone
+
+Dans **Flotte**, la flèche sous le zoom masque les commandes et les réaffiche. Tourne le téléphone pour placer les commandes à droite. En surface, glisse pour te déplacer, pince pour zoomer ou tourne deux doigts pour pivoter. Le viseur recentre la ville.
+
+Choisis un bâtiment et touche le terrain pour prévisualiser son emplacement. Une croix rouge indique un obstacle. Touche ailleurs pour ajuster, puis confirme avec **Bâtir** ou **Déplacer**. Seule la confirmation lance les travaux. **Auto** choisit et lance directement la construction. Avec **Route**, utilise **Annuler** pour retirer le dernier tronçon avant de terminer le tracé.
+
 ## De la galaxie à la rue
 
 Dans **Flotte → Galaxie**, touche un secteur exploré et rapproche-toi avec la molette, le bouton **+** ou deux doigts. Sélectionne une planète et poursuis la descente depuis son orbite. Toutes les surfaces découvertes sont observables. Les travaux nécessitent une colonie sous ton contrôle. Dézoome pour remonter les échelles.

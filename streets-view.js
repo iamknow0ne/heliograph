@@ -24,35 +24,95 @@ window.StreetView=(()=>{
   const k=min(1,min(2.35,(v.streetZoom-1)*1.6)/(hypot(v.panX,v.panZ)||1))
   v.panX*=k;v.panZ*=k
  }
- function paintRoad(a,r,ghost){
+ function paintRoad(a,r,ghost,detail,spur=false){
   const l=hypot(r.X-r.x,r.Z-r.z),rot=[0,-Math.atan2(r.Z-r.z,r.X-r.x),0]
   const at=(t,j=0,h=.009)=>[r.x+(r.X-r.x)*t-(r.Z-r.z)*j/l,h,r.z+(r.Z-r.z)*t+(r.X-r.x)*j/l]
   if(l<.001)return
   if(ghost){
-   a.box(at(.5,0,.013),[l,.007,.114],ghost,rot,.51);return
+   a.box(at(.5,0,.014),[l,.004,.137],'#173848',rot)
+   for(const sign of [-1,1])a.box(at(.5,.065*sign,.017),[l,.006,.012],ghost,rot,.95)
+   const steps=max(1,Math.floor(l/.114))
+   for(let i=0;i<steps;i++){
+    const u=(i+.5)/steps
+    for(const sign of [-1,1])a.line(at(u-.02/l,.033*sign,.019),at(u+.016/l,0,.019),ghost,.94)
+   }
+   return
   }
-  a.box(at(.5,0,.005),[l,.006,.117],'#213548',rot)
+  // Sidewalk centers coincide with the walking lanes. Keep their tops
+  // below the wheels, including where two roads overlap at a junction.
+  a.box(at(.5,0,.002),[l,.004,.163],'#1b4549',rot)
+  a.box(at(.5,0,.005),[l,.006,.112],spur?'#47586a':'#1c3147',rot)
   for(const sign of [-1,1]){
-   a.box(at(.5,.065*sign,.005),[l,.006,.014],'#8cabc0',rot)
-   a.line(at(0,.052*sign),at(1,.052*sign),'#badcf4',.63)
+   a.box(at(.5,.065*sign,.005),[l,.005,.021],'#8097a8',rot)
+   a.line(at(0,.051*sign),at(1,.051*sign),'#c4e3ef',.53)
   }
-  const n=Math.max(1,Math.floor(l/.1))
-  for(let i=0;i<n;i++)a.line(at((i+.28)/n),at((i+.72)/n),'#ffe697',.9)
+  if(spur){
+   for(let j=-2;j<=2;j++)a.box(at(.53,j*.019,.0086),[min(.033,l*.24),.001,.011],'#eee6cc',rot,.39)
+   return
+  }
+  const n=max(1,Math.floor(l/.1))
+  for(let i=0;i<n;i++){
+   if(detail)a.box(at((i+.5)/n,0,.0085),[.044,.001,.004],'#ffda81',rot,.76)
+   else a.line(at((i+.28)/n),at((i+.72)/n),'#ffe697',.9)
+  }
   for(let i=.28;i<l-.1;i+=.51){
-   const p=at(i/l,.082),q=at(i/l,.082,.068),top=at(i/l,.059,.068)
-   a.rod(p,q,.0034,'#203d56');a.rod(q,top,.0036,'#a4bccd')
-   a.point(top,.01,'#fff2b7');a.glow(top,.047,'#ffeaa2',.61)
+   const p=at(i/l,.082,.002),q=at(i/l,.082,.068),top=at(i/l,.059,.068)
+   a.rod(p,q,.0038,'#203d56');a.rod(q,top,.0036,'#a4bccd')
+   a.box(top,[.014,.006,.012],'#fff2b7',rot,.93)
+   a.point(top,.017,'#fff2b7');a.glow(top,.068,'#ffeaa2',.65)
+   a.glow(at(i/l,.04,.011),.128,'#ffb650',.33)
   }
+ }
+ function anchor(a,{x,z},color,t,start){
+  const pulse=.5+.5*sin(t*3.4),h=start?.158+.014*pulse:.073
+  const p=[x,.027,z],tip=[x,h,z]
+  a.rod([x,.019,z],p,.083,'#0e3344')
+  a.ring(p,.079,.011,color,null,1)
+  a.rod(p,tip,.008,color,.95)
+  a.glow(tip,.124,color,.66)
+  if(start){
+   a.sphere(tip,.034,color,.97)
+   a.point([x,h+.029,z],.04,'#fffde0')
+   a.ring([x,.025,z],.105+.029*pulse,.0045,color,null,.88)
+  }else a.point(tip,.051,color)
+ }
+ function footprint(a,{x,z},color,valid,t){
+  // A transparent survey grid leaves roads and occupied land visible.
+  const pulse=.5+.5*sin(t*3.3),h=.107+.047*pulse
+  a.ring([x,.025,z],.24,.022,'#122c41')
+  a.ring([x,.041,z],.239,.012,color,null,1)
+  for(let j=-5;j<=5;j++){
+   const d=j*.039,r=Math.sqrt(.216**2-d*d)
+   a.line([x+d,.026,z-r],[x+d,.026,z+r],color,.29)
+   a.line([x-r,.026,z+d],[x+r,.026,z+d],color,.29)
+  }
+  for(let i=0;i<40;i++){
+   const u=i*Math.PI/20
+   const point=(angle,y)=>[x+.239*cos(angle),y,z+.239*sin(angle)]
+   const q=point(u,h)
+   a.line(q,point(u+Math.PI/20,h),color,.74)
+   if(i%10===0){
+    a.rod(point(u,.038),q,.007,color,.91)
+    a.point(q,.035,color);a.glow(q,.134,color,.65)
+   }else if(i%2===0)a.line(point(u,.04),q,color,.29)
+  }
+  // The target and cross remain distinct even as the camera rotates.
+  a.rod([x,.042,z],[x,.058,z],.103,'#122c41')
+  if(valid){
+   a.ring([x,.066,z],.069,.01,color,null,1)
+   a.rod([x,.058,z],[x,.072,z],.027,color,1)
+  }else for(let j=0;j<2;j++)a.box([x,.068,z],[.174,.012,.025],color,[0,j*Math.PI/2+Math.PI/4,0],1)
+  a.glow([x,.074,z],.3,color,.43)
  }
  function paint(a,s,b,v,t){
   const c=b.colony,p=R.plan(c)
   window.Terraces.paint(a,s,b,v,t,p)
   if(!c)return
   const g=R.network(c)
-  for(const r of p.roads)paintRoad(a,r)
+  for(const r of p.roads)paintRoad(a,r,null,v.streetZoom>=3)
   for(const q of g.junctions){
-   a.rod([q.x,.008,q.z],[q.x,.011,q.z],.086,'#283d50')
-   a.ring([q.x,.012,q.z],.038,.0025,'#ffecab',null,.51)
+   a.rod([q.x,.008,q.z],[q.x,.011,q.z],.101,'#283d50')
+   a.ring([q.x,.012,q.z],.038,.0025,'#ffecab',null,.66)
   }
   const seen=new Set()
   for(const l of p.lots){
@@ -71,30 +131,26 @@ window.StreetView=(()=>{
    for(const [a0,b0] of [[path[0],path[1]],[path.at(-1),path.at(-2)]]){
     if(spurs.has(a0))continue
     spurs.add(a0)
-    const l=hypot(b0[0]-a0[0],b0[1]-a0[1])
-    a.box([(a0[0]+b0[0])/2,.005,(a0[1]+b0[1])/2],[l,.006,.144],'#445970',[0,-Math.atan2(b0[1]-a0[1],b0[0]-a0[0]),0])
+    paintRoad(a,{x:a0[0],z:a0[1],X:b0[0],Z:b0[1]},null,false,true)
    }
   }
   if(!b.war&&b.owned)window.Citizens.paint(a,s,b,v,t,p,R.lanes(c,L.balance(s,b)))
-  const cursor=v.streetCursor
-  if(v.tool==='road'&&v.start)a.ring([v.start.x,.019,v.start.z],.075,.009,'#fff2a1',null,.98)
+  const cursor=v.preview||v.streetCursor
+  if(v.tool==='road'&&v.start)anchor(a,v.start,'#ffd267',t,true)
   if(!cursor||!v.tool||b.war||!b.owned)return
   const cyan='#72ffcd',red='#ff6c53'
   if(v.tool==='road'){
    const q=R.snap(p,cursor),u=v.start
    const color=(u?R.valid(c,u,q):R.validStart(c,q))?cyan:red
+   if(u&&R.d(u,q)<.001)return
    if(u)paintRoad(a,{x:u.x,z:u.z,X:q.x,Z:q.z},color)
-   a.ring([q.x,.021,q.z],.07,.006,color,null,1)
+   anchor(a,q,color,t,false)
   }else if(v.tool==='cut'){
    const r=p.roads.reduce((a,x)=>R.distance(cursor,x)<(a?R.distance(cursor,a):.124)?x:a,null)
    if(r)paintRoad(a,r,red)
   }else{
-   const col=R.can(c,cursor,v.tool==='move'?v.lot:0)?cyan:red
-   a.ring([cursor.x,.028,cursor.z],.239,.012,col,null,.98)
-   for(let j=0;j<4;j++){
-    const u=j*Math.PI/2,x=cursor.x+.231*cos(u),z=cursor.z+.231*sin(u)
-    a.line([x,.02,z],[x,.18,z],col,.96)
-   }
+   const valid=R.can(c,cursor,v.tool==='move'?v.lot:0)
+   footprint(a,cursor,valid?cyan:red,valid,t)
   }
  }
  function scene(s,w,h,yaw,pitch,v,t,reduced){

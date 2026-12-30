@@ -18,7 +18,7 @@ window.Province=(()=>{
  const toggle=(id,state,label,tip)=>btn(id,'',label+' '+(state?'✓':'–'),tip,false,state)
  let previous='',refresh=0
  function enter(s,v){
-  Object.assign(v,{surface:true,streetZoom:2,streetAim:2,panX:0,panZ:0,tool:"",lot:0,start:null,streetCursor:null,district:-1,section:0,dest:null,kind:2,qty:24,keep:18,line:null,civicMsg:''})
+  Object.assign(v,{surface:true,streetZoom:2,streetAim:2,panX:0,panZ:0,tool:"",lot:0,start:null,streetCursor:null,preview:null,roadStack:[],district:-1,section:0,dest:null,kind:2,qty:24,keep:18,line:null,civicMsg:''})
   previous='';refresh=0
  }
  function message(v,text){v.civicMsg=text;v.civicUntil=performance.now()+3600}
@@ -30,7 +30,7 @@ window.Province=(()=>{
   const [key,x]=cmd.split('-'),k=+x
   const p=R.plan(c)
   if(['tab','district','lot','road','cut','move','done'].includes(key)){
-   v.tool='';v.start=null;v.streetCursor=null
+   v.tool='';v.start=null;v.streetCursor=null;v.preview=null;v.roadStack=[]
   }
   if(key==='tab'||key==='done'){if(key==='tab')v.section=k;v.district=-1;v.lot=0}
   if(key==='road'||key==='cut'){v.tool=key;v.district=-1;v.lot=0}
@@ -40,6 +40,13 @@ window.Province=(()=>{
    if(l){v.section=0;v.lot=l.id;v.district=l.k}
   }
   if(key==='district'){v.section=0;v.district=k;v.lot=0;v.tool='build'}
+  if(key==='undo'&&v.tool==='road'){
+   if(R.undo(b,v.roadStack.at(-1))){
+    const {x,z}=v.roadStack.pop()
+    v.start={x,z};v.streetCursor=null
+   }
+  }
+  if(key==='confirm'&&v.preview&&['build','move'].includes(v.tool))touch(s,v,v.preview)
   if(key==='raise'){
    if(!L.build(s,b,v.district,null,v.lot))message(v,'Vérifie la place et les stocks de métal et de minerai.')
    else {v.tool='';v.district=-1;v.lot=0}
@@ -66,6 +73,9 @@ window.Province=(()=>{
    v.keep=[42,30,18,8][value]
   }
  }
+ function preview(v,q){
+  refresh=0;v.preview=q;v.civicMsg=''
+ }
  function touch(s,v,q,hit){
   const b=N.field(s,v.index),c=b.colony
   if(!c||!b.owned)return
@@ -78,11 +88,12 @@ window.Province=(()=>{
    action(s,v,'done')
   }else if(v.tool==='move'){
    if(!R.relocate(b,v.lot,q)){message(v,'Choisis un emplacement dégagé');return}
-   v.tool=''
+   v.tool='';v.preview=null
   }else if(v.tool==='road'){
    const x=R.snap(p,q)
    if(!v.start&&!R.validStart(c,x)){message(v,'Choisis un départ près des bâtiments');return}
    if(v.start&&!R.road(b,v.start,x)){message(v,'Tracé bloqué · évite les bâtiments et les voies existantes');return}
+   if(v.start)v.roadStack.push(p.roads.at(-1))
    v.start=x;v.streetCursor=null
   }else if(v.tool==='cut'){
    if(!R.cut(b,q))message(v,'Touche la chaussée à retirer')
@@ -105,7 +116,14 @@ window.Province=(()=>{
   const done=btn('done','check','Fin','Terminer ou annuler le tracé')
   if(v.tool==='road'){
    status=v.start?'Touche le prochain point · raccord à 0,55 des bâtiments':'Trace par glissement ou touche les deux extrémités'
-   controls=done
+   if(v.roadStack.length)status='Touche le point suivant'
+   controls=(v.roadStack.length?btn('undo','back','Annuler','Retirer le dernier tronçon',b.war):'')+done
+  }else if(v.preview){
+   const move=v.tool==='move',cost=L.cost(c,k)
+   const clear=R.can(c,v.preview,move?v.lot:0)
+   const poor=!move&&(s.navy.metal<cost.metal||c.stock[1]<cost.ore)
+   status=!clear?'Zone bloquée · touche ailleurs':move?'Nouvelle position':(poor?'Il faut ':'')+cost.metal+' ⬡'+(cost.ore?' + '+cost.ore+' minerai':'')
+   controls=btn('done','x','','Annuler le placement')+btn('confirm','check',move?'Déplacer':'Bâtir','Confirmer le placement',!clear||poor||b.war,true)
   }else if(v.tool==='cut'||v.tool==='move'){
    status=v.tool==='cut'?'Touche une route pour la retirer':'Touche le nouvel emplacement'
    controls=done
@@ -214,5 +232,5 @@ window.Province=(()=>{
    if(child.childNodes.length||old.childNodes.length)patch(old,child)
   })
  }
- return {enter,draw,action,input,touch}
+ return {enter,draw,action,input,touch,preview}
 })()

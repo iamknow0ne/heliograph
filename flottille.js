@@ -23,7 +23,7 @@ window.FleetUI=(()=>{
  help.insertAdjacentHTML('afterbegin','<b>Guerre de territoires</b><p>Les Braises rouges privilégient les chasseurs. Le Prisme violet construit des frégates et des corvettes. Leurs chantiers consomment le métal des systèmes qu’ils occupent. Touche une alerte pour suivre le combat.</p><p>Dans Défense, pose une batterie laser, un silo à missiles ou une Égide qui absorbe 45 % des dégâts dans son rayon. Quatre emplacements par orbite. Une flotte ennemie doit tenir huit secondes sans résistance pour reprendre la planète. Rive peut être pillée, mais reste ton port.</p><p>Automates règle la garnison minimale. Renforts envoie le surplus aux systèmes menacés. Recruter construit jusqu’à trois combattants de plus que la réserve et garde 110 métal. Patrouille organise une ronde locale ou une navette de deux bâtiments entre deux alliés. Tenir garde les vaisseaux choisis sur place.</p>')
  help.insertAdjacentHTML('afterbegin','<b>Galaxie · 384 systèmes</b><p>Ouvre Galaxie et choisis Frontière. Une sonde explore huit systèmes reliés à ta carte. Touche leur amas puis Entrer. Pour attaquer depuis Rive, choisis Envoyer, Galaxie, puis Cibler ici dans un secteur exploré. Les indépendants peuvent être conquis directement.</p><p>Dans Diplomatie, utilise les flèches pour changer de faction. Un don rapporte 15 de confiance. À 30, signe un accord. Ouvre Commerce pour relier ton port à une colonie ou à un partenaire. Les flèches changent la destination. Des cargaisons différentes et des systèmes riches rapportent davantage. Chaque arrivée chez un partenaire vaut 5 de confiance.</p><p>À 65, propose une alliance. Tes alliés envoient des renforts si leurs garnisons le permettent. Les combats bloquent le commerce. Déclarer la guerre annule les accords et permet de conquérir les mondes de la faction.</p>')
  help.insertAdjacentHTML('afterbegin','<b>Colonies et intendance</b><p>Sur Rive, touche Colonie. Choisis un quartier dans la vue 3D puis Améliorer. Chaque ville accueille 16 habitants. Les fermes les nourrissent, les mines extraient le minerai et les usines transforment deux minerais en un kit. Dans Population, libère des habitants avec −, puis affecte-les avec +. Active Auto pour déléguer.</p><p>Une fois une autre planète conquise, touche Coloniser. Le port disponible le plus proche doit avoir au moins 8 habitants et 24 vivres. Quatre personnes partent y fonder une ville et une ferme. Le réseau automatique dessert les colonies qui acceptent le partage. Il garde au départ 42 vivres, 30 minerais et 18 kits. Ouvre Fret pour choisir une ligne régulière et ses réserves ou faire migrer des habitants.</p><p>Flotte utilise deux kits pour douze tirs ou soins renforcés de 25 %. Quatre kits réduisent de 25 % le prix et la durée de construction d’un vaisseau. Une colonie occupée reste en sommeil jusqu’à sa libération.</p>')
- help.insertAdjacentHTML('afterbegin','<b>De la galaxie à la rue</b><p>Sélectionne un secteur exploré et rapproche-toi à la molette, avec + ou en écartant deux doigts. Sélectionne une planète, puis continue depuis l’orbite jusqu’au sol. Les mondes sans colonie se visitent en observation. Sur une colonie, glisse pour déplacer la vue, fais glisser avec le bouton droit ou Maj pour tourner. La cible recentre la caméra.</p><p>Choisis un bâtiment et touche le terrain libre. Le vert autorise la pose. Touche un édifice existant pour le déplacer ou le renforcer. Route se trace en glissant ou en touchant les points successifs. Les croisements forment des carrefours. Les bâtiments proches des routes se raccordent. Les sites sans liaison vers une ville fonctionnent à 40 %. Les camions verts transportent les vivres, les jaunes le minerai et les orange les kits.</p>')
+ help.insertAdjacentHTML('afterbegin','<b>De la galaxie à la rue</b><p>Sélectionne un secteur exploré et rapproche-toi à la molette, avec + ou en écartant deux doigts. Sélectionne une planète, puis continue depuis l’orbite jusqu’au sol. Les mondes sans colonie se visitent en observation. Sur une colonie, glisse pour déplacer la vue, fais glisser avec le bouton droit ou Maj pour tourner. La cible recentre la caméra.</p><p>Choisis un bâtiment et touche le terrain libre. Le vert autorise la pose. Sur écran tactile, touche à nouveau pour ajuster, puis confirme. Tourne avec deux doigts. La flèche en bas de la carte masque ou rétablit les commandes. Touche un édifice existant pour le déplacer ou le renforcer. Route se trace en glissant ou en touchant les points successifs. Les croisements forment des carrefours. Les bâtiments proches des routes se raccordent. Les sites sans liaison vers une ville fonctionnent à 40 %. Les camions verts transportent les vivres, les jaunes le minerai et les orange les kits.</p>')
  let streetCam=null,blend=null
  const SV=window.StreetView,R=window.Streets
  let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
@@ -117,11 +117,14 @@ window.FleetUI=(()=>{
   const a=streetGround(from),c=streetGround(to)
   v.anchor=null;SV.pan(v,a.x-c.x,a.z-c.z);v.streetCursor=null
  }
- function streetTap(p,hit='',origin=null){
+ function streetTap(p,hit='',origin=null,finger=false){
   if(!surface()||!streetCam||!b.owned||!b.colony)return
   const [type,str]=hit.split('-')
   const lot=R.plan(b.colony).lots.find(l=>type==='district'?l.k===+str:type==='lot'&&l.id===+str)
   if(origin&&v.tool==='road'){v.start=null;U.touch(s,v,streetGround(origin));if(!v.start)return}
+  if(finger&&(v.tool==='build'||v.tool==='move')){
+   U.preview(v,streetGround(p));return
+  }
   U.touch(s,v,streetGround(p),lot?.id)
   tone(480);save()
  }
@@ -323,13 +326,13 @@ window.FleetUI=(()=>{
  }
  function local(e){
   const r=map.getBoundingClientRect()
-  return {x:e.clientX-r.left,y:e.clientY-r.top}
+  return {x:e.clientX-r.left,y:e.clientY-r.top,touch:e.pointerType==='touch'}
  }
  function hit(p){
   let nearest=null,best=Infinity
   for(const u of b.units){
    const q=cam.project(u),d=hypot(q.x-p.x,q.y-p.y)
-   const r=max(17,q.ratio*A.stats[u.kind].r*1.16)
+   const r=max(p.touch?22:17,q.ratio*A.stats[u.kind].r*1.16)
    if(d<r&&d/(r+22)<best){nearest=u;best=d/(r+22)}
   }
   return nearest
@@ -391,7 +394,7 @@ window.FleetUI=(()=>{
   }
   if(!drag)return
   const u=drag.start
-  if(!drag.moved&&hypot(u.x-p.x,u.y-p.y)<6)return
+  if(!drag.moved&&hypot(u.x-p.x,u.y-p.y)<(p.touch?10:6))return
   drag.moved=true
   if(drag.pan||drag.button===2){pan(p.x-last.x,p.y-last.y);return}
   box.hidden=false

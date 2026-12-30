@@ -22,6 +22,16 @@ function verify(){
  assert.equal(p.lots.length,4)
  assert.equal(R.network(c).linked.size,3)
  assert(R.lanes(c,L.balance(s,home)).some(l=>l.kind==='food'))
+ const graph=R.network(c),size=p.roads.length
+ assert(R.road(home,pos(-.94,0),pos(-1.65,0)))
+ const segment=p.roads.at(-1),changed=R.network(c)
+ assert.notEqual(changed,graph)
+ assert(!R.undo(home,{...segment}))
+ assert(!R.undo({...home,war:true},segment))
+ assert(R.undo(home,segment))
+ assert(!R.undo(home,segment))
+ assert.notEqual(R.network(c),changed)
+ assert.equal(p.roads.length,size)
  const old=state(),before=n.metal
  assert(!L.build(s,home,1,pos(0,0)))
  assert(!L.build(s,home,2,p.lots[1]))

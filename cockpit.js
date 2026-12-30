@@ -48,7 +48,15 @@ window.Cockpit=(()=>{
    const k=+button.dataset.act.slice(4),label=button.textContent
    button.title=label;button.setAttribute('aria-label',label)
    const active=button.classList.contains('on')
-   if(active)button.setAttribute('aria-current','page')
+   if(active){
+    button.setAttribute('aria-current','page')
+    requestAnimationFrame(()=>{
+     if(!button.isConnected)return
+     const rail=button.closest('nav')
+     if(rail&&rail.scrollWidth>rail.clientWidth)
+      rail.scrollLeft=button.offsetLeft+(button.offsetWidth-rail.clientWidth)/2
+    })
+   }
    button.innerHTML=icon(tabs[k])+'<span>'+label+'</span>'
    if(label.includes('✦'))button.classList.add('dot')
   }

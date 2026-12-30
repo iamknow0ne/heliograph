@@ -172,6 +172,28 @@ window.Prism=function(canvas){
    outColor=vec4(globe(normalize(local),d,grazing,spec),1.);
    return;
   }
+  // Local coordinates keep patterns attached to the island during the descent.
+  if(extra.x< -4.5){
+   vec2 p=local.xz;
+   vec2 swell=field(vec3(p*15.,clock*.17));
+   vec2 wave=field(vec3(p*48.+swell*2.,clock*.32));
+   float glint=smoothstep(.72,.96,wave.x*.6+swell.y*.4);
+   float crest=1.-smoothstep(.0,.08,abs(wave.y-.54));
+   float foam=smoothstep(.724,.793,length(p)+.045*swell.x);
+   vec3 sea=color.rgb*(.76+.35*swell.x+.23*wave.x);
+   sea+=vec3(.31,.67,.73)*(.13*grazing+.32*crest*foam+.65*glint);
+   outColor=vec4(sea*(.63+.37*abs(n.y)),1.);return;
+  }
+  if(extra.x< -3.5){
+   vec2 p=local.xz;
+   vec2 patchwork=field(vec3(p*9.,7.1));
+   vec2 blades=field(vec3(p*65.+patchwork*3.,21.));
+   vec3 turf=mix(color.rgb*vec3(.72,.96,1.08),color.rgb*vec3(1.48,1.08,.72),
+                 smoothstep(.19,.87,patchwork.x*.75+.25*blades.y));
+   turf*=.79+.31*patchwork.y+.23*blades.x;
+   turf*=1.-.24*smoothstep(.89,1.,length(p));
+   outColor=vec4(turf*(.44+.56*abs(n.y)),1.);return;
+  }
   if(extra.x< -2.5){
    float ridge=field(local*6.2).x;
    vec3 shade=vec3(.11,.18,.32)+max(d,0.)*vec3(.97,.88,.79);
@@ -355,11 +377,11 @@ window.Prism=function(canvas){
   rock:(p,size,c,rot)=>mesh(rock,p,size,c,rot,0,0,-3),
   box:(p,size,c,rot,e)=>mesh(box,p,size,c,rot,e),
   ring:(p,r,b,c,rot,e)=>mesh(ring,p,[r,r,r],c,rot,e,b/r),
-  rod(a,b,r,c,e){
+  rod(a,b,r,c,e,seed=0){
    const d=b.map((v,i)=>v-a[i]),len=hypot(...d)
    if(len<1e-8)return
    const y=norm(d),x=norm(cross(y,Math.abs(y[0])<.9?[1,0,0]:[0,0,1]))
-   mesh(r>.04?plate:rod,a.map((v,i)=>v+d[i]/2),[r,len,r],c,null,e,0,0,[x,y,cross(x,y)])
+   mesh(r>.04?plate:rod,a.map((v,i)=>v+d[i]/2),[r,len,r],c,null,e,0,seed,[x,y,cross(x,y)])
   },
   point:(p,r,c,o=1)=>particle(p,r,c,o,1),
   glow:(p,r,c,o=1)=>particle(p,r,c,o,2),
