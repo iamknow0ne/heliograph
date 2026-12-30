@@ -81,6 +81,7 @@ window.Orbit=(()=>{
   else if(ground)go(1)
  }
  function open(state){
+  if(full)return
   sync(state);if(failed)return
   fold(false)
   back=document.activeElement;full=true;observer.hidden=false;previous=0
@@ -88,8 +89,10 @@ window.Orbit=(()=>{
   document.body.append(observer);document.body.classList.add('scoping')
   for(const node of document.querySelectorAll('body>main,body>header'))node.inert=true
   el('[data-lens=close]').focus({preventScroll:true})
+  window.Helm.mount()
  }
  function close(){
+  window.Helm.unmount()
   full=false;hands.clear();drag=null
   observer.classList.remove('scope-full');observer.setAttribute('role','region');observer.removeAttribute('aria-modal')
   glass.append(observer);document.body.classList.remove('scoping')
@@ -125,7 +128,7 @@ window.Orbit=(()=>{
  function order(cmd){
   const [type,str]=cmd.split('-'),k=+str
   if(type==='battle'){window.FleetUI.enter(game,true);return}
-  if(type==='panel'){if(full)close();interact('tab-'+k);return}
+  if(type==='panel'){if(window.Helm.active())return window.Helm.visit(k);if(full)close();interact('tab-'+k);return}
   if(type==='land'){landView(game,k);return}
   if(type==='lift'){go(1);return}
   if(type==='front'){go(maximum,true);return}
@@ -370,6 +373,12 @@ window.Orbit=(()=>{
  }
  function controls(s){
   const ctx=context(),v=window.FleetUI.active()?{name:'',detail:'',buttons:[]}:menu(s,ctx)
+  if(window.Helm.active()&&!window.FleetUI.active()&&ctx.pick&&!units.length&&!ground){
+   const kind=ctx.pick.key.split('-')[0]
+   const dest=({buy:0,core:10,service:10,city:7,line:12,order:12,ship:4,node:4})[kind]
+   if(dest!==undefined&&window.Helm.available(dest)&&v.buttons.length<5&&!v.buttons.some(b=>b.cmd==='panel-'+dest))
+    v.buttons.splice(v.buttons.length-1,0,{cmd:'panel-'+dest,icon:'settings',label:'',hint:'Gérer · '+v.name})
+  }
   meta.firstElementChild.textContent=v.name
   meta.lastElementChild.textContent=v.detail;meta.title=v.detail
   const sig=v.buttons.map(a=>a.cmd).join('|')

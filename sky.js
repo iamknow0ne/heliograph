@@ -202,7 +202,7 @@ function closePage(){
 function show(title,html,locked=false){
  held=false;
  page.innerHTML='<div class="row"><h1>'+title+'</h1>'+(locked?'':btn('close','Fermer'))+'</div>'+html;
- if(!modal.open)modal.showModal();modal.scrollTop=0
+ if(!modal.open)modal.showModal();modal.scrollTop=0;page.scrollTop=0
 }
 function checkpoint(){
  const p=s.pending;
@@ -255,6 +255,7 @@ function interact(action){
  if(a==='battle'||a==='defend'){
   held=false
   if(tab===9)interact('tab-0')
+  window.Helm.hide()
   window.FleetUI.enter(s,a==='defend');return
  }
  if(a==='orbit'){held=false;window.Orbit.open(s);return}
@@ -282,7 +283,7 @@ function interact(action){
   }
   case 'buy':if(buyUnit(s,i,bulk))pulse=.45;force=false;break;
   case 'bulk':bulk=bulk===1?10:bulk===10?650:1;break;
-  case 'tab':if(i===12&&!X.on(s))return;window.Orbit.panel(s,i);tab=i;deck='map';room=0;exPage=0;break;
+  case 'tab':if(i===12&&!X.on(s))return;if(!window.Helm.active())window.Orbit.panel(s,i);tab=i;deck='map';room=0;exPage=0;break;
   case 'xpage':exPage=i;break;
   case 'ex':{
    if(!X.act(s,action.slice(3)))return
@@ -329,6 +330,7 @@ function interact(action){
   default:if(!newCommand(action,a,i))return
  }
  checkpoint();tone(a==='jump'?890:560);render(force);save();
+ if(window.Helm.active()){window.Helm.after(a);return}
  if(!modal.open&&(a==='deck'||a==='return'||(a==='tab'&&(i===9||i===12))||a==='beyond'))window.scrollTo(0,0)
  if(!modal.open&&(a==='xpage'||a==='tab'&&i===12)&&window.innerWidth<761)$('.exNav')?.scrollIntoView({block:'start'});
  if(!modal.open&&a==='tab'&&window.innerWidth<761)$('nav')?.scrollIntoView({block:'start'})
@@ -363,7 +365,7 @@ function frame(ms){
   if(s.navy.refresh){delete s.navy.refresh;render(true);save()}
  }
  if(held&&!modal.open)hit();
- if(ms-refreshed>115){render();refreshed=ms}
+ if(ms-refreshed>115){render();window.Helm.refresh();refreshed=ms}
  if(now-saved>5000)save();
  pulse=Math.max(0,pulse-dt*1.65);
  if(!window.Orbit.frame(s,ms,tab)&&ms-frameAt>(reduce?220:32)){
@@ -381,5 +383,5 @@ if(X.on(s)&&s.lastTab!==9)tab=12;
 else if(s.voyage.job||s.voyage.prize||s.voyage.ritual||V.free(s)&&s.lastTab===9)tab=9;
 else if(s.phase>=3)tab=10;
 document.querySelector('header [data-act=battle]').insertAdjacentHTML('afterbegin',window.Cockpit.icon('fleet'))
-window.Cockpit.bind();render();checkpoint();requestAnimationFrame(frame);
+window.Cockpit.bind();render();window.Helm.restore();checkpoint();requestAnimationFrame(frame);
 if(!saveOK)toast('Sauvegarde indisponible dans ce navigateur.')

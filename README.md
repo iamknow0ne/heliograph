@@ -4,6 +4,17 @@
 
 Un seul point lumineux derrière du verre. Touche **Capter** ou maintiens Espace. Le journal garde les indices de ta traversée.
 
+## Tout piloter en plein écran sur téléphone
+
+Touche les quatre flèches dorées pour installer le poste de commandement sur toute la fenêtre. La barre reste en bas en portrait et à gauche en paysage. La carte et la simulation restent actives pendant la gestion. Touche une station pour ses actions locales et sa commande de gestion, quand elle est disponible.
+
+- **Gestion** rassemble les postes débloqués, le journal et les réglages. Sur les navigateurs compatibles, **Plein écran** masque aussi les barres du navigateur.
+- **Objectif** affiche les stocks, les besoins du chapitre, les décisions et les options de départ. Le point doré indique qu’un passage est prêt.
+- **Capter** fonctionne aussi en maintenant le bouton. **Automates** regroupe les règles, les budgets et les raccourcis vers l’industrie dès leur déblocage.
+- **Flotte** reprend le commandement spatial. Ferme un panneau avec sa croix pour retrouver ta position sur la carte.
+
+Utilise les flèches de page pour parcourir les listes longues. Le bouton d’agrandissement du panneau donne plus de place aux missions. La croix de la carte rend la disposition classique. Le mode de jeu reste en mémoire si tu recharges le même onglet.
+
 ## Sur téléphone
 
 Dans **Flotte**, la flèche sous le zoom masque les commandes et les réaffiche. Tourne le téléphone pour placer les commandes à droite. En surface, glisse pour te déplacer, pince pour zoomer ou tourne deux doigts pour pivoter. Le viseur recentre la ville.

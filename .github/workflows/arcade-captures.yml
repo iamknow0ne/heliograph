@@ -20,7 +20,7 @@ jobs:
   capture:
     if: github.repository == 'iamknow0ne/heliograph' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 23
     permissions: {actions: read}
     steps:
       - name: Prepare isolated browser
@@ -654,13 +654,35 @@ jobs:
            await m.waitForFunction(()=>s.a[0]>0)
            await m.reload()
            await m.waitForFunction(()=>s.a[0]>0)
+           const helm=key=>m.locator('#helm [data-helm="'+key+'"]:visible').tap()
+           const fits=async label=>assert(await m.evaluate(()=>{
+            const root=document.documentElement,dock=document.querySelector('.helm-dock').getBoundingClientRect()
+            const map=document.querySelector('#telescope canvas').getBoundingClientRect(),box=document.querySelector('#helm-content')
+            const ok=Helm.active()&&Orbit.active()&&root.scrollWidth<=innerWidth+2&&root.scrollHeight<=innerHeight+2&&
+             scrollY===0&&map.height>145&&map.width>190&&dock.bottom<=innerHeight+1&&dock.right<=innerWidth+1&&
+             box.scrollWidth<=box.clientWidth+3
+            if(!ok)console.error('Fit',innerWidth,innerHeight,root.scrollHeight,scrollY,map.width,map.height,dock.bottom,box.scrollWidth,box.clientWidth)
+            return ok
+           }),label)
+           await m.locator('[data-lens=expand]').tap()
+           await m.waitForSelector('body.at-helm #helm #fire')
+           await m.locator('#fire').tap()
+           await m.reload()
+           await m.waitForSelector('body.at-helm #telescope[data-ready=true]')
+           await fits('fullscreen restore')
            await m.evaluate(()=>{s.a[0]=100;s.total=100;render(true)})
+           await helm('goal')
+           await fits('objective')
            await m.locator('[data-act=jump]').tap()
            await m.locator('[data-act=choose-1]').tap()
            await m.locator('[data-act^="pick-"]').first().tap()
            await m.locator('[data-act=game-0]').tap()
            await m.locator('#game button').first().waitFor()
            await m.locator('[data-act=close]').first().tap()
+           await fits('fullscreen minigame')
+           await helm('hide')
+           await m.locator('[data-lens=close]').tap()
+           assert(await m.evaluate(()=>!Helm.active()&&!!document.querySelector('#console #fire')&&!!document.querySelector('main>#work')))
            await m.evaluate(()=>{s=begin({wins:1});tab=0;render(true)})
            await m.locator('[data-act=skip]').tap()
            await m.locator('[data-act=catchup]').tap()
@@ -714,7 +736,48 @@ jobs:
            await m.locator('[data-lens=go1]').tap()
            await m.waitForFunction(()=>document.querySelector('#telescope').dataset.level==='1')
            await m.locator('[data-lens=tags]').tap()
+           await phoneShot('helm')
+           await fits('flight deck')
+           await helm('menu')
+           await phoneShot('management')
+           await fits('management')
+           await helm('tab-13')
+           await fits('lineages')
+           await helm('auto')
+           await m.waitForSelector('#helm [data-act=core-all]')
+           await m.locator('#helm [data-act=core-all]').tap()
+           assert(await m.evaluate(()=>activeRules(s)>0))
+           await m.locator('#helm [data-act=core-pause]').tap()
+           assert(await m.evaluate(()=>s.core.paused))
+           await helm('next')
+           await m.waitForFunction(()=>document.querySelector('#helm-content').scrollTop>0)
+           await helm('prev')
+           await helm('size')
+           await m.setViewportSize({width:844,height:390})
+           await phoneShot('automation')
+           await fits('landscape automation')
+           await helm('ex-4')
+           await m.waitForSelector('[data-act=ex-add]')
+           await fits('rule editor')
+           await helm('hide')
+           assert(await m.evaluate(()=>document.querySelector('#telescope').dataset.level==='1'))
+           await helm('fleet')
+           await m.waitForSelector('#telescope[data-zoom=orbit]')
+           await m.locator('[data-war=surface]').tap()
+           await m.waitForSelector('#telescope[data-zoom=surface][data-transition=still]')
+           await fits('landscape 3D colony')
+           await helm('menu')
+           await helm('tab-0')
+           await helm('hide')
+           assert(await m.evaluate(()=>document.querySelector('#telescope').dataset.zoom==='surface'))
+           await m.setViewportSize({width:390,height:844})
+           await helm('menu')
+           await helm('tab-9')
+           await m.locator('#helm [data-act=deck-1]').tap()
+           await fits('archipelago in 3D')
+           await helm('hide')
            await m.locator('[data-lens=close]').tap()
+           console.log('Fullscreen restore, progression, management, rooms, automation, paging, surface continuity and archipelagos passed')
            const moves=['cell-0','buy0','d0','dig8','hint','q0','p0']
            for(let k=0;k<moves.length;k++){
             await m.evaluate(k=>{
@@ -756,7 +819,7 @@ jobs:
                       assert max(delta.mean)>1.5, 'Duplicate scene'
                   samples.append(reduced)
                   img.save(f'gallery/{i}.webp',quality=87,method=5)
-          for name in ['phone','landscape','beacon']:
+          for name in ['phone','landscape','beacon','helm','management','automation']:
               with Image.open(f'stills/{name}.jpg') as img:
                   assert max(ImageStat.Stat(img.convert('RGB').resize((48,48))).stddev)>10
                   img.thumbnail((1266,1266), Image.Resampling.LANCZOS)
@@ -796,7 +859,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/arcade-screens
             git merge --ff-only FETCH_HEAD
           fi
-          for n in 1 2 3 4 phone landscape beacon; do
+          for n in 1 2 3 4 phone landscape beacon helm management automation; do
             test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
             test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
             cp "../gallery/$n.webp" "$n.webp"

@@ -278,7 +278,7 @@ window.FleetUI=(()=>{
   }else U.input(v,key,i)
  })
  window.addEventListener('keydown',e=>{
-  if(!shown||root.hidden||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return
+  if(root.inert||!shown||root.hidden||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,select'))return
   const k=e.key.toLowerCase()
   if(k==='escape'){
    if(!help.hidden)help.hidden=true
