@@ -1,0 +1,86 @@
+/* Same action keys and camera in both orientations. Reserve the command
+   area so a tap on a ship doesn't move the entire battle underneath it. */
+body.at-helm #telescope.in-atlas .touch-deck{
+ --accent:#80eed5;--wash:#113836;--edge:#427f77;
+ height:min(304px,42dvh);max-height:47dvh;grid-template-rows:auto auto auto;
+ padding:9px 10px 12px;gap:7px;overflow-anchor:none;
+ background:radial-gradient(ellipse at 0 0,var(--wash),transparent 64%),linear-gradient(130deg,#0b1e2c,#081321);
+ border-color:var(--edge);scroll-padding:8px;
+}
+body.at-helm #telescope .touch-deck[data-tone=gold]{--accent:#ffda8e;--wash:#352c20;--edge:#947249}
+body.at-helm #telescope .touch-deck[data-tone=blue]{--accent:#9ad5ff;--wash:#122e48;--edge:#426894}
+body.at-helm #telescope .touch-deck[data-tone=violet]{--accent:#d2b5ff;--wash:#302045;--edge:#80649c}
+body.at-helm #telescope .touch-deck[data-tone=red]{--accent:#ffa48b;--wash:#42222b;--edge:#ab5950}
+body.at-helm #telescope.in-atlas .touch-deck .nav-info{position:relative;display:block;padding:1px 51px 0 1px;min-height:47px;text-align:left}
+.touch-deck .nav-caption{display:flex;align-items:center;gap:7px;color:var(--accent);font:bold 17px/1.2 SG}
+.touch-deck .nav-caption b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.touch-deck .nav-caption .glyph{width:21px;height:21px;flex:none}
+body.at-helm #telescope .touch-deck .nav-info strong{margin-left:auto;font:12px Plex;color:#ffdc94}
+body.at-helm #telescope .touch-deck .nav-info small{display:block;color:#cedfe9;text-align:left;font:13px/1.25 SG;margin-top:5px}
+body.at-helm #telescope .touch-deck .nav-info button{position:absolute;right:0;top:0;width:44px;height:44px;background:#0e2230;border-color:#40617b}
+body.at-helm #telescope .touch-deck .nav-info button.chosen{color:#ffdc94;background:#362c20;border-color:#b28038}
+body.at-helm #telescope .touch-deck .nav-row:not(:empty){display:flex;align-items:stretch;gap:5px;flex-wrap:wrap}
+body.at-helm #telescope .touch-deck .nav-row:has([data-war=view-world][aria-pressed]):has([data-war=view-links]){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(18%,1fr));border-bottom:1px solid #335065;padding-bottom:6px
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button:is([data-war],[data-order]){
+ min-height:46px;min-width:0;max-width:none;flex:1 0 28%;padding:5px 3px;gap:4px;
+ border-radius:10px;font-size:13px;white-space:normal;overflow-wrap:anywhere;line-height:1.13
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button[data-war] .glyph{display:block;width:18px;height:18px;flex:none}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button span:not(:empty){font:13px/1.15 SG;display:inline}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button:has(span:empty){flex:0 0 44px}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row:has([data-war=view-links]) button[data-war]{
+ flex-direction:column;gap:3px;background:transparent;color:#bfd0de;border-color:transparent;box-shadow:none;padding-block:4px
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button[data-war].current{
+ color:var(--accent);background:var(--wash);border-color:var(--edge)
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button[data-war=dispatch]:enabled{
+ color:#061626;background:var(--accent);border-color:transparent
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button:is([data-war^=build-],[data-war^=cancel-],[data-war^=fort-],[data-war^=unit-],[data-war^=dest-]){
+ flex:1 0 45%;padding-inline:6px;justify-content:flex-start
+}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button[data-war^=cancel-]{flex:1 0 45%}
+body.at-helm #telescope.in-atlas .touch-deck .nav-row button[data-war^=cancel-] span{font-size:12px}
+body.at-helm #telescope .touch-deck .nav-row button:active{filter:brightness(1.4)}
+@media(orientation:landscape) and (max-height:600px){
+ body.at-helm #telescope.scope-full.in-atlas .nav-deck.touch-deck{height:100%;padding:8px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-height:600px){
+ body.at-helm #telescope.in-atlas .touch-deck .nav-row button span:not(:empty){font-size:12px}
+ body.at-helm #telescope.in-atlas .touch-deck .nav-row button:is([data-war],[data-order]){gap:3px;min-height:44px}
+ body.at-helm #telescope .touch-deck .nav-caption{font-size:15px;gap:4px}
+ body.at-helm #telescope .touch-deck .nav-info strong{font-size:11px}
+}
+/* Navigation within the management sheets. */
+#helm-related{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #335065}
+#helm-related p{display:flex;align-items:center;margin:0 0 9px;gap:8px;font:14px/1.3 SG;color:#c5dceb}
+#helm-related div{display:flex;gap:6px}
+#helm-related button{display:flex;flex:1;align-items:center;justify-content:center;min-height:44px;min-width:0;gap:6px;padding:4px;
+ background:#10273a;border:1px solid #355367;border-radius:10px;color:#cce5f6;font:13px/1.15 SG}
+#helm-related button:first-child{color:#8fedda;border-color:#427f77;background:#123333}
+#helm-related span{min-width:0;overflow-wrap:anywhere}
+#helm-related .glyph{width:18px;height:18px;flex:none;color:#91e6da}
+#helm-related p .glyph{color:#ffdc94;width:21px;height:21px}
+#helm-content #pane :is(article,details){border-color:#314c60;border-radius:12px}
+#helm-content #pane article{background:linear-gradient(115deg,#11263592,#0b192a99)}
+#helm-content #pane summary{display:list-item;padding-block:12px;min-height:44px}
+#helm-content #pane :is(.row,.wide,.tool,.houses) button,#helm-content #pane button:is(.wide,.tool){min-height:44px}
+#helm-content #pane small{line-height:1.35}
+@media(max-width:365px){
+ #helm-related button{flex-direction:column;gap:3px;font-size:12px}
+}
+body.at-helm .helm-field.over-chart:not(.side){margin-top:-55px}
+body.at-helm #telescope.in-atlas .touch-deck:is([data-context=dispatch],[data-context=flight],[data-context=settle],[data-context=dock]:not(:has([data-war=build-0]))){height:auto;min-height:165px}
+body.at-helm #telescope.in-atlas .touch-deck[data-context=send] .nav-row button[data-war^=dest-]{flex-basis:30%;justify-content:center}
+body.at-helm #telescope.in-atlas .touch-deck[data-context=send] .nav-row button[data-war^=dest-] span{font-size:12px}
+body.at-helm #telescope .province .lot-card{padding:9px;border-radius:12px;border:1px solid #407767;background:linear-gradient(120deg,#143637,#0f2534)}
+body.at-helm #telescope .province .lot-card>div{display:flex;align-items:center;gap:8px;color:#99f2d6}
+body.at-helm #telescope .province .lot-card>div:first-child .glyph{width:22px;height:22px}
+body.at-helm #telescope .province .lot-card b{flex:1;font:bold 16px SG}
+body.at-helm #telescope .province .lot-card small{display:block;color:#dae9f4;font:13px/1.35 SG;margin:3px 0}
+body.at-helm #telescope .province .lot-card>div:last-child{margin-top:9px}
+body.at-helm #telescope .province .lot-card>div:last-child button{flex:1;min-height:44px}
+body.at-helm #telescope .province .lot-card [data-civic=raise]{background:#194740;border-color:#509d88;color:#afffe5}

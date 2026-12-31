@@ -27,6 +27,13 @@ Touche les quatre flèches dorées pour installer le poste de commandement sur t
 
 Utilise les flèches de page pour parcourir les listes longues. Le bouton d’agrandissement du panneau donne plus de place aux missions. La croix de la carte rend la disposition classique. Le mode de jeu reste en mémoire si tu recharges le même onglet.
 
+### Commander depuis la carte 3D
+
+- **Atlas → planète** ouvre les actions locales. **Bâtir**, **Population** et **Fret** ouvrent directement le bon quartier de gestion. Au sol, touche un bâtiment pour voir son raccordement, le déplacer ou le renforcer.
+- **Escadre → Sélection** permet de choisir les unités une à une ou par classe. Touche le terrain pour te déplacer, une cible pour attaquer. Le **Chantier** produit et répare les vaisseaux. Une commande en file peut être annulée.
+- **Envoyer** affiche les destinations. Touche une planète, vérifie le trajet et confirme avec **Attaquer** ou **Renforcer**. Dans l’autre sens, touche une cible, puis **Mobiliser** et choisis le port de départ. Le bouton de lecture reprend la simulation si les flottes sont en pause.
+- **Plus** donne accès aux autres actions disponibles pour le système. Les écrans de gestion proposent des raccourcis associés. Le bouton portant le nom de la planète ferme le panneau sans déplacer la caméra.
+
 ## Sur téléphone
 
 Dans **Flotte**, la flèche sous le zoom masque les commandes et les réaffiche. Tourne le téléphone pour placer les commandes à droite. En surface, glisse pour te déplacer, pince pour zoomer ou tourne deux doigts pour pivoter. Le viseur recentre la ville.

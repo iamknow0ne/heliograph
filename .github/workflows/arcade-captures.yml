@@ -59,6 +59,63 @@ jobs:
            const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})
            try{
            require('node:fs').mkdirSync('stills',{recursive:true})
+           // Disposable phone save. All orders below originate from the live 3D view.
+           {
+            const phone=await create(b,true)
+            const tap=css=>phone.locator(css+':visible').first().tap()
+            const key=cmd=>tap('[data-helm="'+cmd+'"]')
+            const order=cmd=>tap('.nav-deck [data-war="'+cmd+'"]')
+            const frame=zoom=>phone.waitForSelector('#telescope[data-zoom="'+zoom+'"][data-transition=still]')
+            const shot=async n=>{
+             await phone.waitForTimeout(380)
+             assert(await phone.evaluate(()=>{
+              const el=document.querySelector('#telescope[data-zoom=surface] .province')||document.querySelector('.nav-deck')
+              return el.scrollWidth<=el.clientWidth+2&&document.documentElement.scrollWidth<=innerWidth+2&&!scrollY
+             }),'Touch panel overflow '+n)
+             await phone.screenshot({path:'stills/'+n+'.jpg',quality:90})
+            }
+            const point=async selector=>{
+             const [x,y]=await phone.locator(selector).evaluate(el=>{
+              const r=el.getBoundingClientRect()
+              return [r.x,r.y]
+             })
+             await phone.touchscreen.tap(x,y)
+            }
+            await phone.waitForSelector('#glass #telescope[data-ready=true]')
+            await phone.evaluate(()=>{
+             s=begin({wins:1,endings:[4]},381);resumeVoyage(s)
+             s.core.generations=3;tab=10
+             const n=Navy.init(s);n.metal=2400;n.paused=true;render(true)
+            })
+            await tap('[data-act=orbit]');await key('fleet');await frame('orbit')
+            await shot('planet')
+            await point('[data-vessel="3"]')
+            await phone.waitForSelector('.nav-deck[data-context=squad]')
+            await shot('squad')
+            await order('view-roster');await order('unit-2')
+            assert.equal(await phone.locator('.nav-deck [data-war^=unit-][aria-pressed=true]').count(),2)
+            await order('view-squad');await order('send');await frame('atlas')
+            await point('[data-pick="ship-0"]')
+            await phone.waitForSelector('.nav-deck[data-context=dispatch]')
+            await shot('dispatch')
+            assert(await phone.evaluate(()=>!s.navy.flights.length))
+            await order('returnport');await frame('orbit');await order('view-world')
+            await order('civic-1');await frame('surface')
+            await phone.waitForSelector('[data-civic=tab-1].chosen')
+            await tap('[data-civic=tab-0]')
+            await point('[data-pick=district-1]')
+            await phone.waitForSelector('.lot-card')
+            await shot('building')
+            await key('auto');await key('resume-map')
+            await phone.waitForSelector('.lot-card')
+            await tap('[data-civic=orbit]');await frame('orbit')
+            await order('wide');await frame('atlas')
+            await point('[data-pick="ship-0"]')
+            await order('view-ports');await order('mobilize-0');await order('dispatch')
+            await phone.waitForFunction(()=>s.navy.flights.length===1&&s.navy.flights[0].to===1)
+            await phone.close()
+            console.log('3D planet, ship roster, departure confirmation, district and selection restore passed')
+           }
            {
            const phone=await create(b,true)
            const tap=css=>phone.locator(css+':visible').first().tap()
@@ -965,7 +1022,7 @@ jobs:
                       assert max(delta.mean)>1.5, 'Duplicate scene'
                   samples.append(reduced)
                   img.save(f'gallery/{i}.webp',quality=87,method=5)
-          for name in ['phone','landscape','beacon','helm','management','automation','confluence','guide','command','shortcuts','stocks']:
+          for name in ['phone','landscape','beacon','helm','management','automation','confluence','guide','command','shortcuts','stocks','planet','squad','dispatch','building']:
               with Image.open(f'stills/{name}.jpg') as img:
                   assert max(ImageStat.Stat(img.convert('RGB').resize((48,48))).stddev)>10
                   img.thumbnail((1266,1266), Image.Resampling.LANCZOS)
@@ -1005,7 +1062,7 @@ jobs:
             git fetch --depth=1 origin refs/heads/arcade-screens
             git merge --ff-only FETCH_HEAD
           fi
-          for n in 1 2 3 4 phone landscape beacon helm management automation confluence guide command shortcuts stocks; do
+          for n in 1 2 3 4 phone landscape beacon helm management automation confluence guide command shortcuts stocks planet squad dispatch building; do
             test -f "../gallery/$n.webp" && test ! -L "../gallery/$n.webp"
             test "$(stat -c %s "../gallery/$n.webp")" -lt 2000000
             cp "../gallery/$n.webp" "$n.webp"

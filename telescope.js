@@ -384,6 +384,13 @@ window.Orbit=(()=>{
    if(dest!==undefined&&window.Helm.available(dest)&&v.buttons.length<5&&!v.buttons.some(b=>b.cmd==='panel-'+dest))
     v.buttons.splice(v.buttons.length-1,0,{cmd:'panel-'+dest,icon:'settings',label:'',hint:'Gérer · '+v.name})
   }
+  if(window.Helm.active()){
+   for(const a of v.buttons)if(!a.label){
+    const [cmd,arg]=a.cmd.split('-')
+    a.label=cmd==='place'?(+arg?tiles[+arg][0]:'Retirer'):cmd==='panel'?'Gérer':
+     cmd==='assign'?perks[+arg]:({lift:'Orbite',clear:'Retour',fleet:'Drones',capture:'Capter'})[cmd]||''
+   }
+  }
   meta.firstElementChild.textContent=v.name
   meta.lastElementChild.textContent=v.detail;meta.title=v.detail
   const sig=v.buttons.map(a=>a.cmd).join('|')
@@ -478,5 +485,5 @@ window.Orbit=(()=>{
    return true
   }catch(e){failure(e);return false}
  }
- return {open,close,active,frame,limit,panel,atlas}
+ return {open,close,active,frame,limit,panel,atlas,fold}
 })()

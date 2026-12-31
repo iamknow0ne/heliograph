@@ -29,6 +29,38 @@ window.FleetUI=(()=>{
  let s,n,b,v,cam,shown=false,depth=0,aim=0,lastTap={},drag,stamp=0,notice='',layout='',feedKey='',lastSound=0
  const badges=new Map(),hands=new Map()
  const active=()=>shown
+ const handheld=()=>window.Helm.active()
+ // View state only. Don't attach pending orders or navigation to a saved system.
+ let page='world',destination=null,lastContext=''
+ function reveal(next){
+  page=next;destination=null
+  if(handheld()){
+   window.Orbit.fold(false)
+   deck.scrollTop=0
+  }
+ }
+ function context(){
+  if(!shown||!v||v.galactic||v.cosmic||v.sending)return null
+  return {index:v.index,name:N.name(v.index),owned:b.owned,colony:b.owned&&!!b.colony,surface:!!v.surface}
+ }
+ function inspect(next){
+  reveal(next)
+  v.ops='';v.asset=0;v.place=0;v.yard=false;v.mode='move'
+  if(next==='squad'||next==='roster'){
+   if(!picked().length)select(A.ships(b,0).map(u=>u.id),true)
+   aim=1
+  }
+ }
+ function fleet(state){
+  if(!context()||(!b.owned&&!picked().length)||s!==state)return enter(state)
+  if(v.surface)action('orbit')
+  inspect('squad')
+ }
+ function issue(i){
+  if(i==null||!b.owned)return
+  if(!N.send(s,v.index,i,v.selected)){feedback('Vérifie la capacité, la destination et les unités de combat');return}
+  v.sending=false;focus(i);aim=0;save();tone(620)
+ }
  function feedback(text){stamp=performance.now()+2400;notice=text}
  function sync(state){
   if(s===state)return
@@ -36,6 +68,7 @@ window.FleetUI=(()=>{
   focus(0)
  }
  function focus(i){
+  reveal('world')
   if(v)v.cosmic=false
   blend=null;streetCam=null
   if(b&&b===N.field(s,i)&&v){
@@ -45,6 +78,7 @@ window.FleetUI=(()=>{
   v={index:i,region:i>>3,galactic:false,panel:'',x:0,z:0,zoom:1,clock:0,join:true,selected:A.ships(b,0).map(u=>u.id),mode:'move',groups:[[],[],[]],yard:false,hover:-1}
  }
  function leave(){
+  destination=null;lastContext=''
   blend=null;streetCam=null;shown=false;cam=null;depth=aim=0;drag=null;hands.clear();box.hidden=true
   if(v){v.cosmic=false;v.surface=false;v.galactic=false;v.region=v.index>>3;v.panel='';v.ops='';v.place=0;v.sending=false;v.x=v.z=0;v.zoom=1}
   root.classList.remove('in-atlas','near-orbit','drafting','street-close')
@@ -64,6 +98,16 @@ window.FleetUI=(()=>{
   save()
  }
  function locate(state,target){
+  if(handheld()&&s===state&&!state.pending&&context()){
+   if(target==='cities'&&b.owned&&b.colony){
+    window.Orbit.fold(false)
+    if(!v.surface)action('surface')
+    return
+   }
+   if((target==='trade'||target==='diplomacy')&&!v.surface){
+    window.Orbit.fold(false);action(target==='trade'?'commerce':'diplomacy');return
+   }
+  }
   enter(state)
   if(!v||state.pending)return
   const orbit=target.startsWith('orbit-'),index=orbit?+target.slice(6):target==='colonize'?N.systems(s).find(x=>x.owned&&!x.colony&&!x.war&&!L.bound(s,x.index))?.index:0
@@ -83,6 +127,7 @@ window.FleetUI=(()=>{
   else if(target==='frontier')action('frontier')
  }
  function galaxy(){
+  destination=null
   v.cosmic=false
   blend=v.galactic?null:{outer:true,k:0,sign:1}
   aim=depth=0;center();v.surface=false;v.galactic=true;v.ops='';v.panel='';v.place=0;v.mode='move';stamp=0
@@ -106,28 +151,44 @@ window.FleetUI=(()=>{
   if(v.surface){
    if(b.owned&&b.colony&&['district','lot'].includes(type)){
     const lot=R.plan(b.colony).lots.find(l=>type==='lot'?l.id===+str:l.k===+str)
-    if(lot){U.action(s,v,'lot-'+lot.id);tone(460)}
+    if(lot){if(handheld())window.Orbit.fold(false);U.action(s,v,'lot-'+lot.id);tone(460)}
    }
    return true
   }
   if(type==='region'){
+   if(handheld())window.Orbit.fold(false)
    if(!v.panel&&v.region===+str&&G.known(s,+str))visit()
    else C.select(s,v,+str)
    return true
   }
   if(type==='convoy'){
    const f=[...n.flights,...n.hostiles].find(x=>x.id===+str)
-   if(f){focus(f.to);aim=1}
+   if(f){
+    if(handheld()&&v.sending){destination=f.to;window.Orbit.fold(false);return true}
+    focus(f.to);aim=1
+    if(handheld()){v.sending=false;v.flight=f.id;reveal('flight')}
+   }
    return true
   }
   if(!['home','ship','node','star'].includes(type))return false
   const i=type==='home'?0:type==='star'?+str:+str+1
   if(!N.field(s,i))return true
+  if(handheld()){
+   if(v.sending){
+    window.Orbit.fold(false)
+    if(i!==v.index){destination=i;deck.scrollTop=0}
+    else feedback('Choisis un autre système')
+   }else{
+    if(i!==v.index){focus(i);aim=0}
+    else if(page==='world'&&!v.ops)aim=1
+    inspect('world')
+   }
+   return true
+  }
   if(v.sending||quick&&i!==v.index&&b.owned&&v.selected.length){
    const target=N.field(s,i)
    if(!target.owned&&!G.hostile(s,target.faction)){feedback('Paix avec '+D.names[target.faction]+' · consulte Diplomatie');return true}
-   if(!N.send(s,v.index,i,v.selected)){feedback('Vérifie la capacité, la destination et les unités de combat');return true}
-   v.sending=false;focus(i);aim=0;save();tone(620)
+   issue(i)
   }else if(v.index===i)aim=1
   else {focus(i);aim=0}
   return type==='star'
@@ -154,6 +215,7 @@ window.FleetUI=(()=>{
    U.preview(v,streetGround(p));return
   }
   U.touch(s,v,streetGround(p),lot?.id)
+  if(handheld()&&v.lot&&!v.tool)window.Orbit.fold(false)
   tone(480);save()
  }
  function streetDrag(p,start){
@@ -239,11 +301,32 @@ window.FleetUI=(()=>{
  }
  function action(cmd){
   const [key,u]=cmd.split('-'),k=+u
+  if(key==='view'){if(page==='roster'&&u==='squad'&&!picked().length)return;inspect(u);return}
+  if(key==='mobilize'){
+   const port=N.field(s,k),target=v.index
+   if(!port?.owned||!N.count(port)||k===target)return
+   focus(k);v.sending=true;v.region=target>>3;destination=target;aim=0
+   return
+  }
+  if(key==='class'){
+   select(A.ships(b,0).filter(o=>o.kind===k).map(o=>o.id));inspect('squad');return
+  }
+  if(key==='unit'){
+   select(v.selected.includes(k)?v.selected.filter(id=>id!==k):v.selected.concat(k));return
+  }
+  if(cmd==='review'){destination=null;return}
+  if(cmd==='dispatch'){issue(destination);return}
+  if(cmd==='returnport'){v.sending=false;focus(v.index);aim=1;inspect('squad');return}
+  if(cmd==='rally'){select([]);v.yard=true;aim=1;return}
+  if(key==='civic'){action('surface');U.action(s,v,'tab-'+k);return}
+  if(key==='manage'){window.Helm.visit(k);return}
+  if(key==='legacy'){window.Compass.open(u,v.index);return}
   if(cmd==='network'){locate(s,'map');return}
   if(cmd==='works'){window.Compass.open('works',v.index);return}
   if(cmd==='roadmap'){window.Compass.open('road');return}
   if(cmd==='passage'){window.Compass.open('network');return}
   if(cmd==='surface'){
+   reveal('world')
    blend={outer:false,k:0,sign:1}
    v.sending=false;v.ops='';v.place=0;v.mode='move';v.yard=false;center();U.enter(s,v);depth=aim=1
   }
@@ -278,14 +361,14 @@ window.FleetUI=(()=>{
   if(cmd==='support'||cmd==='recruit')D.configure(s,b.index,cmd,!b.orders[cmd])
   if(key==='route'){D.configure(s,b.index,'route',k-1);v.ops='policy'}
 
-  if(cmd==='yard'&&N.yard(s,v.index))feedback('Assemblage en orbite · 5 s')
+  if(cmd==='yard'&&N.yard(s,v.index)){feedback('Assemblage en orbite · 5 s');if(handheld())inspect('dock')}
   if(key==='build'&&N.build(s,v.index,k))feedback(A.stats[k].name+' en production')
   if(key==='cancel'&&N.cancel(s,v.index,k))feedback('Métal remboursé')
   if(cmd==='zoom'){aim=1;v.sending=false;center()}
-  if(cmd==='wide'){v.region=v.index>>3;v.galactic=false;v.panel='';v.ops='';v.place=0;aim=0;center();v.sending=false}
+  if(cmd==='wide'){reveal('world');v.region=v.index>>3;v.galactic=false;v.panel='';v.ops='';v.place=0;aim=0;center();v.sending=false}
   if(cmd==='send'){
    if(!v.selected.length)select(A.ships(b,0).map(x=>x.id))
-   v.sending=true;aim=0;center()
+   reveal('world');stamp=0;v.sending=true;aim=0;center()
   }
   if(key==='dest')pick(k>=8?'star-'+k:k?'ship-'+(k-1):'home')
   if(cmd==='defend'){enter(s,true);return}
@@ -386,12 +469,17 @@ window.FleetUI=(()=>{
    else feedback('Place la défense dans la zone verte, loin des autres installations')
    return
   }
+  if(handheld()&&!u&&!right&&v.mode==='move'&&!v.yard){
+   const globe=cam.project({x:-2.75,y:-1.48,z:-1.15})
+   if(hypot(p.x-globe.x,p.y-globe.y)<1.07*globe.ratio){inspect('world');return}
+  }
   if(b.rival){feedback('Combat entre factions · observation');return}
-  if(u?.kind>=6&&!right){v.ops='security';v.asset=u.id;v.mode='move';return}
+  if(u?.kind>=6&&!right){reveal('world');v.ops='security';v.asset=u.id;v.mode='move';return}
   if(v.mode==='pulse'){
    if(A.ability(b,'pulse',target))feedback('Frappe engagée')
    v.mode='move'
   }else if(u&&!u.side&&!right){
+   if(handheld())inspect(u.kind===5?'dock':'squad')
    if(u.kind===5){select([]);v.yard=true;feedback('Place le point de ralliement sur la carte')}
    else if(lastTap.id===u.id&&now-lastTap.at<360)select(A.ships(b,0).filter(o=>o.kind===u.kind).map(o=>o.id))
    else select(shift?(v.selected.includes(u.id)?v.selected.filter(id=>id!==u.id):v.selected.concat(u.id)):[u.id])
@@ -451,6 +539,7 @@ window.FleetUI=(()=>{
     const v=cam.project(unit)
     return (v.x-p.x)*(v.x-u.x)<=0&&(v.y-p.y)*(v.y-u.y)<=0
    }).map(o=>o.id)
+   if(ids.length&&handheld())inspect('squad')
    select(info.shift?v.selected.concat(ids):ids)
   }
  }
@@ -472,6 +561,118 @@ window.FleetUI=(()=>{
   }
   for(const [id,badge] of badges)if(!seen.has(id)){badge.remove();badges.delete(id)}
  }
+ // Reuse the desktop actions and their availability checks. Only the visible
+ // group and the labels change when selecting an object on a small screen.
+ function ordersForTouch(s,v,b,rows,team,all,foes,owner,yard,cam,detail){
+  const pool=rows.flat().filter(x=>x.id!=='pause')
+  const item=(id,ico,label,tip=label,off=false,lit=false)=>({id,ico,label,tip,off,lit})
+  const get=(id,label)=>{
+   const x=pool.find(x=>x.id===id)
+   if(x&&label)x.label=label
+   return x
+  }
+  const pick=(...entries)=>entries.flat().map(x=>typeof x==='string'?get(x):x).filter(Boolean)
+  const i=b.index,name=N.name(i)
+  const card=(key,icon,title,info,tone)=>({key,icon,title,info,tone})
+  const go=(id,ico,label)=>item('view-'+id,ico,label,label,false,page===id)
+  const back=go('world','back','Planète')
+  const short=stamp>performance.now()?notice:''
+  const owned=b.owned
+  rows[0]=rows[0].filter(x=>x.id!=='pause')
+  if(v.cosmic)return card('network','link','Traversées',detail,'violet')
+  if(v.galactic){
+   const labels={diplomacy:['people',D.names[v.party]+' · '+n.galaxy.relations[v.party]?.trust+'/100'],commerce:['trade','Commerce'],manifest:['route','Lignes']}
+   const [ico,title]=labels[v.panel]||['stars',G.map(s).regions[v.region].name]
+   if(!v.sending&&G.known(s,v.index>>3))rows[0].unshift(item('watch-'+i,'back',name,'Retour à '+name))
+   if(i===0&&rows[0].some(x=>x.id==='watch-0'))rows[0]=rows[0].filter(x=>x.id!=='homeport')
+   return card(v.panel||'galaxy',ico,title,detail,'blue')
+  }
+  if(v.ops&&owned){
+   const labels={security:'Défense',policy:'Garnison',routes:'Patrouille',settle:'Coloniser',challenge:'Invasion'}
+   get('normal','Retour')
+   return card(v.ops,v.ops==='security'?'fort':'governor',labels[v.ops]+' · '+name,detail,'blue')
+  }
+  if(v.sending){
+   rows[0]=pick(item('returnport','back','Annuler'),'galaxy')
+   if(destination!=null&&destination!==i){
+    const j=destination,dest=N.field(s,j)
+    if(dest){
+     const peace=!dest.owned&&!G.hostile(s,dest.faction)
+     const reason=peace?'Accord diplomatique en vigueur':!team.length?'Aucun vaisseau disponible':
+      N.free(s,j)<team.length?'Capacité d’accueil insuffisante':!dest.owned&&!dest.war&&team.every(u=>u.kind===3)?'Sélectionne au moins un combattant':''
+     const eta=N.duration(s,i,j)
+     rows[1]=[item('review','atlas','Changer'),item('dispatch',dest.owned?'send':'blade',dest.owned?'Renforcer':'Attaquer','Confirmer le départ vers '+N.name(j),!!reason)]
+     return card('dispatch','route',name+' → '+N.name(j),reason||team.length+' en partance · '+N.count(dest,1)+' ennemis · trajet '+eta+' s',dest.owned?'sea':'red')
+    }
+   }
+   for(const x of rows[1]){
+    const j=+x.id.split('-')[1]
+    x.label+=' · '+N.duration(s,i,j)+' s'
+    x.off=false // The preview explains unavailable destinations before launch.
+   }
+   return card('send','send','Départ de '+name,short||team.length+(team.length===1?' vaisseau':' vaisseaux')+' · touche une planète pour voir le trajet')
+  }
+  if(page==='ports'){
+   rows[0]=[back]
+   const ports=N.systems(s).filter(x=>x.owned&&x!==b&&N.count(x)).map(x=>[x,N.duration(s,x.index,i)]).sort((a,b)=>a[1]-b[1])
+   rows[1]=ports.map(([x,eta])=>item('mobilize-'+x.index,'fleet',N.name(x.index)+' · '+N.count(x)+' / '+eta+' s'))
+   if(!ports.length)rows[1]=[item('watch-0','wrench','Recruter à Rive')]
+   return card('ports','fleet','Vers '+name,ports.length?'Choisis un départ · vaisseaux disponibles / durée':'Construis des vaisseaux dans un chantier allié.')
+  }
+  if(page==='flight'){
+   const f=n.flights.find(x=>x.id===v.flight)||n.hostiles.find(x=>x.id===v.flight)
+   if(f&&f.to===i){
+    rows[0]=pick(back,'wide','galaxy')
+    rows[1]=pick('security','surface',owned&&item('policy','auto','Renforts'))
+    return card('flight','send','Vers '+name,(f.faction?D.names[f.faction]:'Ta flotte')+' · '+f.ships.length+' vaisseaux · arrivée dans '+Math.ceil(f.left)+' s',f.faction?'red':'blue')
+   }
+   page='world'
+  }
+  if((!owned&&page==='dock')||(!all.length&&['squad','roster'].includes(page)))page='world'
+  const tabs=pick(go('world','orbit','Planète'),all.length&&go('squad','fleet','Escadre'),owned&&go('dock','wrench','Chantier'),go('links','grid','Plus'))
+  rows[0]=tabs
+  const zoom=get('zoom','Orbite')||get('wide','Atlas')
+  const diplo=b.faction&&(get('diplomacy','Diplomatie')||item('diplomacy','people','Diplomatie'))
+  const trade=G.partner(s,b)&&(get('commerce')||item('commerce','trade','Commerce'))
+  const status=owned?(b.colony?b.colony.pop+' hab.':'Sans colonie')+' · '+all.length+' vaisseaux · '+D.defences(b).length+'/4 défenses':
+   owner+' · '+foes+' défenseurs · '+N.incoming(s,i)+' en approche'
+  if(page==='links'){
+   rows[1]=pick(zoom,'galaxy',trade,diplo,'works','challenge','defend',
+    owned&&s.legacy&&item('legacy-governor','governor','Gouverneur'),
+    owned&&s.legacy&&item('legacy-stock','cargo','Filières'),
+    item('manage-0','sail','Machines'),window.Helm.available(11)&&item('manage-11','auto','Automates'),
+    pool.filter(x=>x.order))
+   return card('links','grid',name,status,'violet')
+  }
+  if(page==='dock'){
+   const queue=b.queue.map((q,j)=>get('cancel-'+j,'× '+A.stats[q.kind].name+(j?'':' · '+Math.ceil(q.left)+' s')))
+   const choices=[0,1,2,3].map(k=>get('build-'+k,A.stats[k].name+' · '+L.shipPrice(b,k)))
+   rows[1]=pick('yard',choices,yard&&item('rally','aim','Ralliement'),queue)
+   return card('dock','wrench',name+' · Chantier',v.yard?'Touche le point de ralliement sur la carte':short||(!yard?b.yard?'Assemblage · '+Math.ceil(b.yard)+' s':'Construis un chantier pour produire des vaisseaux':
+    b.queue.length?b.queue.length+'/6 en file · touche × pour annuler':N.free(s,i)+' places · prix en métal'+(L.discount(b)?' · remise de 25 %':'')),'gold')
+  }
+  if(page==='roster'){
+   rows[0]=[go('squad','back','Ordres'),get('all','Tout')||item('all','fleet','Tout')]
+   rows[0][0].off=!team.length
+   for(const kind of new Set(all.map(u=>u.kind)))rows[0].push(item('class-'+kind,kind,A.stats[kind].name))
+   rows[1]=all.map(u=>item('unit-'+u.id,u.kind,'N° '+u.id+' · '+Math.ceil(u.hp)+' PV',A.stats[u.kind].name+' '+u.id,false,team.includes(u)))
+   return card('roster','fleet','Sélection · '+team.length+'/'+all.length,'Touche un vaisseau pour l’ajouter ou le retirer.','gold')
+  }
+  if(page==='squad'){
+   const title=team.length===1?A.stats[team[0].kind].name+' · '+Math.ceil(team[0].hp)+' PV':'Escadre · '+team.length+'/'+all.length
+   rows[1]=pick(go('roster','formation','Sélection'),get('all','Tous'),'send','sweep','hold','shape','shield','pulse')
+   const info=v.mode==='pulse'?'Touche la zone à frapper':v.mode==='sweep'?'Touche le point d’assaut':short||
+    (b.war?foes+' ennemis · touche une cible pour tirer':'Touche le terrain pour te déplacer ou un ennemi pour tirer.')
+   return card('squad','fleet',title,info,b.war?'red':'gold')
+  }
+  rows[1]=pick(zoom,'galaxy',get('surface',b.colony&&owned?'Bâtir':'Surface'),'settle',
+   b.colony&&owned&&item('civic-1','people','Population'),b.colony&&owned&&item('civic-2','cargo','Fret'),
+   'security',owned&&item('policy','auto','Patrouilles'),'send',
+   (!owned&&G.hostile(s,b.faction)||owned&&i!==0)&&go('ports','fleet',owned?'Renforcer':'Mobiliser'),
+   !owned&&diplo,!owned&&trade)
+  return card('world','orbit',name,short||(b.war?foes+' hostiles · '+all.length+' alliés en orbite':status),b.war?'red':owned?'sea':'blue')
+ }
+
  function hud(){
   const fields=N.systems(s),conflicts=fields.filter(x=>x.war&&!x.rival)
   // Live events remain accessible from every lens, including the lighthouse.
@@ -492,7 +693,11 @@ window.FleetUI=(()=>{
   const i=b.index,team=picked(),all=A.ships(b,0),foes=N.count(b,1),yard=A.base(b)
   const money=Math.floor(n.metal),free=N.free(s,i)
   root.dataset.battle=n.paused?'paused':b.war?'run':'peace'
-  if(v.surface)return U.draw(s,v,b,(selector,text)=>put(find(selector),text))
+  if(v.surface){
+   const section=['surface',i,v.section,v.lot,v.tool].join('-')
+   if(lastContext!==section){find('.province').scrollTop=0;lastContext=section}
+   return U.draw(s,v,b,(selector,text)=>put(find(selector),text))
+  }
   put(find('h2'),v.sending?'Destination':N.name(i)+(b.war?' · Combat':''))
   root.dataset.owner=b.owned?'ally':b.faction
   const owner=b.owned?'Alliance':D.names[b.faction]
@@ -612,10 +817,16 @@ window.FleetUI=(()=>{
    }
    if(!b.owned&&!all.length&&!n.flights.some(f=>f.to===i))add(1,'watch-0','back','Retour à Rive','Mobiliser à Rive')
   }
-  const sig=rows.map(r=>r.map(x=>x.id+':'+x.ico).join()).join('|')
+  const mobile=handheld()
+  const card=mobile?ordersForTouch(s,v,b,rows,team,all,foes,owner,yard,cam,detail):null
+  const screen=card?.key||''
+  if(lastContext!==screen){deck.scrollTop=0;lastContext=screen}
+  const sig=screen+'|'+(mobile?n.paused:'')+'|'+rows.map(r=>r.map(x=>x.id+':'+x.ico).join()).join('|')
   if(sig!==layout){
    layout=sig
-   deck.innerHTML='<div class="nav-info"><strong></strong><small></small></div>'+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(window.Cockpit.warIcons[x.id]||x.ico))+'<span></span></button>').join('')+'</div>').join('')
+   deck.classList.toggle('touch-deck',mobile)
+   deck.dataset.context=screen
+   deck.innerHTML=(card?'<div class="nav-info"><div class="nav-caption">'+icon(card.icon)+'<b></b><strong></strong></div><small></small>'+btn('pause',n.paused?'play':'pause',n.paused?'Reprendre les flottes':'Suspendre les flottes')+'</div>':'<div class="nav-info"><strong></strong><small></small></div>')+rows.map(r=>'<div class="nav-row">'+r.map(x=>'<button '+(x.order?'data-order':'data-war')+'="'+x.id+'">'+(typeof x.ico==='number'?shipIcon(x.ico):icon(window.Cockpit.warIcons[x.id]||x.ico))+'<span></span></button>').join('')+'</div>').join('')
   }
   const rival=b.rival?D.names[b.rival]+' attaque '+owner:''
   const threat=b.raid?(b.breach?'Occupation dans '+Math.ceil(8-b.breach)+' s':D.names[b.raid]+' · '+foes+' hostiles · '+count+' défenses'):''
@@ -631,13 +842,27 @@ window.FleetUI=(()=>{
   deck.classList.toggle('strategic',v.galactic)
   deck.style.setProperty('--party',v.galactic&&v.panel==='diplomacy'?D.colors[v.party]:'#83e9e8')
   put(deck.querySelector('strong'),'⬡ '+money+'  +'+N.income(s).toFixed(1)+'/s')
-  put(deck.querySelector('small'),info)
+  if(card){
+   put(deck.querySelector('b'),card.title)
+   deck.dataset.tone=card.tone||'sea'
+   deck.querySelector('[data-war=pause]').classList.toggle('chosen',n.paused)
+  }
+  put(deck.querySelector('small'),card?.info||info)
   rows.forEach((r,j)=>r.forEach((x,k)=>{
    const button=deck.children[j+1].children[k]
+   if(mobile){
+    button.classList.toggle('current',!!x.lit)
+    if(x.id.startsWith('view-')||x.id.startsWith('unit-'))button.setAttribute('aria-pressed',String(!!x.lit))
+   }
    button.title=x.tip;button.setAttribute('aria-label',x.tip);button.disabled=!!x.off
    button.classList.toggle('chosen',!!x.lit);put(button.lastElementChild,x.label)
   }))
  }
  function put(el,str){if(el.textContent!==str)el.textContent=str}
- return {active,enter,locate,leave,center,scene,hud,pick,zoomBy,sync,surface,streetPan,streetTap,streetHover,streetDrag,region:()=>v?.region,closeUp:()=>!!cam}
+ function detach(){
+  if(!shown||!v)return
+  if(v.sending){v.sending=false;v.region=v.index>>3}
+  destination=null;page='world'
+ }
+ return {active,context,fleet,detach,enter,locate,leave,center,scene,hud,pick,zoomBy,sync,surface,streetPan,streetTap,streetHover,streetDrag,region:()=>v?.region,closeUp:()=>!!cam}
 })()

@@ -142,6 +142,17 @@ window.Province=(()=>{
    const n=p.lots.filter(l=>l.k&&!R.network(c).linked.has(l.id)).length
    if(n)status=n+' site(s) isolé(s) · relie-les à une ville'
   }
+  if(window.Helm.active()&&v.lot&&!v.tool&&!project){
+   const lot=p.lots.find(x=>x.id===v.lot)
+   if(lot){
+    const price=L.cost(c,k)
+    const details=k?c.workers[k]+' / '+(4*c.levels[k])+' postes occupés · '+descriptions[k].split(' · ')[1]:c.pop+' / '+L.cap(c)+' habitants'
+    return '<div class="lot-card"><div>'+icon(districtIcons[k])+'<b>'+status+'</b>'+btn('done','x','','Fermer la fiche')+'</div>'+
+     '<small>'+details+'</small>'+
+     (lot.level<6&&c.levels[k]<12?'<small>Amélioration · '+price.metal+' métal · '+price.ore+' minerai · '+price.time+' s</small>':'<small>Niveau maximal atteint</small>')+
+     '<div>'+controls+'</div></div>'
+   }
+  }
   return '<div class="districts">'+grid+'</div><div class="civic-actions"><span>'+status+'</span>'+controls+'</div>'
  }
  function people(s,v,b){
